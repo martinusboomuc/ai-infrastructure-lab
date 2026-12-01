@@ -3,7 +3,7 @@
   "uid": "bankml-model-performance",
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 1,
+  "version": 2,
   "refresh": "5m",
   "time": {
     "from": "now-30d",
@@ -21,7 +21,7 @@
       },
       "options": {
         "mode": "markdown",
-        "content": "Production model performance for Credit Risk ([ADR-0021](https://github.com/martinusboomuc/ai-infrastructure-lab/blob/main/mlops/docs/decisions/0021-production-performance-on-replayed-outcomes.md)). The `performance-credit` job runs daily at 06:30 on replayed applicants whose outcome counts as known 7 days after the prediction. It measures only the production version and needs 500 predictions with outcomes, so after a promotion the live panels stay empty for about ten days while *Predictions with known outcomes* climbs. Drift (bottom row) needs no outcomes and runs at 06:00. Per-run detail is in MLflow, experiment `bankml-credit-monitoring`."
+        "content": "Production model performance for the model chosen above, Credit Risk or Fraud Detection ([ADR-0021](https://github.com/martinusboomuc/ai-infrastructure-lab/blob/main/mlops/docs/decisions/0021-production-performance-on-replayed-outcomes.md)). The `performance-<model>` job runs daily, at 06:30 for credit and 07:30 for fraud, on replayed cases whose outcome counts as known 7 days after the prediction. It measures only the production version and needs 500 predictions with outcomes, at least 25 of them positive (a default or a fraud). After a promotion the live panels stay empty while *Predictions with known outcomes* climbs: about ten days for credit, about two weeks for fraud, which is rarer. Drift (bottom row) needs no outcomes and runs at 06:00 for credit and 07:00 for fraud. Per-run detail is in MLflow, experiment `bankml-<model>-monitoring`."
       },
       "id": 1
     },
@@ -36,7 +36,7 @@
       },
       "targets": [
         {
-          "expr": "bankml_performance_test_roc_auc{domain=\"credit\"}",
+          "expr": "bankml_performance_test_roc_auc{domain=\"$domain\"}",
           "legendFormat": "v{{model_version}}",
           "instant": true,
           "range": false
@@ -80,7 +80,7 @@
       },
       "targets": [
         {
-          "expr": "bankml_performance_measured{domain=\"credit\"}",
+          "expr": "bankml_performance_measured{domain=\"$domain\"}",
           "legendFormat": "",
           "instant": true,
           "range": false
@@ -145,7 +145,7 @@
       },
       "targets": [
         {
-          "expr": "bankml_performance_n_labeled{domain=\"credit\"}",
+          "expr": "bankml_performance_n_labeled{domain=\"$domain\"}",
           "legendFormat": "",
           "instant": true,
           "range": false
@@ -186,7 +186,7 @@
         "textMode": "value",
         "justifyMode": "center"
       },
-      "description": "In the 30-day window ending 7 days ago. The job measures from 500, with at least 25 defaults.",
+      "description": "In the 30-day window ending 7 days ago. The job measures from 500, with at least 25 positives.",
       "id": 4
     },
     {
@@ -200,7 +200,7 @@
       },
       "targets": [
         {
-          "expr": "bankml_performance_roc_auc{domain=\"credit\"}",
+          "expr": "bankml_performance_roc_auc{domain=\"$domain\"}",
           "legendFormat": "",
           "instant": true,
           "range": false
@@ -243,7 +243,7 @@
       },
       "targets": [
         {
-          "expr": "bankml_performance_pr_auc{domain=\"credit\"}",
+          "expr": "bankml_performance_pr_auc{domain=\"$domain\"}",
           "legendFormat": "",
           "instant": true,
           "range": false
@@ -273,7 +273,7 @@
         "textMode": "value",
         "justifyMode": "center"
       },
-      "description": "Moves with the share of defaults in the window, so compare it with the positive rate.",
+      "description": "Moves with the share of positives in the window, so compare it with the positive rate.",
       "id": 6
     },
     {
@@ -287,7 +287,7 @@
       },
       "targets": [
         {
-          "expr": "bankml_performance_roc_auc_drop{domain=\"credit\"}",
+          "expr": "bankml_performance_roc_auc_drop{domain=\"$domain\"}",
           "legendFormat": "",
           "instant": true,
           "range": false
@@ -343,11 +343,11 @@
       },
       "targets": [
         {
-          "expr": "bankml_performance_roc_auc{domain=\"credit\"}",
+          "expr": "bankml_performance_roc_auc{domain=\"$domain\"}",
           "legendFormat": "live v{{model_version}}"
         },
         {
-          "expr": "bankml_performance_test_roc_auc{domain=\"credit\"}",
+          "expr": "bankml_performance_test_roc_auc{domain=\"$domain\"}",
           "legendFormat": "test v{{model_version}}"
         }
       ],
@@ -390,11 +390,11 @@
       },
       "targets": [
         {
-          "expr": "bankml_performance_pr_auc{domain=\"credit\"}",
+          "expr": "bankml_performance_pr_auc{domain=\"$domain\"}",
           "legendFormat": "live v{{model_version}}"
         },
         {
-          "expr": "bankml_performance_test_pr_auc{domain=\"credit\"}",
+          "expr": "bankml_performance_test_pr_auc{domain=\"$domain\"}",
           "legendFormat": "test v{{model_version}}"
         }
       ],
@@ -426,7 +426,7 @@
       "id": 9
     },
     {
-      "title": "Decisions: recall, alert rate and default rate",
+      "title": "Decisions: recall, alert rate and positive rate",
       "type": "timeseries",
       "gridPos": {
         "h": 8,
@@ -436,16 +436,16 @@
       },
       "targets": [
         {
-          "expr": "bankml_performance_recall{domain=\"credit\"}",
-          "legendFormat": "recall (defaults flagged)"
+          "expr": "bankml_performance_recall{domain=\"$domain\"}",
+          "legendFormat": "recall (positives flagged)"
         },
         {
-          "expr": "bankml_performance_alert_rate{domain=\"credit\"}",
-          "legendFormat": "alert rate (applicants flagged)"
+          "expr": "bankml_performance_alert_rate{domain=\"$domain\"}",
+          "legendFormat": "alert rate (cases flagged)"
         },
         {
-          "expr": "bankml_performance_positive_rate{domain=\"credit\"}",
-          "legendFormat": "default rate"
+          "expr": "bankml_performance_positive_rate{domain=\"$domain\"}",
+          "legendFormat": "positive rate"
         }
       ],
       "fieldConfig": {
@@ -487,12 +487,12 @@
       },
       "targets": [
         {
-          "expr": "bankml_performance_n_labeled{domain=\"credit\"}",
+          "expr": "bankml_performance_n_labeled{domain=\"$domain\"}",
           "legendFormat": "with outcome"
         },
         {
-          "expr": "bankml_performance_n_positive{domain=\"credit\"}",
-          "legendFormat": "of which defaulted"
+          "expr": "bankml_performance_n_positive{domain=\"$domain\"}",
+          "legendFormat": "of which positive"
         }
       ],
       "fieldConfig": {
@@ -533,7 +533,7 @@
       },
       "targets": [
         {
-          "expr": "bankml_drift_dataset_drift{domain=\"credit\"}",
+          "expr": "bankml_drift_dataset_drift{domain=\"$domain\"}",
           "legendFormat": "{{kind}}",
           "instant": true,
           "range": false
@@ -599,7 +599,7 @@
       },
       "targets": [
         {
-          "expr": "topk(10, bankml_drift_feature_psi{domain=\"credit\"})",
+          "expr": "topk(10, bankml_drift_feature_psi{domain=\"$domain\"})",
           "legendFormat": "{{feature}}",
           "instant": true,
           "range": false
@@ -657,7 +657,7 @@
       },
       "targets": [
         {
-          "expr": "bankml_performance_last_run_timestamp_seconds{domain=\"credit\"} * 1000",
+          "expr": "bankml_performance_last_run_timestamp_seconds{domain=\"$domain\"} * 1000",
           "legendFormat": "",
           "instant": true,
           "range": false
@@ -699,7 +699,7 @@
       },
       "targets": [
         {
-          "expr": "bankml_drift_last_run_timestamp_seconds{domain=\"credit\"} * 1000",
+          "expr": "bankml_drift_last_run_timestamp_seconds{domain=\"$domain\"} * 1000",
           "legendFormat": "",
           "instant": true,
           "range": false
@@ -730,5 +730,33 @@
       },
       "id": 15
     }
-  ]
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "domain",
+        "label": "Model",
+        "type": "custom",
+        "query": "credit,fraud",
+        "current": {
+          "text": "credit",
+          "value": "credit"
+        },
+        "options": [
+          {
+            "text": "credit",
+            "value": "credit",
+            "selected": true
+          },
+          {
+            "text": "fraud",
+            "value": "fraud",
+            "selected": false
+          }
+        ],
+        "includeAll": false,
+        "multi": false
+      }
+    ]
+  }
 }

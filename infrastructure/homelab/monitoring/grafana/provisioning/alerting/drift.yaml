@@ -20,7 +20,8 @@ groups:
             datasourceUid: prometheus
             model:
               editorMode: code
-              expr: max(bankml_drift_dataset_drift)
+              # One alert instance per domain, so the notification names the model that drifted.
+              expr: max by (domain) (bankml_drift_dataset_drift)
               instant: false
               range: true
               refId: A
@@ -73,7 +74,10 @@ groups:
             datasourceUid: prometheus
             model:
               editorMode: code
-              expr: time() - max(bankml_drift_last_run_timestamp_seconds)
+              # Per domain: one domain's job stopping is not hidden by the other's still running.
+              # A domain that has never pushed has no series, so it shows up only once its job
+              # has run at least once.
+              expr: time() - max by (domain) (bankml_drift_last_run_timestamp_seconds)
               instant: false
               range: true
               refId: A

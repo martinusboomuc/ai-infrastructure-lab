@@ -58,9 +58,10 @@ groups:
           severity: warning
         annotations:
           summary: >-
-            The production model's ROC-AUC on replayed applicants with known outcomes is more than
-            0.05 below its test ROC-AUC. The `credit-performance` run in the
-            `bankml-credit-monitoring` MLflow experiment has the confusion counts and the report.
+            The production model's ROC-AUC on replayed cases with known outcomes is more than
+            0.05 below its test ROC-AUC. The alert's `domain` label names the model. The
+            `<domain>-performance` run in the `bankml-<domain>-monitoring` MLflow experiment has
+            the confusion counts and the report.
 
       - uid: bankml-performance-job-stale
         title: BankML performance job has not run recently
@@ -73,7 +74,8 @@ groups:
             datasourceUid: prometheus
             model:
               editorMode: code
-              expr: time() - max(bankml_performance_last_run_timestamp_seconds)
+              # Per domain, for the same reason as the drift job's staleness rule.
+              expr: time() - max by (domain) (bankml_performance_last_run_timestamp_seconds)
               instant: false
               range: true
               refId: A
