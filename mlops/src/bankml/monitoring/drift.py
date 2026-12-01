@@ -12,10 +12,10 @@ true and isn't the question this job answers):
   predicts on its own training population against what it has actually predicted for real
   requests — isolating "the model's own behavior shifted" from "raw feature values shifted."
 
-Credit-specific for now (imports `bankml.features.credit.prepare` directly), matching how
-`serving/app.py` and `training/pipeline.py` already hardcode the one domain that's actually
-built end to end (ADR-0002's vertical-slice-first) — not a deliberate limitation to work around,
-just not generalized past one domain yet.
+Domain-agnostic: the feature columns and their preparation come from
+`bankml.features.<domain>.prepare`, resolved at call time, the same interface contract
+`training/pipeline.py` uses. A reference larger than `DEFAULT_MAX_REFERENCE_ROWS` is sampled
+down to it before anything is computed (Fraud's training split is about a million rows).
 
 Reads `serving/prediction_log.py`'s merged record set (`read_all_records`) — the local file plus
 the durable Azure Blob copy, deduped by `request_id` — so this sees real production traffic, not
@@ -25,6 +25,7 @@ just whatever happens to still be on the deployed container's own ephemeral file
 from __future__ import annotations
 
 import argparse
+import importlib
 import json
 import os
 import tempfile
@@ -42,7 +43,6 @@ from evidently.presets import DataDriftPreset
 from mlflow import MlflowClient
 from mlflow.exceptions import MlflowException
 
-from bankml.features.credit.prepare import feature_columns, prepare_features
 from bankml.serving.prediction_log import read_all_records
 from bankml.tracking import REFERENCE_ARTIFACT_PATH, experiment_name
 
@@ -58,6 +58,25 @@ DEFAULT_MIN_CURRENT = 500
 # old traffic dilute a shift that started this week. Seven days of the daily replay (200 a day)
 # is about 1,400 records, comfortably above DEFAULT_MIN_CURRENT.
 DEFAULT_WINDOW_DAYS = 7
+# Largest reference the job compares against. PSI bins each column into ten buckets, and 200,000
+# rows put 20,000 in each, far past where bucket shares stop moving. Credit Risk's reference
+# (184,304 rows) is used whole; Fraud's (1,024,843 rows) is sampled, which keeps scoring it with
+# the production model and computing PSI inside the job's memory limit. The fixed seed makes the
+# same model compare against the same sample every day.
+DEFAULT_MAX_REFERENCE_ROWS = 200_000
+REFERENCE_SAMPLE_SEED = 0
+
+
+def _prepare_module(domain: str) -> Any:
+    return importlib.import_module(f"bankml.features.{domain}.prepare")
+
+
+def sample_reference(reference: pd.DataFrame, max_rows: int) -> pd.DataFrame:
+    """`reference` itself if it holds at most `max_rows`, else a seeded random sample of that
+    size."""
+    if len(reference) <= max_rows:
+        return reference
+    return reference.sample(n=max_rows, random_state=REFERENCE_SAMPLE_SEED)
 
 
 def load_current_from_prediction_log(
@@ -110,7 +129,7 @@ def load_reference_features(domain: str, run_id: str) -> pd.DataFrame:
 
 
 def score_reference_with_production_model(
-    reference: pd.DataFrame, registered_model_name: str, run_id: str
+    reference: pd.DataFrame, domain: str, registered_model_name: str, run_id: str
 ) -> pd.Series:
     """What the currently-deployed production model predicts on its own training population —
     the baseline prediction drift is measured against.
@@ -119,8 +138,9 @@ def score_reference_with_production_model(
     model = loaded.unwrap_python_model().model
     categories = mlflow.artifacts.load_dict(f"runs:/{run_id}/categorical_levels.json")
 
-    columns = feature_columns(reference)
-    X = prepare_features(reference, columns, categories=categories)
+    prepare = _prepare_module(domain)
+    columns = prepare.feature_columns(reference)
+    X = prepare.prepare_features(reference, columns, categories=categories)
     return pd.Series(model.predict_proba(X)[:, 1], index=reference.index)
 
 
@@ -204,6 +224,7 @@ def run_drift_job(
     threshold: float = DEFAULT_PSI_THRESHOLD,
     min_current: int = DEFAULT_MIN_CURRENT,
     window_days: int = DEFAULT_WINDOW_DAYS,
+    max_reference_rows: int = DEFAULT_MAX_REFERENCE_ROWS,
 ) -> dict[str, Any]:
     registered_model_name = f"{domain}-champion"
     version = MlflowClient().get_model_version_by_alias(registered_model_name, "production")
@@ -229,13 +250,15 @@ def run_drift_job(
             ),
         }
 
-    reference = load_reference_features(domain, version.run_id)
+    reference = sample_reference(
+        load_reference_features(domain, version.run_id), max_reference_rows
+    )
 
-    columns = feature_columns(reference)
+    columns = _prepare_module(domain).feature_columns(reference)
     input_drift = compute_drift(reference[columns], current[columns], threshold=threshold)
 
     reference_scores = score_reference_with_production_model(
-        reference, registered_model_name, version.run_id
+        reference, domain, registered_model_name, version.run_id
     )
     prediction_drift = compute_drift(
         pd.DataFrame({"score": reference_scores}), current[["score"]], threshold=threshold

@@ -39,7 +39,9 @@ from bankml.tracking import experiment_name
 
 DEFAULT_WINDOW_DAYS = 30
 # Below these, an AUC on replayed traffic is too noisy to alert on: with about 8% defaults,
-# 500 predictions carry about 40 defaults.
+# 500 predictions carry about 40 defaults. Fraud is rarer (about 0.4% of transactions), so the
+# positives are what it waits for: about 6,500 labeled transactions, six to seven days of the
+# replay.
 DEFAULT_MIN_LABELED = 500
 DEFAULT_MIN_POSITIVES = 25
 # Same size as the slice tolerance (ADR-0020): a drop this large is a change in ranking quality,
@@ -90,7 +92,7 @@ def compute_performance(
     if len(labeled) < min_labeled or result["n_positive"] < min_positives:
         result["status"] = "insufficient_outcomes"
         result["reason"] = (
-            f"{len(labeled)} predictions with outcomes and {result['n_positive']} defaults; "
+            f"{len(labeled)} predictions with outcomes and {result['n_positive']} positives; "
             f"at least {min_labeled} and {min_positives} needed"
         )
         return result

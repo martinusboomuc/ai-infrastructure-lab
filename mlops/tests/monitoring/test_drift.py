@@ -22,6 +22,7 @@ from bankml.monitoring.drift import (
     push_drift_heartbeat,
     push_drift_metrics,
     run_drift_job,
+    sample_reference,
 )
 from bankml.tracking import log_reference
 
@@ -426,3 +427,53 @@ def test_a_windowed_read_skips_blobs_from_before_the_window(monkeypatch, tmp_pat
 
     container.download_blob.assert_called_once_with("credit/2026-01-10.jsonl")
     assert list(result["AMT_CREDIT"]) == [3.0]
+
+
+def test_a_reference_within_the_cap_is_used_whole(stable_population):
+    assert sample_reference(stable_population, 1_000) is stable_population
+
+
+def test_a_larger_reference_is_sampled_the_same_way_every_run(stable_population):
+    first = sample_reference(stable_population, 100)
+    second = sample_reference(stable_population, 100)
+
+    assert len(first) == 100
+    pd.testing.assert_frame_equal(first, second)
+
+
+def test_fraud_drift_compares_the_fraud_feature_columns():
+    # A Fraud reference carries bookkeeping columns that bankml.features.fraud.prepare excludes;
+    # with Credit Risk's column list, the job would compare the wrong set.
+    rng = np.random.default_rng(0)
+    n = 1_000
+    reference = pd.DataFrame(
+        {
+            "trans_num": [f"t{i}" for i in range(n)],
+            "trans_date_trans_time": pd.date_range("2019-01-01", periods=n, freq="h"),
+            "category": rng.choice(["grocery_pos", "travel"], n),
+            "amt": rng.gamma(2.0, 30.0, n),
+            "TARGET": rng.integers(0, 2, n),
+            "SPLIT": "train",
+            "IS_MATURE": True,
+        }
+    )
+    current = reference[["category", "amt"]].copy()
+    current["score"] = rng.uniform(0, 1, n)
+
+    with (
+        patch("bankml.monitoring.drift.MlflowClient") as client,
+        patch("bankml.monitoring.drift.load_current_from_prediction_log", return_value=current),
+        patch("bankml.monitoring.drift.load_reference_features", return_value=reference),
+        patch(
+            "bankml.monitoring.drift.score_reference_with_production_model",
+            return_value=pd.Series(rng.uniform(0, 1, n)),
+        ) as score,
+    ):
+        client.return_value.get_model_version_by_alias.return_value = MagicMock(
+            version="1", run_id="run"
+        )
+        result = run_drift_job("fraud", min_current=500)
+
+    assert result["status"] == "ok"
+    assert set(result["input_drift"]["features"]) == {"category", "amt"}
+    assert score.call_args.args[1] == "fraud"
