@@ -69,13 +69,13 @@ scrape_configs:
   # no authentication of its own (same exposure the app's existing /health and /predict/credit
   # endpoints already have; see infrastructure/homelab/monitoring/README.md's "What's still open").
   - job_name: bankml-credit-serving
-    # Hourly, not the global 15s. The Container App scales to zero, and every scrape is a request
+    # Daily, not the global 15s. The Container App scales to zero, and every scrape is a request
     # that wakes it and keeps a replica billed until the idle cool-down ends: at 15s it never
-    # scaled down, and cost about 10 EUR a month (2026-11-25). Hourly keeps it inside the free
-    # grant. Queries over this job use last_over_time(...[2h]) or a 2h range, because an instant
+    # scaled down and cost about 1.60 EUR a day (2026-11-25); hourly still cost about 0.20 EUR a
+    # day (2026-11-30). Queries over this job use last_over_time(...[25h]), because an instant
     # query only looks back 5 minutes. The timeout covers a cold start, which loads both models
     # (Credit Risk and Fraud) from MLflow and took over 60 s on 2026-11-25.
-    scrape_interval: 1h
+    scrape_interval: 24h
     scrape_timeout: 150s
     scheme: https
     # /metrics needs the `prometheus` client key (mlops ADR-0017). The key is a file on this
