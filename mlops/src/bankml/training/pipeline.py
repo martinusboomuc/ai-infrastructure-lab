@@ -88,7 +88,7 @@ def train_and_evaluate(features_df: pd.DataFrame, config: dict, domain: str) -> 
         if model_type == "scorecard":
             model = fit_scorecard(X_train, y_train, categorical_variables=categorical_columns)
         elif model_type == "lightgbm":
-            model = fit_lightgbm(X_train, y_train)
+            model = fit_lightgbm(X_train, y_train, config["modelling"].get("lightgbm"))
         elif model_type == "logistic_regression":
             model = fit_logistic_regression(X_train, y_train)
         else:

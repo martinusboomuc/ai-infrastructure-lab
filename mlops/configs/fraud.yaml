@@ -23,15 +23,15 @@ raw_data:
 # isn't drawn along a decision-relevant boundary — it is simply where the generator stopped.
 split:
   train:
-    from: 2019-01-01
-    to: 2020-02-29
+    from: "2019-01-01"
+    to: "2020-02-29"
   gap_days: 14
   validation:
-    from: 2020-03-14
-    to: 2020-06-30
+    from: "2020-03-14"
+    to: "2020-06-30"
   test:
-    from: 2020-07-01
-    to: 2020-12-31
+    from: "2020-07-01"
+    to: "2020-12-31"
 
 # A fraud/chargeback determination resolves in days to a few weeks, not the months a credit
 # default takes (contrast credit.yaml's 540-day window) — 7 days is a provisional, illustrative
@@ -40,7 +40,7 @@ split:
 # data collection stopped, so as_of is modeled as meaningfully later than the data itself.
 label:
   maturity_days: 7
-  as_of: 2021-01-01
+  as_of: "2021-01-01"
   # ADR-0021: a replayed prediction's outcome counts as known this many days after it was served.
   # The same as maturity_days, which is already short enough to measure within the project.
   replay_outcome_delay_days: 7
@@ -53,6 +53,12 @@ label:
 modelling:
   champion: lightgbm
   challenger: logistic_regression
+  # ADR-0028: passed to LGBMClassifier over its defaults. With 0.6% positives, the defaults let a
+  # leaf of almost only negatives take a value near -G/H with H close to zero: leaves reached
+  # 64,545 and reason codes ran into the thousands. Chosen on validation from six settings.
+  lightgbm:
+    reg_lambda: 5.0
+    min_child_weight: 1.0
 
 # ARCHITECTURE.md Section 5: fraud's threshold is driven entirely by the alert budget, not a
 # fixed FPR target — a fraud review queue has a fixed daily headcount, not a fixed false-positive
