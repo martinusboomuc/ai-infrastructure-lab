@@ -10,6 +10,11 @@ its own key, `BANKML_API_KEY`, which the API knows as the `replay` client (ADR-0
 The request file and a cursor live in the private `replay` blob container. The cursor records
 how far the replay has got, so a missed or repeated run neither skips nor resends applicants; at
 the end of the file it wraps around to the start.
+
+Each request is sent once unless the API certainly did not receive it (ADR-0027). The API scales
+to zero, and the ingress holds a request through a cold start even after the client has given up,
+so a request retried after a timeout is scored twice. The run waits on `/health` until the API is
+up before sending anything, and a timed-out request counts as failed rather than being resent.
 """
 
 from __future__ import annotations
@@ -35,6 +40,12 @@ DEFAULT_BATCH_SIZE = 200
 MAX_FAILURE_RATE = 0.1
 _RETRIES = 2
 _TIMEOUT_SECONDS = 60
+# The ingress answers 502 or 503 when no replica took the request; anything else from the server,
+# or no answer at all, may come after the prediction was scored and logged.
+_RETRY_STATUSES = {502, 503}
+# A cold start that loads both models has taken up to about 150 s; the ingress holds a request
+# for 240 s.
+_READY_TIMEOUT_SECONDS = 240
 
 
 def _requests_blob(domain: str) -> str:
@@ -127,9 +138,28 @@ def next_batch(lines: RequestLines, position: int, batch_size: int) -> tuple[lis
     return [found[i] for i in order], (position + len(order)) % total
 
 
+def wait_until_ready(api_url: str) -> bool:
+    """Wait for `/health` to answer 200, through a cold start if the API has scaled to zero.
+    `/health` logs nothing, so waiting on it cannot duplicate a prediction."""
+    for attempt in range(_RETRIES + 1):
+        try:
+            with urllib.request.urlopen(
+                f"{api_url.rstrip('/')}/health", timeout=_READY_TIMEOUT_SECONDS
+            ) as response:
+                if response.status == 200:
+                    return True
+        except OSError:  # HTTPError and URLError included
+            pass
+        time.sleep(2**attempt)
+    return False
+
+
 def post_request(api_url: str, endpoint: str, body: str, api_key: str) -> int:
-    """POST one request, retrying connection errors and 5xx responses. Returns the final HTTP
-    status, or 0 when the API could not be reached at all.
+    """POST one request. Returns the final HTTP status, or 0 when there was no answer.
+
+    It is retried only when the API certainly did not score it: the connection failed before the
+    request was sent, or the ingress answered 502 or 503. A timeout or a dropped connection after
+    sending is not retried, because the prediction may already be in the log.
     """
     request = urllib.request.Request(
         f"{api_url.rstrip('/')}{endpoint}",
@@ -148,10 +178,14 @@ def post_request(api_url: str, endpoint: str, body: str, api_key: str) -> int:
                 return response.status
         except urllib.error.HTTPError as exc:
             status = exc.code
-            if status < 500:
+            if status not in _RETRY_STATUSES:
                 return status
-        except (urllib.error.URLError, TimeoutError):
+        except urllib.error.URLError:
+            # urlopen raises URLError only while connecting and sending, before any answer.
             status = 0
+        except OSError:
+            # A timeout or a dropped connection while waiting for the answer.
+            return 0
         time.sleep(2**attempt)
     return status
 
@@ -159,6 +193,8 @@ def post_request(api_url: str, endpoint: str, body: str, api_key: str) -> int:
 def run_replay(
     domain: str, api_url: str, api_key: str, batch_size: int = DEFAULT_BATCH_SIZE
 ) -> dict:
+    if not wait_until_ready(api_url):
+        raise RuntimeError(f"{api_url} did not answer /health; nothing was sent")
     lines = load_requests(domain)
     position = read_cursor(domain)
     batch, next_position = next_batch(lines, position, batch_size)

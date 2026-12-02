@@ -43,7 +43,8 @@ from evidently.presets import DataDriftPreset
 from mlflow import MlflowClient
 from mlflow.exceptions import MlflowException
 
-from bankml.serving.prediction_log import read_all_records
+from bankml.monitoring.outcomes import load_domain_config
+from bankml.serving.prediction_log import drop_replay_resends, read_all_records
 from bankml.tracking import REFERENCE_ARTIFACT_PATH, experiment_name
 
 DEFAULT_PSI_THRESHOLD = (
@@ -91,10 +92,12 @@ def load_current_from_prediction_log(
     behaviour, and comparing them would report the model change itself as prediction drift.
 
     Requests from the Nexus test bench (`traffic_source` "test", ADR-0025) are skipped: they are
-    applicants someone typed or edited, not the population the model serves.
+    applicants someone typed or edited, not the population the model serves. A replayed request
+    scored twice counts once (ADR-0027).
     """
+    id_field = load_domain_config(domain)["request_id_field"]
     records = []
-    for rec in read_all_records(domain, since=since):
+    for rec in drop_replay_resends(read_all_records(domain, since=since), id_field):
         if model_version is not None and str(rec.get("model_version")) != str(model_version):
             continue
         if rec.get("traffic_source") == "test":

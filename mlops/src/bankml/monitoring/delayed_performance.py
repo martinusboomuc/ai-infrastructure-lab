@@ -34,7 +34,7 @@ from mlflow import MlflowClient
 from sklearn.metrics import average_precision_score, roc_auc_score
 
 from bankml.monitoring.outcomes import load_domain_config, load_outcomes
-from bankml.serving.prediction_log import read_all_records
+from bankml.serving.prediction_log import drop_replay_resends, read_all_records
 from bankml.tracking import experiment_name
 
 DEFAULT_WINDOW_DAYS = 30
@@ -157,9 +157,10 @@ def run_performance_job(
     model_version = model_version or production_version
 
     since = as_of - timedelta(days=delay_days + window_days)
-    records = select_window(
-        read_all_records(domain, since=since), model_version, as_of, delay_days, window_days
-    )
+    id_field = load_domain_config(domain)["request_id_field"]
+    # A replayed request scored twice counts once (ADR-0027).
+    logged = drop_replay_resends(read_all_records(domain, since=since), id_field)
+    records = select_window(logged, model_version, as_of, delay_days, window_days)
     window = {
         "domain": domain,
         "model_version": model_version,
@@ -178,7 +179,6 @@ def run_performance_job(
             "n_labeled": 0,
             "n_positive": 0,
         }
-    id_field = load_domain_config(domain)["request_id_field"]
     performance = compute_performance(records, load_outcomes(domain), reference, id_field=id_field)
     return {**window, **performance}
 

@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 from unittest.mock import MagicMock, patch
 
-from bankml.serving.prediction_log import write_prediction_record
+from bankml.serving.prediction_log import drop_replay_resends, write_prediction_record
 
 
 def _record(request_id: str = "abc-123") -> dict:
@@ -75,3 +75,45 @@ def test_does_not_create_a_new_append_blob_if_todays_already_exists(monkeypatch,
 
     mock_client.create_append_blob.assert_not_called()
     mock_client.append_block.assert_called_once()
+
+
+def _logged(case, minute, source="replay", version="1", second=0):
+    return {
+        "request_id": f"{case}-{minute}-{second}-{source}-{version}",
+        "transaction_id": case,
+        "model_version": version,
+        "traffic_source": source,
+        "timestamp": f"2026-11-25T15:{minute:02d}:{second:02d}+00:00",
+    }
+
+
+def test_a_replayed_request_scored_twice_counts_once():
+    # Two records of one case, 2 ms apart in the real log, each with its own request id.
+    first = _logged("9822febf", 6)
+    resend = _logged("9822febf", 6, second=1)
+    other = _logged("7b4d0271", 7)
+
+    kept = drop_replay_resends([resend, other, first], "transaction_id")
+
+    assert kept == [first, other]
+
+
+def test_a_case_replayed_again_on_a_later_pass_is_kept():
+    first_pass = _logged("9822febf", 6)
+    next_pass = {**_logged("9822febf", 6), "timestamp": "2026-12-20T15:06:00+00:00"}
+
+    kept = drop_replay_resends([first_pass, next_pass], "transaction_id")
+
+    assert kept == [first_pass, next_pass]
+
+
+def test_live_test_and_other_version_records_are_never_dropped():
+    replayed = _logged("9822febf", 6)
+    by_other_version = _logged("9822febf", 6, version="2")
+    live = _logged("9822febf", 7, source="live")
+    live_again = _logged("9822febf", 7, source="live", second=1)
+    typed = _logged("9822febf", 8, source="test")
+    typed_again = _logged("9822febf", 8, source="test", second=5)
+    records = [replayed, by_other_version, live, live_again, typed, typed_again]
+
+    assert drop_replay_resends(records, "transaction_id") == records

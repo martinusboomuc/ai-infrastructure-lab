@@ -74,25 +74,76 @@ def test_post_request_marks_the_request_as_replay(monkeypatch):
     }
 
 
-def test_post_request_retries_server_errors_but_not_client_errors(monkeypatch):
+def _failing(code, calls):
+    def fake_urlopen(request, timeout):
+        calls.append(code)
+        raise urllib.error.HTTPError(request.full_url, code, "error", {}, io.BytesIO())
+
+    return fake_urlopen
+
+
+def test_post_request_retries_only_when_no_replica_took_the_request(monkeypatch):
     monkeypatch.setattr(replay.time, "sleep", lambda seconds: None)
     calls = []
 
-    def failing(code):
-        def fake_urlopen(request, timeout):
-            calls.append(code)
-            raise urllib.error.HTTPError(request.full_url, code, "error", {}, io.BytesIO())
-
-        return fake_urlopen
-
-    monkeypatch.setattr(replay.urllib.request, "urlopen", failing(503))
+    monkeypatch.setattr(replay.urllib.request, "urlopen", _failing(503, calls))
     assert replay.post_request("https://api.example", "/predict/credit", "{}", "key") == 503
     assert len(calls) == 1 + replay._RETRIES
 
-    calls.clear()
-    monkeypatch.setattr(replay.urllib.request, "urlopen", failing(422))
-    assert replay.post_request("https://api.example", "/predict/credit", "{}", "key") == 422
+    for code in (500, 504, 422):
+        calls.clear()
+        monkeypatch.setattr(replay.urllib.request, "urlopen", _failing(code, calls))
+        assert replay.post_request("https://api.example", "/predict/credit", "{}", "key") == code
+        assert len(calls) == 1
+
+
+def test_post_request_retries_a_connection_that_failed_before_sending(monkeypatch):
+    monkeypatch.setattr(replay.time, "sleep", lambda seconds: None)
+    attempts = iter([urllib.error.URLError(ConnectionRefusedError()), _Response(200)])
+
+    def fake_urlopen(request, timeout):
+        outcome = next(attempts)
+        if isinstance(outcome, Exception):
+            raise outcome
+        return outcome
+
+    monkeypatch.setattr(replay.urllib.request, "urlopen", fake_urlopen)
+
+    assert replay.post_request("https://api.example", "/predict/credit", "{}", "key") == 200
+
+
+def test_post_request_does_not_resend_after_a_timeout(monkeypatch):
+    # The ingress holds a request through a cold start after the client gives up, so a resend
+    # would be scored and logged a second time (ADR-0027).
+    monkeypatch.setattr(replay.time, "sleep", lambda seconds: None)
+    calls = []
+
+    def fake_urlopen(request, timeout):
+        calls.append(request)
+        raise TimeoutError("timed out")
+
+    monkeypatch.setattr(replay.urllib.request, "urlopen", fake_urlopen)
+
+    assert replay.post_request("https://api.example", "/predict/credit", "{}", "key") == 0
     assert len(calls) == 1
+
+
+def test_wait_until_ready_waits_out_a_cold_start(monkeypatch):
+    monkeypatch.setattr(replay.time, "sleep", lambda seconds: None)
+    seen = []
+    attempts = iter([TimeoutError("timed out"), _Response(200)])
+
+    def fake_urlopen(url, timeout):
+        seen.append((url, timeout))
+        outcome = next(attempts)
+        if isinstance(outcome, Exception):
+            raise outcome
+        return outcome
+
+    monkeypatch.setattr(replay.urllib.request, "urlopen", fake_urlopen)
+
+    assert replay.wait_until_ready("https://api.example/") is True
+    assert seen[0] == ("https://api.example/health", replay._READY_TIMEOUT_SECONDS)
 
 
 @pytest.fixture
@@ -103,6 +154,7 @@ def fake_store(monkeypatch):
     monkeypatch.setattr(
         replay, "write_cursor", lambda domain, position: store.__setitem__("cursor", position)
     )
+    monkeypatch.setattr(replay, "wait_until_ready", lambda api_url: True)
     return store
 
 
@@ -130,3 +182,17 @@ def test_run_replay_counts_failures_and_still_moves_on(monkeypatch, fake_store):
     assert result["failed"] == 2
     assert result["statuses"] == {"200": 1, "422": 1, "500": 1}
     assert fake_store["cursor"] == 1
+
+
+def test_run_replay_sends_nothing_when_the_api_never_comes_up(monkeypatch, fake_store):
+    monkeypatch.setattr(replay, "wait_until_ready", lambda api_url: False)
+    sent = []
+    monkeypatch.setattr(
+        replay, "post_request", lambda url, endpoint, body, key: sent.append(body) or 200
+    )
+
+    with pytest.raises(RuntimeError, match="nothing was sent"):
+        replay.run_replay("credit", "https://api.example", "key", batch_size=3)
+
+    assert sent == []
+    assert fake_store["cursor"] == 3

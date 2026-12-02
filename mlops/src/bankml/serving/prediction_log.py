@@ -20,13 +20,17 @@ from __future__ import annotations
 import json
 import logging
 import os
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
 logger = logging.getLogger("bankml.serving.prediction_log")
 
 AZURE_CONTAINER = "predictions"
+# A replayed case logged again by the same version within this long is a resend of one request,
+# not a second request (ADR-0027). The replay sends each case once per pass through its file, and
+# a pass takes 25 days or more.
+REPLAY_RESEND_WINDOW = timedelta(minutes=10)
 
 
 def prediction_log_dir(domain: str) -> Path:
@@ -142,3 +146,28 @@ def read_all_records(domain: str, since: datetime | None = None) -> list[dict[st
     if since is not None:
         records = [r for r in records if datetime.fromisoformat(r["timestamp"]) >= since]
     return records
+
+
+def drop_replay_resends(
+    records: list[dict[str, Any]], id_field: str, window: timedelta = REPLAY_RESEND_WINDOW
+) -> list[dict[str, Any]]:
+    """`records` without replayed predictions that repeat an earlier one: the same case
+    (`id_field`), by the same model version, logged less than `window` after it. Each has its own
+    `request_id`, so `read_all_records` keeps them.
+
+    They come from a request scored twice, when the replay resent it after a timeout through a
+    cold start (ADR-0027). Counting them would weigh one case twice in drift and performance.
+    Live and test traffic are kept as they are: a repeated live request may be a real one.
+    """
+    kept = []
+    first_seen: dict[tuple[str, str], datetime] = {}
+    for rec in sorted(records, key=lambda r: datetime.fromisoformat(r["timestamp"])):
+        if rec.get("traffic_source") == "replay":
+            key = (str(rec.get("model_version")), str(rec.get(id_field)))
+            served = datetime.fromisoformat(rec["timestamp"])
+            earlier = first_seen.get(key)
+            if earlier is not None and served - earlier < window:
+                continue
+            first_seen[key] = served
+        kept.append(rec)
+    return kept
