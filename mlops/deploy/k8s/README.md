@@ -1,7 +1,8 @@
 # BankML on k3s
 
 Daily CronJobs on `k8s-01`. For Credit Risk: replayed traffic at 05:00, the drift check at
-06:00 and production performance at 06:30. For Fraud: replayed traffic at 05:15. The
+06:00 and production performance at 06:30. For Fraud: replayed traffic at 05:15, the drift check
+at 07:00 and production performance at 07:30. The
 reasoning is in [ADR-0015](../../docs/decisions/0015-scheduled-drift-check-on-k3s.md) and
 [ADR-0016](../../docs/decisions/0016-replay-held-out-applicants-as-traffic.md).
 
@@ -24,7 +25,13 @@ with `X-Traffic-Source: replay`, and moves the cursor in the `replay` blob conta
 `replay-fraud`, daily at 05:15, runs `python -m bankml.monitoring.replay --domain fraud
 --batch-size 1000` ([ADR-0023](../../docs/decisions/0023-serve-fraud-from-the-same-api.md)). A
 Fraud request carries the card's last 30 days, so the file is larger, and the sender streams it.
-Drift and performance for Fraud are not scheduled yet.
+
+`drift-fraud` at 07:00 and `performance-fraud` at 07:30 run the same two jobs with `--domain
+fraud` ([ADR-0026](../../docs/decisions/0026-monitor-fraud-with-a-sampled-reference.md)), an hour
+after Credit Risk's so the two never hold memory on the node at once. Fraud's training split has
+about a million rows; the drift job compares against a fixed 200,000-row sample of it. With about
+0.4% fraud, the performance job needs about two weeks of replay before it has 25 frauds with
+known outcomes.
 
 `performance-credit`, daily at 06:30, runs `python -m bankml.monitoring.delayed_performance
 --domain credit` ([ADR-0021](../../docs/decisions/0021-production-performance-on-replayed-outcomes.md)).
@@ -59,6 +66,7 @@ one 30-day window at 1,000 a day. It takes about 40 s and 1 GB of memory.
 
 ```bash
 uv run python -m bankml.features.fraud.replay --output /tmp/replay/fraud.jsonl.gz --upload
+uv run python -m bankml.monitoring.outcomes --domain fraud
 ```
 
 ## Deploying
@@ -97,6 +105,8 @@ sudo k3s kubectl -n bankml create job --from=cronjob/replay-credit replay-credit
 sudo k3s kubectl -n bankml logs -f job/replay-credit-manual
 sudo k3s kubectl -n bankml create job --from=cronjob/drift-credit drift-credit-manual
 sudo k3s kubectl -n bankml logs -f job/drift-credit-manual
+sudo k3s kubectl -n bankml create job --from=cronjob/drift-fraud drift-fraud-manual
+sudo k3s kubectl -n bankml logs -f job/drift-fraud-manual
 ```
 
 A manual replay run moves the cursor like a scheduled one, so it never resends applicants.

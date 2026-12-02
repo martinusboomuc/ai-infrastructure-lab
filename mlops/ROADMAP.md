@@ -320,10 +320,10 @@ the DVC remote; no code or config changed, only the recorded hashes now match re
 - [ ] Churn and Marketing wired in as CI smoke-test fixtures
 - [ ] Operations dashboard: registered models, versions, drift status, deployment history
 - [ ] Data catalogue generated from the Pandera contracts
-- [ ] Fraud Detection served in production: gated and registered as `fraud-champion`,
-      `/predict/fraud`, and the replay, drift and performance jobs extended to it. Credit Risk is
-      the only served model today; Fraud was trained in Phase 6 and never registered.
-- [ ] Model test bench in Nexus: pick a held-out applicant or edit the fields, send it to the
+- [x] Fraud Detection served in production: gated and registered as `fraud-champion`,
+      `/predict/fraud`, and the replay, drift and performance jobs extended to it (ADR-0023,
+      ADR-0024, ADR-0026)
+- [x] Model test bench in Nexus: pick a held-out applicant or edit the fields, send it to the
       production model through the Nexus backend (the API key stays server-side), and show the
       score, decision and reason codes
 - [ ] Feature view per model in Nexus: the feature list, the scorecard's bins, WoE and IV,

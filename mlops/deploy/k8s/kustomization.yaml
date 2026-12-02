@@ -6,9 +6,11 @@ namespace: bankml
 resources:
   - namespace.yaml
   - drift-cronjob.yaml
+  - drift-fraud-cronjob.yaml
   - replay-cronjob.yaml
   - replay-fraud-cronjob.yaml
   - performance-cronjob.yaml
+  - performance-fraud-cronjob.yaml
 
 configMapGenerator:
   # Shared by every BankML job in this namespace.
@@ -32,4 +34,4 @@ configMapGenerator:
 # release is a commit that changes this tag.
 images:
   - name: ghcr.io/martinusboomuc/ai-infrastructure-lab/bankml-serving
-    newTag: a6d2cdaa4c85
+    newTag: 3cb5fae4bb3f
