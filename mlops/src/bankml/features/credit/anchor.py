@@ -24,8 +24,10 @@ def compute_application_dates(
     """
     ids = application_df["SK_ID_CURR"].sort_values().reset_index(drop=True)
     n = len(ids)
-    start = pd.Timestamp(anchor_start)
-    end = pd.Timestamp(anchor_end)
+    # Whole seconds whatever the input: pandas gives a date seconds and a string microseconds, and
+    # the dates the features were built with are in seconds.
+    start = pd.Timestamp(anchor_start).as_unit("s")
+    end = pd.Timestamp(anchor_end).as_unit("s")
     if n == 1:
         dates = pd.Series([start], index=[ids.iloc[0]])
     else:

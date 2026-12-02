@@ -5,8 +5,16 @@ stages:
       - src/bankml/features/credit
       - src/bankml/splitting.py
       - src/bankml/validation/credit
-      - configs/credit.yaml
       - data/raw/credit
+    # Only the config keys the feature pipeline reads, so editing model, evaluation or monitoring
+    # settings does not mark the features as changed.
+    params:
+      - configs/credit.yaml:
+          - raw_data
+          - synthetic_anchor
+          - split
+          - label.as_of
+          - label.maturity_days
     outs:
       - data/processed/credit/features.parquet
   features_fraud:
@@ -15,7 +23,14 @@ stages:
       - src/bankml/features/fraud
       - src/bankml/splitting.py
       - src/bankml/validation/fraud
-      - configs/fraud.yaml
       - data/raw/fraud
+    # Only the config keys the feature pipeline reads, so editing model, evaluation or monitoring
+    # settings does not mark the features as changed.
+    params:
+      - configs/fraud.yaml:
+          - raw_data
+          - split
+          - label.as_of
+          - label.maturity_days
     outs:
       - data/processed/fraud/features.parquet

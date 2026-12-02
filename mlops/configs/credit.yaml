@@ -25,22 +25,22 @@ raw_data:
 # constructed by ranking applications by SK_ID_CURR ascending and linearly mapping rank onto this
 # window. These are not real Home Credit application dates.
 synthetic_anchor:
-  start: 2016-01-01
-  end: 2018-06-30
+  start: "2016-01-01"
+  end: "2018-06-30"
 
 # ADR-0004: chronological split with an explicit gap window. Dates are synthetic (see
 # synthetic_anchor / ADR-0008) — window reused verbatim from ARCHITECTURE.md's own example.
 split:
   train:
-    from: 2016-01-01
-    to: 2017-06-30
+    from: "2016-01-01"
+    to: "2017-06-30"
   gap_days: 30
   validation:
-    from: 2017-08-01
-    to: 2017-12-31
+    from: "2017-08-01"
+    to: "2017-12-31"
   test:
-    from: 2018-01-01
-    to: 2018-06-30
+    from: "2018-01-01"
+    to: "2018-06-30"
 
 # ADR-0004: label maturity window. 540 days (~18 months) sits within ADR-0004's cited
 # 12-24 month range for default risk, and matches ARCHITECTURE.md's own example.
@@ -56,7 +56,7 @@ split:
 # mature and test a genuine mature/immature mix, rather than either extreme (0% or 100% mature).
 label:
   maturity_days: 540
-  as_of: 2019-09-30
+  as_of: "2019-09-30"
   # ADR-0021: a replayed prediction's outcome counts as known this many days after it was served.
   # A simulation of maturity_days, so production performance can be measured within the
   # project's lifetime; live traffic has no outcome feed.

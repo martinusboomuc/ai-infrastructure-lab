@@ -3,10 +3,6 @@ stages:
   features_credit:
     cmd: uv run python -m bankml.features.credit.pipeline
     deps:
-    - path: configs/credit.yaml
-      hash: md5
-      md5: dca642e9bf6f1612e24ddac514bd88af
-      size: 4258
     - path: data/raw/credit
       hash: md5
       md5: dc758cb39cac8b2a03f93fa875ce9717.dir
@@ -14,9 +10,9 @@ stages:
       nfiles: 18
     - path: src/bankml/features/credit
       hash: md5
-      md5: e9c9106e50e41e66b310e62a281918ee.dir
-      size: 18566
-      nfiles: 5
+      md5: 10f816e5c0df372ab606dfff8c3be246.dir
+      size: 25024
+      nfiles: 6
     - path: src/bankml/splitting.py
       hash: md5
       md5: 4fb29d7600301e3fe48628770f472447
@@ -26,6 +22,34 @@ stages:
       md5: 6c0f4582665bfd7f9e8ccf5a22a34afd.dir
       size: 20406
       nfiles: 9
+    params:
+      configs/credit.yaml:
+        label.as_of: '2019-09-30'
+        label.maturity_days: 540
+        raw_data:
+          directory: raw/credit/
+          tables:
+          - application_train.csv
+          - bureau.csv
+          - bureau_balance.csv
+          - previous_application.csv
+          - POS_CASH_balance.csv
+          - installments_payments.csv
+          - credit_card_balance.csv
+        split:
+          train:
+            from: '2016-01-01'
+            to: '2017-06-30'
+          gap_days: 30
+          validation:
+            from: '2017-08-01'
+            to: '2017-12-31'
+          test:
+            from: '2018-01-01'
+            to: '2018-06-30'
+        synthetic_anchor:
+          start: '2016-01-01'
+          end: '2018-06-30'
     outs:
     - path: data/processed/credit/features.parquet
       hash: md5
@@ -34,10 +58,6 @@ stages:
   features_fraud:
     cmd: uv run python -m bankml.features.fraud.pipeline
     deps:
-    - path: configs/fraud.yaml
-      hash: md5
-      md5: a8aa02befdc45afdec2ca6b7e4f26722
-      size: 3091
     - path: data/raw/fraud
       hash: md5
       md5: 0f2ff942d8a7c0790dc01705ee1419b6.dir
@@ -57,6 +77,26 @@ stages:
       md5: 9770f042a85ca09385fba27ca1205c2c.dir
       size: 3100
       nfiles: 3
+    params:
+      configs/fraud.yaml:
+        label.as_of: '2021-01-01'
+        label.maturity_days: 7
+        raw_data:
+          directory: raw/fraud/
+          tables:
+          - fraudTrain.csv
+          - fraudTest.csv
+        split:
+          train:
+            from: '2019-01-01'
+            to: '2020-02-29'
+          gap_days: 14
+          validation:
+            from: '2020-03-14'
+            to: '2020-06-30'
+          test:
+            from: '2020-07-01'
+            to: '2020-12-31'
     outs:
     - path: data/processed/fraud/features.parquet
       hash: md5
