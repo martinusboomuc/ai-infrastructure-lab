@@ -239,6 +239,10 @@ merge flow.
       the drift check could only ever report `no_data`. First measured run, on
       602 logged predictions: no drift, highest PSI 0.146 (`CREDIT_CARD_AMT_BALANCE_MEAN`) against
       a 0.2 threshold.
+      **Fixed 2026-12-02** ([ADR-0027](docs/decisions/0027-replay-sends-each-request-once.md)):
+      the replay resent requests that timed out during a cold start, and the ingress delivered
+      both, so 7 cases were logged twice. It now waits for `/health` first and never resends an
+      ambiguous request; drift and performance count a resend once.
 
 - [x] Authenticated API: `/predict/credit` and `/metrics` require a per-client bearer key
       ([ADR-0017](docs/decisions/0017-per-client-api-keys.md)); every logged prediction records

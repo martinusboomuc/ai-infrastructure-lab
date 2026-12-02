@@ -36,6 +36,7 @@ old one; the old one stays, marked as superseded.
 | [0024](0024-promote-fraud-despite-the-home-slice.md) | Promote the Fraud champion despite the `home` slice, through a recorded override | Accepted |
 | [0025](0025-nexus-test-bench.md) | A test bench in Nexus that scores real held-out cases as test traffic | Accepted |
 | [0026](0026-monitor-fraud-with-a-sampled-reference.md) | Monitor Fraud with the same jobs, against a sampled reference | Accepted |
+| [0027](0027-replay-sends-each-request-once.md) | The replay sends each request once, and monitoring counts a resend once | Accepted |
 
 ## Template
 
