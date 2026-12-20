@@ -16,24 +16,15 @@ as "local only", not as an error.
 from __future__ import annotations
 
 import os
-from functools import lru_cache
 from typing import TYPE_CHECKING
+
+from bankml.azure_credential import credential as _credential
 
 if TYPE_CHECKING:
     from azure.storage.blob import ContainerClient
 
 ACCOUNT_URL_ENV_VAR = "AZURE_STORAGE_ACCOUNT_URL"
 CONNECTION_STRING_ENV_VAR = "AZURE_STORAGE_CONNECTION_STRING"
-
-
-@lru_cache(maxsize=1)
-def _credential():
-    """One credential per process. It caches its token, so reusing it saves a token request to
-    the managed identity endpoint on every prediction.
-    """
-    from azure.identity import DefaultAzureCredential
-
-    return DefaultAzureCredential()
 
 
 def container_client(name: str) -> ContainerClient | None:

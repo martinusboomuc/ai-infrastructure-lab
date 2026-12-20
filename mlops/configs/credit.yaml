@@ -105,3 +105,42 @@ evaluation:
     # ADR-0019: a candidate replaces production only if its test PR-AUC is at most this much
     # lower. A bigger drop leaves it as `candidate` for a person to decide.
     max_pr_auc_regression: 0.005
+
+# ADR-0029: plain-language explanations. The model sees only the reason codes' descriptions
+# below and their direction, never a value. A reason code without an entry here is refused, so
+# a new feature needs one.
+explanations:
+  subject: a loan application
+  decisions:
+    flag: referred for review as likely to default
+    pass: not referred; the predicted default risk is below the threshold
+  features:
+    DAYS_BIRTH: The applicant's age.
+    DAYS_EMPLOYED: How long the applicant has been in their current job.
+    AMT_INCOME_TOTAL: The applicant's declared income.
+    AMT_CREDIT: The amount of credit requested.
+    AMT_ANNUITY: The regular repayment the loan would require.
+    NAME_EDUCATION_TYPE: The applicant's highest level of education.
+    NAME_FAMILY_STATUS: The applicant's family status.
+    NAME_HOUSING_TYPE: The applicant's housing situation, such as renting or owning.
+    CNT_CHILDREN: The number of children in the applicant's household.
+    EXT_SOURCE_1: A normalised credit score from the first external data source.
+    EXT_SOURCE_2: A normalised credit score from the second external data source.
+    EXT_SOURCE_3: A normalised credit score from the third external data source.
+    DAYS_EMPLOYED_IS_SENTINEL: Whether the record shows no current employment, as for pensioners.
+    BUREAU_COUNT: How many earlier credits the credit bureau reports for the applicant.
+    BUREAU_AMT_CREDIT_SUM_MEAN: The average size of the applicant's credits reported by the bureau.
+    BUREAU_ACTIVE_COUNT: How many of the applicant's bureau credits are still active.
+    BUREAU_BALANCE_COUNT: How many months of repayment history the bureau holds for the applicant.
+    PREV_APP_COUNT: How many earlier applications the applicant made with this lender.
+    PREV_APP_AMT_CREDIT_MEAN: The average amount of credit in the applicant's earlier applications with this lender.
+    PREV_APP_APPROVED_COUNT: How many of the applicant's earlier applications with this lender were approved.
+    POS_CASH_COUNT: How much monthly history exists for the applicant's earlier point-of-sale and cash loans with this lender.
+    POS_CASH_CNT_INSTALMENT_MEAN: The average length, in instalments, of the applicant's earlier point-of-sale and cash loans with this lender.
+    INSTALLMENTS_COUNT: How many repayments the applicant has made on earlier loans with this lender.
+    INSTALLMENTS_AMT_PAYMENT_SUM: The total the applicant has repaid on earlier loans with this lender.
+    CREDIT_CARD_COUNT: How much monthly history exists for the applicant's credit cards with this lender.
+    CREDIT_CARD_AMT_BALANCE_MEAN: The average balance on the applicant's credit cards with this lender.
+  # Never acceptable in an explanation, matched as whole words. Gender is excluded from the model
+  # as a fair-lending decision (features/credit/prepare.py), so it cannot be a reason either.
+  forbidden_terms: [CODE_GENDER, gender, sex, male, female, man, woman, men, women]

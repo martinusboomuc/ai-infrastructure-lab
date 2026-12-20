@@ -77,3 +77,29 @@ evaluation:
     # ADR-0019: a candidate replaces production only if its test PR-AUC is at most this much
     # lower. A bigger drop leaves it as `candidate` for a person to decide.
     max_pr_auc_regression: 0.005
+
+# ADR-0029: plain-language explanations. The model sees only the reason codes' descriptions
+# below and their direction, never a value. A reason code without an entry here is refused, so
+# a new feature needs one.
+explanations:
+  subject: a card transaction
+  decisions:
+    flag: flagged for review as likely fraudulent
+    pass: not flagged; the predicted fraud risk is below the threshold
+  features:
+    category: The kind of merchant, such as grocery or travel.
+    amt: The amount of the transaction.
+    DISTANCE_FROM_HOME_KM: How far the merchant is from the cardholder's home.
+    DISTANCE_FROM_USUAL_MERCHANT_KM: How far the merchant is from where the card has usually been used in the last 30 days.
+    CC_TXN_COUNT_1H: How many transactions the card made in the hour before.
+    CC_TXN_COUNT_24H: How many transactions the card made in the 24 hours before.
+    CC_AMT_SUM_24H: The total spent on the card in the 24 hours before.
+    CC_AMT_AVG_30D: The card's average transaction amount over the last 30 days.
+    AMT_DEVIATION_FROM_CC_AVG: How much this amount differs from the card's 30-day average.
+    AMT_ZSCORE_30D: How unusual this amount is compared with the card's spending over the last 30 days.
+    CC_CATEGORY_TXN_COUNT_30D: How often the card was used at this kind of merchant in the last 30 days.
+    AMT_DEVIATION_FROM_CC_CATEGORY_AVG: How much this amount differs from what the card usually spends at this kind of merchant.
+    CC_SECONDS_SINCE_LAST_TXN: How long it has been since the card's previous transaction.
+    TRANSACTION_HOUR: The time of day of the transaction.
+    TRANSACTION_DAYOFWEEK: The day of the week of the transaction.
+  forbidden_terms: [gender, sex, male, female]

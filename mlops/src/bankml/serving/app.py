@@ -36,6 +36,7 @@ from bankml.features.credit import prepare as credit_prepare
 from bankml.features.credit.pipeline import assemble_features
 from bankml.features.fraud import pipeline as fraud_pipeline
 from bankml.features.fraud import prepare as fraud_prepare
+from bankml.serving import explanations
 from bankml.serving.auth import ApiKeyAuth, load_api_keys
 from bankml.serving.metrics import PREDICTIONS, metrics_middleware, render_metrics
 from bankml.serving.prediction_log import write_prediction_record
@@ -52,6 +53,7 @@ logger = logging.getLogger("bankml.serving")
 
 MODEL_ALIAS = "production"
 TrafficSource = Literal["live", "replay", "test"]
+Domain = Literal["credit", "fraud"]
 DOMAINS = ("credit", "fraud")
 # A domain the API cannot start without. Fraud joins once it has served for a while.
 REQUIRED_DOMAINS = {"credit"}
@@ -126,6 +128,27 @@ class FraudPredictionRequest(BaseModel):
     # The card's earlier transactions from the last `velocity.HISTORY_DAYS` days. Older ones are
     # accepted and ignored: no feature looks further back.
     history: list[CardTransaction] = Field(default_factory=list)
+
+
+class ReasonCode(BaseModel):
+    feature: str
+    shap_value: float
+
+
+class ExplainRequest(BaseModel):
+    """What `/predict/{domain}` returned. The score and threshold are accepted and not used:
+    the model is told the decision, not how close it was (ADR-0029)."""
+
+    request_id: str
+    model_version: str
+    decision: Literal["flag", "pass"]
+    reason_codes: list[ReasonCode] = Field(min_length=1, max_length=10)
+
+
+class ReviewRequest(BaseModel):
+    outcome: Literal["approved", "rejected"]
+    reviewer: str = Field(min_length=1, max_length=100)
+    note: str | None = Field(default=None, max_length=1000)
 
 
 @dataclass
@@ -374,6 +397,84 @@ def predict_fraud(
 
     entity = {"transaction_id": payload.transaction_id, "card_id": payload.card_id}
     return _score("fraud", loaded, X.reset_index(drop=True), entity, x_traffic_source, client)
+
+
+@app.post("/explain/{domain}")
+def explain(
+    domain: Domain,
+    payload: ExplainRequest,
+    client: str = Depends(require_client),
+) -> dict:
+    """A plain-language draft of why a decision came out as it did (ADR-0029). It stays a draft
+    until a person reviews it through `/explanations/{domain}/{explanation_id}/review`."""
+    if not explanations.configured():
+        raise HTTPException(status_code=503, detail="explanations are not configured")
+    try:
+        record = explanations.draft_explanation(
+            domain, payload.model_dump(), client, complete=explanations.complete_with_foundry
+        )
+    except explanations.ExplanationRefused as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except explanations.ExplanationUnavailable as exc:
+        _log_event("explanation_unavailable", domain=domain, request_id=payload.request_id)
+        raise HTTPException(status_code=502, detail="the explanation model did not answer") from exc
+
+    llm = record["llm"]
+    _log_event(
+        "explanation",
+        domain=domain,
+        explanation_id=record["explanation_id"],
+        request_id=payload.request_id,
+        outcome=record["event"],
+        rejection=record.get("rejection"),
+        deployment=llm["deployment"],
+        llm_model=llm["model"],
+        prompt_tokens=llm["prompt_tokens"],
+        completion_tokens=llm["completion_tokens"],
+        latency_ms=llm["latency_ms"],
+        client=client,
+    )
+    if record["event"] == "rejected_by_validation":
+        raise HTTPException(
+            status_code=502,
+            detail={
+                "explanation_id": record["explanation_id"],
+                "rejected": record["rejection"],
+            },
+        )
+    return {
+        "explanation_id": record["explanation_id"],
+        "status": "draft",
+        "request_id": record["request_id"],
+        "decision": record["decision"],
+        "summary": record["summary"],
+        "factors": record["factors"],
+        "llm": {
+            key: llm[key] for key in ("model", "prompt_tokens", "completion_tokens", "latency_ms")
+        },
+    }
+
+
+@app.post("/explanations/{domain}/{explanation_id}/review")
+def review_explanation(
+    domain: Domain,
+    explanation_id: uuid.UUID,
+    payload: ReviewRequest,
+    client: str = Depends(require_client),
+) -> dict:
+    """Approve or reject a draft. Recorded as an event next to the draft, not checked against
+    it: the latest review of an id is its outcome."""
+    record = explanations.record_review(
+        domain, str(explanation_id), payload.outcome, payload.reviewer, payload.note, client
+    )
+    _log_event(
+        "explanation_review",
+        domain=domain,
+        explanation_id=str(explanation_id),
+        outcome=payload.outcome,
+        client=client,
+    )
+    return record
 
 
 if __name__ == "__main__":

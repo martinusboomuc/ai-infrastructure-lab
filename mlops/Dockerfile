@@ -28,9 +28,10 @@ COPY configs/ configs/
 RUN uv sync --locked --no-dev
 
 ENV PATH="/app/.venv/bin:$PATH" \
-    BANKML_PREDICTION_LOG_DIR=/data/predictions
+    BANKML_PREDICTION_LOG_DIR=/data/predictions \
+    BANKML_EXPLANATION_LOG_DIR=/data/explanations
 
-RUN mkdir -p /data/predictions && useradd --create-home --uid 1000 bankml \
+RUN mkdir -p /data/predictions /data/explanations && useradd --create-home --uid 1000 bankml \
     && chown -R bankml:bankml /app /data
 USER bankml
 

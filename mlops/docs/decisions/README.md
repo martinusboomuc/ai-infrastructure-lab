@@ -38,6 +38,7 @@ old one; the old one stays, marked as superseded.
 | [0026](0026-monitor-fraud-with-a-sampled-reference.md) | Monitor Fraud with the same jobs, against a sampled reference | Accepted |
 | [0027](0027-replay-sends-each-request-once.md) | The replay sends each request once, and monitoring counts a resend once | Accepted |
 | [0028](0028-regularise-fraud-lightgbm-leaves.md) | Regularise the Fraud LightGBM's leaves, chosen on validation | Accepted |
+| [0029](0029-plain-language-explanations.md) | Plain-language explanations of a decision, drafted by a model and checked in code | Accepted |
 
 ## Template
 

@@ -12,6 +12,7 @@ dependencies = [
     "lightgbm>=4.7.0",
     "matplotlib>=3.11.2",
     "mlflow>=3.16.1",
+    "openai>=3.65.0",
     "optbinning>=1.0.0",
     "pandera[pandas]>=0.33.1",
     "prefect>=3.4.24",
