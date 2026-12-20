@@ -61,6 +61,7 @@ groups:
         labels:
           severity: critical
         annotations:
+          runbook_url: https://github.com/martinusboomuc/ai-infrastructure-lab/blob/main/docs/runbooks/alerts/homelab-target-down.md
           summary: >-
             {{ $labels.job }} on {{ $labels.role }} has been unreachable for over 2 minutes —
             Prometheus's last scrape failed. If it's a `node-*` job, the host itself may be down
@@ -283,6 +284,7 @@ groups:
         labels:
           severity: warning
         annotations:
+          runbook_url: https://github.com/martinusboomuc/ai-infrastructure-lab/blob/main/docs/runbooks/alerts/homelab-k3s-pod-not-running.md
           # A bare {{ $labels.phase }} renders the literal string "[no value]" when the label
           # is absent (confirmed for real — the first live fire of this rule showed exactly that
           # for the waiting-reason branch, which carries no `phase` label at all), not an empty

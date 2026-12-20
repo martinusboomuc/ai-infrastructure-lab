@@ -58,10 +58,11 @@ groups:
         labels:
           severity: warning
         annotations:
+          runbook_url: https://github.com/martinusboomuc/ai-infrastructure-lab/blob/main/docs/runbooks/alerts/bankml-drift-detected.md
           summary: >-
             Either input or prediction drift crossed its configured PSI threshold on the most
-            recent `make drift` run. Check the logged MLflow run
-            (`<domain>-monitoring` experiment) for per-feature PSI values.
+            recent {{ $labels.domain }} drift CronJob run. Check the logged MLflow run
+            (`bankml-{{ $labels.domain }}-monitoring` experiment) for per-feature PSI values.
 
       - uid: bankml-drift-job-stale
         title: BankML drift job has not run recently
@@ -113,8 +114,9 @@ groups:
         labels:
           severity: info
         annotations:
+          runbook_url: https://github.com/martinusboomuc/ai-infrastructure-lab/blob/main/docs/runbooks/alerts/bankml-drift-job-stale.md
           summary: >-
-            No successful `make drift` run has pushed metrics in over 2 days (or ever, if this
-            fires immediately on a fresh deploy — NoData is treated as alerting on purpose, since
-            "never run" and "stopped running" both mean the same thing: nothing is watching for
-            drift right now).
+            No successful run of the {{ $labels.domain }} drift CronJob on k8s-01 has pushed
+            metrics in over 2 days (or ever, if this fires immediately on a fresh deploy — NoData
+            is treated as alerting on purpose, since "never run" and "stopped running" both mean
+            the same thing: nothing is watching for drift right now).

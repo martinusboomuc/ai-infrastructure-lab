@@ -60,6 +60,7 @@ groups:
         labels:
           severity: warning
         annotations:
+          runbook_url: https://github.com/martinusboomuc/ai-infrastructure-lab/blob/main/docs/runbooks/alerts/homelab-argocd-app-unhealthy.md
           summary: >-
             Argo CD application {{ $labels.name }} has been {{ $labels.sync_status }} and
             {{ $labels.health_status }} for over 15 minutes. Open http://k8s-01/argocd/applications/argocd/{{ $labels.name }}
