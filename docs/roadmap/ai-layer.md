@@ -90,8 +90,10 @@ Azure resource the lab uses appears in the state.
       found nothing in 227 commits
 - [ ] Key Vault is the source of truth for the k3s Secrets, so they can be recreated from it
       (replaces the open "back up the cluster's Secrets" item from Session 024)
-- [ ] The Nexus frontend runs as non-root (an unprivileged nginx on a high port,
-      `runAsNonRoot`), before Task 6 adds to that container
+- [x] The Nexus frontend runs as non-root (an unprivileged nginx on a high port,
+      `runAsNonRoot`), before Task 6 adds to that container: done 2026-12-20 on
+      `nginxinc/nginx-unprivileged:1.30-alpine`, port 8080, uid 101, read-only root filesystem,
+      all capabilities dropped
 
 **Exit criteria:** no client secret exists for GitHub Actions, the Container App holds no secret
 value of its own, gitleaks passes on the full history, and both Nexus pods run as non-root.
