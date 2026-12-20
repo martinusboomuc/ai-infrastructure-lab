@@ -22,3 +22,22 @@ repos:
       - id: end-of-file-fixer
       - id: check-added-large-files
       - id: check-merge-conflict
+
+  # Secrets in what is being committed, anywhere in the repository. `always_run` is what makes
+  # it cover commits outside mlops/: the top-level `files: ^mlops/` would otherwise skip it there.
+  # The hook reads the staged diff itself, so the file filter does not narrow what it scans.
+  #
+  # `gitleaks-system` runs the gitleaks binary on the machine's PATH: the release binary,
+  # checked against its published SHA-256 and kept at the version CI uses
+  # (.github/workflows/secret-scan.yml). The `gitleaks` hook would instead download a Go
+  # toolchain and compile gitleaks on first use; on 2026-12-20 that download stalled. Without the
+  # binary the hook fails with "Executable `gitleaks` not found", so a missing scanner is never
+  # silently skipped.
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks-system
+        always_run: true
+        # Unlike `gitleaks`, the upstream `gitleaks-system` definition leaves filenames on, and
+        # `gitleaks git` refuses them ("accepts at most 1 arg(s), received 23").
+        pass_filenames: false
