@@ -9,7 +9,10 @@ the part Git deliberately does not hold.
 
 These apply to every command below.
 
-- **Never print a value**, not even through a filter meant to redact it. To check a value, compare
+- **Never print a value**, not even through a filter meant to redact it. That includes searches:
+  a `grep` over the repository reaches the ignored credential files (`.env`, `.dvc/config.local`,
+  `terraform.tfvars`), so exclude them or search with `git grep`, which only reads tracked files.
+  On 2026-12-20 a plain `grep -rn` printed the DVC account key and forced a rotation. To check a value, compare
   the first 8 characters of its sha256, computed where it lives:
   `... | tr -d '\n' | shasum -a 256 | cut -c1-8` (`sha256sum` on the VMs).
 - **List Secret keys by name only**:
@@ -45,13 +48,14 @@ between, because both keys stay valid until the last step. The SAS token for bac
 with the account key, so it is regenerated in the same pass and the old one dies with the retired
 key.
 
-From the Mac, with `az login` done. Set `NEW` to the key being moved to:
+From the Mac, with `az login` done. Set `NEW` to the key being moved to. The VMs are reached by their Tailscale names, `k8s-01`
+and `docker-01`, which `~/.ssh/config` maps to user `ops` and the lab key; Tailscale has to be
+connected on the Mac, from home or not. The LAN addresses only work at home and are not used here.
 
 ```bash
 NEW=key2   # or key1, whichever is not the one being retired
 CS() { az storage account show-connection-string -g bankml-data-rg -n bankmldvcstore --key $NEW --query connectionString -o tsv; }
 KEY() { az storage account keys list -g bankml-data-rg -n bankmldvcstore --query "[?keyName=='$NEW'].value" -o tsv; }
-SSH="ssh -i $HOME/.ssh/id_ed25519_ai_lab"
 ```
 
 1. The Container App, through Key Vault. The app reads Key Vault references when a revision
@@ -68,14 +72,14 @@ SSH="ssh -i $HOME/.ssh/id_ed25519_ai_lab"
 2. The k3s Secret:
 
    ```bash
-   CS | tr -d '\n' | $SSH ops@192.168.1.183 'sudo k3s kubectl -n bankml create secret generic azure-storage --from-file=AZURE_STORAGE_CONNECTION_STRING=/dev/stdin --dry-run=client -o yaml | sudo k3s kubectl apply -f -'
+   CS | tr -d '\n' | ssh k8s-01 'sudo k3s kubectl -n bankml create secret generic azure-storage --from-file=AZURE_STORAGE_CONNECTION_STRING=/dev/stdin --dry-run=client -o yaml | sudo k3s kubectl apply -f -'
    ```
 
 3. The two dotenv files on `docker-01`. Each replaces one line and keeps the file at `600`:
 
    ```bash
    for f in infrastructure/homelab/mlflow/.env mlops/.env; do
-     CS | $SSH ops@192.168.1.115 "cd ~/ai-infrastructure-lab && read -r v && grep -v '^AZURE_STORAGE_CONNECTION_STRING=' $f > $f.new && printf \"AZURE_STORAGE_CONNECTION_STRING='%s'\\n\" \"\$v\" >> $f.new && chmod 600 $f.new && mv $f.new $f && echo '$f updated'"
+     CS | ssh docker-01 "cd ~/ai-infrastructure-lab && read -r v && grep -v '^AZURE_STORAGE_CONNECTION_STRING=' $f > $f.new && printf \"AZURE_STORAGE_CONNECTION_STRING='%s'\\n\" \"\$v\" >> $f.new && chmod 600 $f.new && mv $f.new $f && echo '$f updated'"
    done
    ```
 
@@ -90,32 +94,42 @@ SSH="ssh -i $HOME/.ssh/id_ed25519_ai_lab"
    ```bash
    az storage container generate-sas --account-name bankmldvcstore --name backups \
      --policy-name backup-writer --https-only --account-key "$(KEY)" -o tsv \
-   | $SSH ops@192.168.1.115 'cd ~/ai-infrastructure-lab/infrastructure/homelab/mlflow && read -r t && grep -v "^BACKUP_SAS_TOKEN=" .env > .env.new && printf "BACKUP_SAS_TOKEN=%s\n" "$t" >> .env.new && chmod 600 .env.new && mv .env.new .env && echo "SAS updated"'
+   | ssh docker-01 'cd ~/ai-infrastructure-lab/infrastructure/homelab/mlflow && read -r t && grep -v "^BACKUP_SAS_TOKEN=" .env > .env.new && printf "BACKUP_SAS_TOKEN=%s\n" "$t" >> .env.new && chmod 600 .env.new && mv .env.new .env && echo "SAS updated"'
    ```
 
 5. The DVC remote, on `docker-01` and on the Mac:
 
    ```bash
-   KEY | $SSH ops@192.168.1.115 'cd ~/ai-infrastructure-lab/mlops && read -r k && uv run dvc remote modify --local azremote account_key "$k" && chmod 600 .dvc/config.local && echo "dvc updated"'
+   KEY | ssh docker-01 'cd ~/ai-infrastructure-lab/mlops && read -r k && ~/.local/bin/uv run dvc remote modify --local azremote account_key "$k" && chmod 600 .dvc/config.local && echo "dvc updated"'
    (cd mlops && KEY | { read -r k; uv run dvc remote modify --local azremote account_key "$k"; } && chmod 600 .dvc/config.local)
    ```
 
 6. Restart MLflow so it reads the new connection string:
 
    ```bash
-   $SSH ops@192.168.1.115 'cd ~/ai-infrastructure-lab/infrastructure/homelab/mlflow && docker compose up -d mlflow'
+   ssh docker-01 'cd ~/ai-infrastructure-lab/infrastructure/homelab/mlflow && docker compose up -d mlflow'
    ```
 
-7. Check every consumer before retiring anything:
+7. The test bench SAS URLs, one read-only URL per `examples.json`, signed with the new key:
+
+   ```bash
+   U() { az storage blob generate-sas --account-name bankmldvcstore --container-name replay --name "$1/examples.json" \
+         --permissions r --expiry 2027-12-31T00:00Z --https-only --full-uri --account-key "$(KEY)" -o tsv; }
+   { U credit; U fraud; } | ssh k8s-01 'd=$(mktemp -d) && read -r c && read -r f && printf %s "$c" > $d/c && printf %s "$f" > $d/f && sudo k3s kubectl -n nexus create secret generic bankml-examples --from-file=BANKML_EXAMPLES_URL_CREDIT=$d/c --from-file=BANKML_EXAMPLES_URL_FRAUD=$d/f --dry-run=client -o yaml | sudo k3s kubectl apply -f - ; rm -rf $d && sudo k3s kubectl -n nexus rollout restart deploy/backend'
+   ```
+
+8. Check every consumer before retiring anything:
 
    - **Hashes.** Every location from the inventory shows the same 8 characters as `KEY | tr -d '\n' | shasum -a 256 | cut -c1-8`.
+     This is the check that proves the move: until the old key is retired, the functional checks
+     below pass with either key.
    - **MLflow.** Read the production model's `MLmodel` through `http://localhost:5000/api/2.0/mlflow-artifacts/artifacts/...` on `docker-01`.
    - **Backup.** On `docker-01`, `sudo systemctl start mlflow-backup.service` and see an upload in `journalctl -u mlflow-backup.service -n 5`.
    - **k3s.** `sudo k3s kubectl -n bankml create job drift-check --from=cronjob/drift-credit` completes. Delete it afterwards.
    - **DVC.** `uv run dvc status -c` in `mlops/` says the cache and remote are in sync.
    - **Container App.** After the next prediction, today's `credit/YYYY-MM-DD.jsonl` in the `predictions` container has a new modification time.
 
-8. Retire the old key:
+9. Retire the old key, then repeat the DVC, backup and k3s checks:
 
    ```bash
    az storage account keys renew -g bankml-data-rg -n bankmldvcstore --key key1 -o none   # the one being retired
