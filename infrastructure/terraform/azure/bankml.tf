@@ -13,6 +13,9 @@ locals {
     { name = "BANKML_API_KEYS", secret = "bankml-api-keys" },
     # Blob access through the app's identity, not the account key (docs/decisions/0011).
     { name = "AZURE_STORAGE_ACCOUNT_URL", value = azurerm_storage_account.bankml.primary_blob_endpoint },
+    # Plain-language explanations through the Foundry chat deployment (mlops ADR-0029).
+    { name = "FOUNDRY_OPENAI_ENDPOINT", value = "https://${azurerm_cognitive_account.foundry.custom_subdomain_name}.openai.azure.com" },
+    { name = "FOUNDRY_CHAT_DEPLOYMENT", value = azurerm_cognitive_deployment.chat.name },
   ]
   serving_secrets = [
     "mlflow-tracking-uri",
@@ -144,6 +147,21 @@ resource "azurerm_role_assignment" "serving_reads_secrets" {
 resource "azurerm_role_assignment" "serving_writes_predictions" {
   scope                = azurerm_storage_container.bankml["predictions"].id
   role_definition_name = "Storage Blob Data Contributor"
+  principal_id         = azurerm_container_app.bankml_credit_serving.identity[0].principal_id
+}
+
+# Explanation drafts and their reviews (mlops ADR-0029), next to the prediction log.
+resource "azurerm_role_assignment" "serving_writes_explanations" {
+  scope                = azurerm_storage_container.bankml["explanations"].id
+  role_definition_name = "Storage Blob Data Contributor"
+  principal_id         = azurerm_container_app.bankml_credit_serving.identity[0].principal_id
+}
+
+# Inference on the Foundry deployments, with no key (lab ADR-0008). The role allows calling a
+# deployment, not creating or changing one.
+resource "azurerm_role_assignment" "serving_calls_foundry" {
+  scope                = azurerm_cognitive_account.foundry.id
+  role_definition_name = "Cognitive Services OpenAI User"
   principal_id         = azurerm_container_app.bankml_credit_serving.identity[0].principal_id
 }
 
