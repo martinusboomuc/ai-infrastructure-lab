@@ -29,7 +29,8 @@ PASSAGES = 5
 NEAREST = 5
 UNKNOWN = "I don't know: the lab's documentation does not cover this."
 PASSAGE_FIELDS = ["title", "section", "path", "doc_type", "status", "content"]
-_LABEL = re.compile(r"\[(S\d+)\]")
+# A citation: one label or several in one bracket, such as [S2] or [S1, S3].
+_CITATION = re.compile(r"\[(S\d+(?:\s*,\s*S\d+)*)\]")
 
 SYSTEM_PROMPT = (
     "You answer questions about a homelab and MLOps project from its own documentation. You are "
@@ -103,7 +104,8 @@ def check(content: str, labelled: dict[str, Hit]) -> tuple[bool, str, list[str]]
         raise ValueError(f"not an answer in the expected shape: {exc}") from exc
     if not answerable:
         return False, "", []
-    cited = list(dict.fromkeys(_LABEL.findall(text)))
+    found = [label.strip() for group in _CITATION.findall(text) for label in group.split(",")]
+    cited = list(dict.fromkeys(found))
     if not cited:
         raise ValueError("cites no passage")
     unknown = [label for label in cited if label not in labelled]
@@ -132,6 +134,8 @@ def ask(question: str, backend: Backend | None = None, threshold: float = THRESH
     try:
         answerable, text, cited = check(completion.content, labelled)
     except ValueError as exc:
+        # Kept so a rejection can be read and understood; never shown as an answer.
+        llm["content"] = completion.content
         return Answer(question, "rejected", "", similarity, rejection=str(exc), llm=llm)
     if not answerable:
         return Answer(question, "unknown", UNKNOWN, similarity, llm=llm)

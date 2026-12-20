@@ -80,6 +80,20 @@ def test_an_answer_citing_a_passage_it_was_not_given_is_rejected():
     assert answer.sources == []
 
 
+def test_several_labels_in_one_bracket_are_all_cited():
+    backend = FakeBackend(0.80, {"answerable": True, "answer": "Versioned and leased [S1, S2]."})
+
+    answer = ask("Where is Terraform state kept?", backend)
+
+    assert answer.status == "answered"
+    assert [s.label for s in answer.sources] == ["S1", "S2"]
+
+
+def test_a_rejected_answer_keeps_its_text_for_review():
+    backend = FakeBackend(0.80, {"answerable": True, "answer": "In Azure."})
+    assert ask("Where is Terraform state kept?", backend).llm["content"] is not None
+
+
 def test_an_answer_citing_nothing_is_rejected():
     backend = FakeBackend(0.80, {"answerable": True, "answer": "In Azure."})
     assert ask("Where is Terraform state kept?", backend).rejection == "cites no passage"
