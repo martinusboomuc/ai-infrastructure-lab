@@ -19,4 +19,4 @@ services:
     ports:
       # 8080 is already cAdvisor's port on docker-01 (infrastructure/homelab/cadvisor/) — found
       # the hard way, by silently hitting cAdvisor's own web UI instead of this frontend.
-      - "8081:80"
+      - "8081:8080"
