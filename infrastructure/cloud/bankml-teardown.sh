@@ -1,4 +1,10 @@
 #!/usr/bin/env bash
+# SUPERSEDED on 2026-12-20 by infrastructure/terraform/azure (docs/decisions/0009). Teardown is
+# `terraform destroy`, which also covers the data, AI layer and cost resources this script never
+# touched, and stops at the storage account and Key Vault (`prevent_destroy`). Deleting the
+# resource group from here would leave Terraform's state pointing at resources that no longer
+# exist. Kept as a record.
+#
 # Tears down every Azure resource `bankml-provision.sh` created (ROADMAP Phase 4 exit
 # criterion: "infrastructure/teardown.sh verified to leave zero billable resources").
 #

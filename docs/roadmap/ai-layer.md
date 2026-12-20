@@ -53,7 +53,8 @@ which region and models the rest of this roadmap uses.
       the whole subscription despite its name), and the `subscription-cost-anomaly` scheduled action
 - [x] `bankmldvcstore` minimum TLS raised from 1.0 to 1.2, found while writing the
       configuration (ADR-0009)
-- [ ] Added: a user-assigned managed identity for GitHub Actions
+- [x] Added: a user-assigned managed identity for GitHub Actions, `bankml-github-deploy`, with its
+      federated credential and `Container Apps Contributor` on `bankml-rg` (ADR-0010)
 - [x] The Foundry account, its two deployments and AI Search imported too, since the deployments
       were created in the portal (ADR-0008)
 - [x] `martinusboom-5357-resource` in `bankml-data-rg` deleted: an earlier AI Services account
@@ -62,7 +63,7 @@ which region and models the rest of this roadmap uses.
       with two changes on the way (the Container App's secret identity casing, which created
       revision `--0000046`, and the Log Analytics workspace's `local_authentication_enabled`
       recorded at its current value). ADR-0009
-- [ ] `infrastructure/cloud/bankml-provision.sh` and `bankml-teardown.sh` marked as superseded;
+- [x] `infrastructure/cloud/bankml-provision.sh` and `bankml-teardown.sh` marked as superseded;
       teardown becomes `terraform destroy` (replaces mlops Phase 4's teardown verification)
 
 **Exit criteria:** `terraform plan` against the live subscription reports no changes, and every

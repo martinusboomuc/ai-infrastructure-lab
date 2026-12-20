@@ -1,4 +1,8 @@
 #!/usr/bin/env bash
+# SUPERSEDED on 2026-12-20 by infrastructure/terraform/azure (docs/decisions/0009). Every resource
+# this script creates is now imported into Terraform and changed there; running it again would
+# fight the configuration. Kept as the record of how the footprint was first built.
+#
 # Provisions the Azure footprint for BankML Credit Risk serving (ROADMAP Phase 4).
 #
 # Run by hand, after `az login`, from a shell with the Azure CLI installed. Not run by Claude —
