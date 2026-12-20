@@ -83,7 +83,8 @@ Azure resource the lab uses appears in the state.
       identity, scoped to `bankml-rg`; the `AZURE_CREDENTIALS` client secret deleted: done
       2026-12-20 (ADR-0010). The old service principal's role and app registration deleted too
 - [ ] Foundry and AI Search accessed by managed identity where the service supports it, with
-      least-privilege roles
+      least-privilege roles. Foundry done with Task 3: the API's identity holds `Cognitive
+      Services OpenAI User` on the account. AI Search follows with Task 4
 - [x] gitleaks in CI and in pre-commit, plus one scan of the full history: done 2026-12-20.
       v8.30.1, checksum-verified, in `.github/workflows/secret-scan.yml` (full history on every
       push) and as `gitleaks-system` in pre-commit for the whole repository. The first full scan
@@ -100,12 +101,17 @@ value of its own, gitleaks passes on the full history, and both Nexus pods run a
 
 ### Task 3 — Plain-language explanations of BankML decisions
 
-- [ ] Endpoint that takes a decision and its SHAP reason codes and returns an explanation from the
-      Foundry chat model, as structured output
-- [ ] Validated in code, not only instructed in the prompt: the explanation may name only the
-      features it was given; anything else is rejected
-- [ ] Each explanation is a draft, approved or rejected by a person, and the outcome is stored
-- [ ] Tokens, latency and model version logged per call
+- [x] Endpoint that takes a decision and its SHAP reason codes and returns an explanation from the
+      Foundry chat model, as structured output: `POST /explain/{domain}` on the BankML API, through
+      its managed identity (mlops ADR-0029). The model gets each reason code's glossary
+      description and direction, never a value
+- [x] Validated in code, not only instructed in the prompt: the explanation may name only the
+      features it was given; anything else is rejected. Also checked: every factor present once,
+      each direction matching its SHAP sign, no forbidden term (gender for Credit Risk)
+- [x] Each explanation is a draft, approved or rejected by a person, and the outcome is stored:
+      `POST /explanations/{domain}/{id}/review`, drafts and reviews in the `explanations` container
+- [x] Tokens, latency and model version logged per call. First live calls on 2026-12-20: about
+      550 tokens in, 250 out, 2 to 3 s
 - [x] A daily cost alert exists from this task on, not only in Task 7: done early, on 2026-12-20.
       Cost Management anomaly alert `subscription-cost-anomaly` (daily anomaly by resource group),
       and `bankml-budget` gained Actual 80% and 100% alerts next to its three Forecasted ones.
