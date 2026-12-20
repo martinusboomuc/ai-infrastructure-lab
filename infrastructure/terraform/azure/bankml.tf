@@ -2,19 +2,20 @@
 # infrastructure/cloud/bankml-provision.sh, imported here (docs/decisions/0009).
 
 locals {
-  # Environment variable -> Key Vault secret. The Container App reads each one by reference with
-  # its system-assigned identity; no secret value exists in this configuration or its state.
-  # The env list is in the order the API returns it, so the plan shows no reordering.
+  # Environment variables. A `secret` is a Key Vault secret the Container App reads by reference
+  # with its system-assigned identity; no secret value exists in this configuration or its state.
+  # A `value` is not secret. The list is in the order the API returns it, so the plan shows no
+  # reordering.
   serving_env = [
     { name = "MLFLOW_TRACKING_URI", secret = "mlflow-tracking-uri" },
     { name = "CF_ACCESS_CLIENT_ID", secret = "cf-access-client-id" },
     { name = "CF_ACCESS_CLIENT_SECRET", secret = "cf-access-client-secret" },
-    { name = "AZURE_STORAGE_CONNECTION_STRING", secret = "azure-storage-connection-string" },
     { name = "BANKML_API_KEYS", secret = "bankml-api-keys" },
+    # Blob access through the app's identity, not the account key (docs/decisions/0011).
+    { name = "AZURE_STORAGE_ACCOUNT_URL", value = azurerm_storage_account.bankml.primary_blob_endpoint },
   ]
   serving_secrets = [
     "mlflow-tracking-uri",
-    "azure-storage-connection-string",
     "bankml-api-keys",
     "cf-access-client-id",
     "cf-access-client-secret",
@@ -118,7 +119,8 @@ resource "azurerm_container_app" "bankml_credit_serving" {
         for_each = local.serving_env
         content {
           name        = env.value.name
-          secret_name = env.value.secret
+          secret_name = lookup(env.value, "secret", null)
+          value       = lookup(env.value, "value", null)
         }
       }
     }
@@ -134,6 +136,14 @@ resource "azurerm_container_app" "bankml_credit_serving" {
 resource "azurerm_role_assignment" "serving_reads_secrets" {
   scope                = azurerm_key_vault.bankml.id
   role_definition_name = "Key Vault Secrets User"
+  principal_id         = azurerm_container_app.bankml_credit_serving.identity[0].principal_id
+}
+
+# The serving API appends to the prediction log and nothing else, so its data role is scoped to
+# that one container.
+resource "azurerm_role_assignment" "serving_writes_predictions" {
+  scope                = azurerm_storage_container.bankml["predictions"].id
+  role_definition_name = "Storage Blob Data Contributor"
   principal_id         = azurerm_container_app.bankml_credit_serving.identity[0].principal_id
 }
 

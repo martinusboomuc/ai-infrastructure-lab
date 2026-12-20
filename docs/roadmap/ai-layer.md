@@ -74,9 +74,11 @@ Azure resource the lab uses appears in the state.
 - [x] `bankml-api-keys` moved from a plain Container App secret to Key Vault, read by
       `keyvaultref` like the other four: done ahead of Task 1 on 2026-12-20,
       so Terraform never holds its value (ADR-0009)
-- [ ] The storage connection string removed rather than moved: the Container App's managed
+- [x] The storage connection string removed rather than moved: the Container App's managed
       identity gets `Storage Blob Data Contributor` on the storage account and the code
-      authenticates with `DefaultAzureCredential`
+      authenticates with `DefaultAzureCredential`: done 2026-12-20
+      (ADR-0011), with the role scoped to the `predictions` container rather than the account.
+      The homelab consumers still use the account key, so it cannot be disabled yet
 - [x] GitHub Actions authenticates with OIDC through a federated credential on the user-assigned
       identity, scoped to `bankml-rg`; the `AZURE_CREDENTIALS` client secret deleted: done
       2026-12-20 (ADR-0010). The old service principal's role and app registration deleted too
