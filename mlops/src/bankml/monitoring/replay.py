@@ -32,6 +32,8 @@ from collections.abc import Iterator, Sized
 from pathlib import Path
 from typing import Protocol
 
+from bankml.storage import container_client
+
 AZURE_CONTAINER = "replay"
 TRAFFIC_SOURCE_HEADER = "X-Traffic-Source"
 DEFAULT_BATCH_SIZE = 200
@@ -57,11 +59,9 @@ def _cursor_blob(domain: str) -> str:
 
 
 def _container():
-    from azure.storage.blob import ContainerClient
-
-    container = ContainerClient.from_connection_string(
-        os.environ["AZURE_STORAGE_CONNECTION_STRING"], container_name=AZURE_CONTAINER
-    )
+    container = container_client(AZURE_CONTAINER)
+    if container is None:
+        raise RuntimeError("set AZURE_STORAGE_ACCOUNT_URL or AZURE_STORAGE_CONNECTION_STRING")
     if not container.exists():
         container.create_container()
     return container

@@ -5,9 +5,10 @@ This is the only durable record of a served prediction and its inputs. Phase 5's
 here has to be enough to reconstruct both, which is why the full feature vector is included, not
 just the score.
 
-Two sinks, not one: a local JSON-lines file (always) and, when `AZURE_STORAGE_CONNECTION_STRING`
-is set, an Azure Blob append blob too (best-effort — a logging failure must never fail a
-prediction request that's already been scored). The local file alone is not durable on Azure
+Two sinks, not one: a local JSON-lines file (always) and, when Blob storage is configured
+(`bankml.storage`: an account URL with Entra ID, or a connection string), an Azure Blob append
+blob too (best-effort — a logging failure must never fail a prediction request that's already
+been scored). The local file alone is not durable on Azure
 Container Apps: `BANKML_PREDICTION_LOG_DIR` there is a path inside the container's own
 filesystem, baked into the Dockerfile, with no persistent volume mounted — every local-only
 record is lost on restart, redeploy, or scale-to-zero. The Blob sink is what actually survives
@@ -23,6 +24,8 @@ import os
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
+
+from bankml.storage import container_client
 
 logger = logging.getLogger("bankml.serving.prediction_log")
 
@@ -47,17 +50,12 @@ def _append_to_azure_blob(record: dict, domain: str) -> None:
     monitoring sink being briefly unreachable is not a reason to fail an already-scored
     prediction request.
     """
-    connection_string = os.environ.get("AZURE_STORAGE_CONNECTION_STRING")
-    if not connection_string:
-        return
-
-    from azure.storage.blob import BlobClient
-
     blob_name = f"{domain}/{datetime.now(UTC):%Y-%m-%d}.jsonl"
     try:
-        client = BlobClient.from_connection_string(
-            connection_string, container_name=AZURE_CONTAINER, blob_name=blob_name
-        )
+        container = container_client(AZURE_CONTAINER)
+        if container is None:
+            return
+        client = container.get_blob_client(blob_name)
         if not client.exists():
             client.create_append_blob()
         client.append_block(json.dumps(record, default=str) + "\n")
@@ -69,7 +67,7 @@ def _append_to_azure_blob(record: dict, domain: str) -> None:
 
 def write_prediction_record(record: dict, domain: str = "credit") -> Path:
     """Append one JSON line to today's log file for `domain` — locally always, and to Azure Blob
-    too when `AZURE_STORAGE_CONNECTION_STRING` is set. Returns the local file written to.
+    too when Blob storage is configured. Returns the local file written to.
     """
     log_dir = prediction_log_dir(domain)
     log_path = log_dir / f"{datetime.now(UTC):%Y-%m-%d}.jsonl"
@@ -95,18 +93,10 @@ def _on_or_after(name: str, since_day: date | None) -> bool:
 def _iter_azure_blob_records(domain: str, since_day: date | None = None) -> list[dict[str, Any]]:
     """The durable copy of the prediction log — the one that actually has real production
     traffic, since the deployed Azure app's local filesystem doesn't survive a restart. A no-op,
-    not an error, when `AZURE_STORAGE_CONNECTION_STRING` isn't set.
+    not an error, when Blob storage isn't configured.
     """
-    connection_string = os.environ.get("AZURE_STORAGE_CONNECTION_STRING")
-    if not connection_string:
-        return []
-
-    from azure.storage.blob import ContainerClient
-
-    container = ContainerClient.from_connection_string(
-        connection_string, container_name=AZURE_CONTAINER
-    )
-    if not container.exists():
+    container = container_client(AZURE_CONTAINER)
+    if container is None or not container.exists():
         return []
 
     records: list[dict[str, Any]] = []

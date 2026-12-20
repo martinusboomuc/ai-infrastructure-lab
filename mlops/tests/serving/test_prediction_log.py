@@ -1,6 +1,6 @@
 """Tests for the prediction log's two sinks (Phase 5) — a local JSON-lines file always, and an
-Azure Blob append blob when `AZURE_STORAGE_CONNECTION_STRING` is set. The Azure SDK is mocked;
-these never touch a real network.
+Azure Blob append blob when storage is configured, by connection string or by account URL with
+Entra ID. The Azure SDK is mocked; these never touch a real network.
 """
 
 from __future__ import annotations
@@ -25,6 +25,12 @@ def _record(request_id: str = "abc-123") -> dict:
     }
 
 
+def _container_with(blob_client: MagicMock) -> MagicMock:
+    container = MagicMock()
+    container.get_blob_client.return_value = blob_client
+    return container
+
+
 def test_writes_locally_regardless_of_azure_configuration(monkeypatch, tmp_path):
     monkeypatch.setenv("BANKML_PREDICTION_LOG_DIR", str(tmp_path))
     monkeypatch.delenv("AZURE_STORAGE_CONNECTION_STRING", raising=False)
@@ -42,7 +48,10 @@ def test_also_appends_to_azure_blob_when_configured(monkeypatch, tmp_path):
 
     mock_client = MagicMock()
     mock_client.exists.return_value = False
-    with patch("azure.storage.blob.BlobClient.from_connection_string", return_value=mock_client):
+    with patch(
+        "azure.storage.blob.ContainerClient.from_connection_string",
+        return_value=_container_with(mock_client),
+    ):
         write_prediction_record(_record(), domain="credit")
 
     mock_client.create_append_blob.assert_called_once()
@@ -56,7 +65,7 @@ def test_a_failed_azure_write_does_not_raise_or_lose_the_local_copy(monkeypatch,
     monkeypatch.setenv("AZURE_STORAGE_CONNECTION_STRING", "fake-connection-string")
 
     with patch(
-        "azure.storage.blob.BlobClient.from_connection_string",
+        "azure.storage.blob.ContainerClient.from_connection_string",
         side_effect=RuntimeError("network unreachable"),
     ):
         log_path = write_prediction_record(_record(), domain="credit")
@@ -70,10 +79,36 @@ def test_does_not_create_a_new_append_blob_if_todays_already_exists(monkeypatch,
 
     mock_client = MagicMock()
     mock_client.exists.return_value = True
-    with patch("azure.storage.blob.BlobClient.from_connection_string", return_value=mock_client):
+    with patch(
+        "azure.storage.blob.ContainerClient.from_connection_string",
+        return_value=_container_with(mock_client),
+    ):
         write_prediction_record(_record(), domain="credit")
 
     mock_client.create_append_blob.assert_not_called()
+    mock_client.append_block.assert_called_once()
+
+
+def test_an_account_url_uses_entra_id_and_wins_over_a_connection_string(monkeypatch, tmp_path):
+    monkeypatch.setenv("BANKML_PREDICTION_LOG_DIR", str(tmp_path))
+    monkeypatch.setenv("AZURE_STORAGE_ACCOUNT_URL", "https://example.blob.core.windows.net")
+    monkeypatch.setenv("AZURE_STORAGE_CONNECTION_STRING", "fake-connection-string")
+
+    mock_client = MagicMock()
+    mock_client.exists.return_value = True
+    with (
+        patch("bankml.storage._credential", return_value="entra-credential"),
+        patch("azure.storage.blob.ContainerClient") as container_cls,
+    ):
+        container_cls.return_value = _container_with(mock_client)
+        write_prediction_record(_record(), domain="credit")
+
+    container_cls.assert_called_once_with(
+        "https://example.blob.core.windows.net",
+        container_name="predictions",
+        credential="entra-credential",
+    )
+    container_cls.from_connection_string.assert_not_called()
     mock_client.append_block.assert_called_once()
 
 
