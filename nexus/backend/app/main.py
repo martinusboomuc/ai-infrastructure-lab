@@ -12,7 +12,7 @@ from typing import Any
 from fastapi import FastAPI, HTTPException
 
 from app.alerts import discord_channels, get_alerts
-from app.bankml import TestBenchError, get_examples, get_models, predict
+from app.bankml import TestBenchError, explain, get_examples, get_models, predict
 from app.services import get_services
 from app.topology import get_topology
 
@@ -52,6 +52,14 @@ async def bankml_examples(domain: str):
 async def bankml_predict(domain: str, request: dict[str, Any]):
     try:
         return await predict(domain, request)
+    except TestBenchError as exc:
+        raise HTTPException(exc.status, exc.detail) from exc
+
+
+@app.post("/api/bankml/explain/{domain}")
+async def bankml_explain(domain: str, prediction: dict[str, Any]):
+    try:
+        return await explain(domain, prediction)
     except TestBenchError as exc:
         raise HTTPException(exc.status, exc.detail) from exc
 

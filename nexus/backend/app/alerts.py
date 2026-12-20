@@ -32,6 +32,8 @@ class Alert:
     summary: str
     starts_at: str
     silenced: bool
+    # The rule's runbook (docs/runbooks/alerts/), empty for rules that have none yet.
+    runbook_url: str = ""
 
 
 @dataclass
@@ -89,6 +91,7 @@ async def get_alerts() -> AlertsResponse:
             summary=item.get("annotations", {}).get("summary", ""),
             starts_at=item.get("startsAt", ""),
             silenced=item.get("status", {}).get("state") == "suppressed",
+            runbook_url=item.get("annotations", {}).get("runbook_url", ""),
         )
         for item in raw
     ]

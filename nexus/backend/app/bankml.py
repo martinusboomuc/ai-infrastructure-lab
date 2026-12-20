@@ -183,6 +183,8 @@ async def get_models() -> list[Model]:
 _API_KEY = os.environ.get("BANKML_API_KEY", "")
 # A scale-to-zero cold start loads both models before it answers.
 _PREDICT_TIMEOUT_S = 120.0
+# One model call, after the API is already warm from the prediction it explains.
+_EXPLAIN_TIMEOUT_S = 60.0
 _EXAMPLES_TTL_S = 3600.0
 _examples_cache: dict[str, tuple[float, dict]] = {}
 
@@ -233,6 +235,32 @@ async def predict(domain: str, request: dict) -> dict:
                 f"{BANKML_API_URL}/predict/{domain}",
                 json=request,
                 headers={"Authorization": f"Bearer {_API_KEY}", "X-Traffic-Source": "test"},
+            )
+        except httpx.HTTPError as exc:
+            raise TestBenchError(502, f"the BankML API did not answer: {exc}") from exc
+    if response.status_code != 200:
+        try:
+            detail = response.json().get("detail", response.text)
+        except ValueError:
+            detail = response.text
+        raise TestBenchError(response.status_code, str(detail))
+    return response.json()
+
+
+async def explain(domain: str, prediction: dict) -> dict:
+    """A plain-language draft for a prediction this API returned (mlops ADR-0029). The BankML API
+    decides what it accepts; its 422, 502 and 503 details are passed on. Reviewing the draft is
+    not proxied: that is a person's action."""
+    if domain not in DOMAINS:
+        raise TestBenchError(404, f"unknown domain {domain!r}")
+    if not _API_KEY:
+        raise TestBenchError(503, "no BankML API key configured")
+    async with httpx.AsyncClient(timeout=_EXPLAIN_TIMEOUT_S) as client:
+        try:
+            response = await client.post(
+                f"{BANKML_API_URL}/explain/{domain}",
+                json=prediction,
+                headers={"Authorization": f"Bearer {_API_KEY}"},
             )
         except httpx.HTTPError as exc:
             raise TestBenchError(502, f"the BankML API did not answer: {exc}") from exc
