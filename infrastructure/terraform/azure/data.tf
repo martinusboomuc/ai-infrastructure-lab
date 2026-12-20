@@ -15,8 +15,9 @@ resource "azurerm_storage_account" "bankml" {
   access_tier                     = "Cool"
   allow_nested_items_to_be_public = false
 
-  # The value live at import. Raised to TLS1_2 in its own change after the import.
-  min_tls_version = "TLS1_0"
+  # Was TLS1_0 at import. Every client (DVC, MLflow, the backup job, the serving API) is a
+  # current Python or Azure SDK and negotiates TLS 1.2 or later.
+  min_tls_version = "TLS1_2"
 
   # Holds the DVC remote and the MLflow artifacts: data that exists nowhere else.
   lifecycle {

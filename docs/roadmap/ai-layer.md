@@ -51,6 +51,8 @@ which region and models the rest of this roadmap uses.
       environment, Container App `bankml-credit-serving`, storage account, Key Vault, the
       Container App's role assignment on the vault, `bankml-budget` with its five alerts (it covers
       the whole subscription despite its name), and the `subscription-cost-anomaly` scheduled action
+- [x] `bankmldvcstore` minimum TLS raised from 1.0 to 1.2, found while writing the
+      configuration (ADR-0009)
 - [ ] Added: a user-assigned managed identity for GitHub Actions
 - [x] The Foundry account, its two deployments and AI Search imported too, since the deployments
       were created in the portal (ADR-0008)
