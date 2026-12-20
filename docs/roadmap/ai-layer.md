@@ -49,7 +49,8 @@ which region and models the rest of this roadmap uses.
       the bootstrap and does not manage itself.
 - [ ] Imported with `import` blocks, not recreated: resource group `bankml-rg`, Container Apps
       environment, Container App `bankml-credit-serving`, storage account, Key Vault, the
-      Container App's role assignment on the vault, and `bankml-budget`
+      Container App's role assignment on the vault, `bankml-budget` with its five alerts (it covers
+      the whole subscription despite its name), and the `subscription-cost-anomaly` scheduled action
 - [ ] Added: a user-assigned managed identity for GitHub Actions
 - [ ] The Foundry account, its two deployments and AI Search imported too, since the deployments
       were created in the portal (ADR-0008)
@@ -90,7 +91,9 @@ value of its own, gitleaks passes on the full history, and both Nexus pods run a
       features it was given; anything else is rejected
 - [ ] Each explanation is a draft, approved or rejected by a person, and the outcome is stored
 - [ ] Tokens, latency and model version logged per call
-- [ ] A daily cost alert exists from this task on, not only in Task 7
+- [x] A daily cost alert exists from this task on, not only in Task 7: done early, on 2026-12-20.
+      Cost Management anomaly alert `subscription-cost-anomaly` (daily anomaly by resource group),
+      and `bankml-budget` gained Actual 80% and 100% alerts next to its three Forecasted ones.
 
 **Exit criteria:** a Credit Risk and a Fraud decision each get an explanation that names only
 their own reason codes, and a deliberately invented feature in the model's output is rejected.
