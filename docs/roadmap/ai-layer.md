@@ -84,7 +84,10 @@ Azure resource the lab uses appears in the state.
       2026-12-20 (ADR-0010). The old service principal's role and app registration deleted too
 - [ ] Foundry and AI Search accessed by managed identity where the service supports it, with
       least-privilege roles
-- [ ] gitleaks in CI and in pre-commit, plus one scan of the full history
+- [x] gitleaks in CI and in pre-commit, plus one scan of the full history: done 2026-12-20.
+      v8.30.1, checksum-verified, in `.github/workflows/secret-scan.yml` (full history on every
+      push) and as `gitleaks-system` in pre-commit for the whole repository. The first full scan
+      found nothing in 227 commits
 - [ ] Key Vault is the source of truth for the k3s Secrets, so they can be recreated from it
       (replaces the open "back up the cluster's Secrets" item from Session 024)
 - [ ] The Nexus frontend runs as non-root (an unprivileged nginx on a high port,
