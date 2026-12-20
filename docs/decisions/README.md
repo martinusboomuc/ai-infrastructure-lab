@@ -21,10 +21,11 @@ old one; the old one stays, marked as superseded.
 | [0005](0005-terraform-state-in-azure.md) | Keep Terraform state in a dedicated, versioned Azure storage account | Accepted |
 | [0006](0006-grafana-notifications-as-code.md) | Provision Grafana's contact points and notification policy from files | Accepted |
 | [0007](0007-argocd-gitops-on-k3s.md) | Sync the k3s workloads from Git with Argo CD | Accepted |
-| [0008](0008-foundry-and-ai-search-in-spaincentral.md) | Run the AI layer on Foundry and AI Search Free in spaincentral, with Entra ID only | Accepted |
+| [0008](0008-foundry-and-ai-search-in-spaincentral.md) | Run the AI layer on Foundry and AI Search Free in spaincentral, with Entra ID only | Accepted; decision 6 superseded in part by 0012 |
 | [0009](0009-terraform-imports-the-azure-footprint.md) | Import the Azure footprint into Terraform, with no secret values in state | Accepted |
 | [0010](0010-github-actions-deploys-with-oidc.md) | Deploy from GitHub Actions with OIDC through a user-assigned identity | Accepted |
 | [0011](0011-serving-writes-blob-with-its-managed-identity.md) | The serving API writes to Blob with its managed identity, not the account key | Accepted |
+| [0012](0012-retrieval-over-the-lab-documentation.md) | Answer questions from the lab's own documentation, with citations checked in code | Accepted |
 
 ## Template
 

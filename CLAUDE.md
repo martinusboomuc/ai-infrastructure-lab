@@ -91,6 +91,7 @@ State the resolved session once, at the start. Do not re-announce it on every ch
 | `containers/` | Containers | |
 | `automation/`, `scripts/`, `.github/` | Automation | |
 | `monitoring/` | AI Infrastructure | |
+| `ai-layer/` | AI Infrastructure | |
 | `labs/` | depends on the lab — ask | |
 
 A change touching several areas belongs to the session whose area owns the **purpose** of the

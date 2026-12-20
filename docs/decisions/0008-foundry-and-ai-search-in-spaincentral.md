@@ -1,6 +1,6 @@
 # ADR-0008: Run the AI layer on Foundry and AI Search Free in spaincentral, with Entra ID only
 
-**Status:** Accepted
+**Status:** Accepted. Decision 6 superseded in part by [ADR-0012](0012-retrieval-over-the-lab-documentation.md): the lab's public documentation may reach the chat deployment.
 **Date:** 2026-12-20
 
 ## Context
