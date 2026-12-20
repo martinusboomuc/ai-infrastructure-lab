@@ -23,6 +23,7 @@ old one; the old one stays, marked as superseded.
 | [0007](0007-argocd-gitops-on-k3s.md) | Sync the k3s workloads from Git with Argo CD | Accepted |
 | [0008](0008-foundry-and-ai-search-in-spaincentral.md) | Run the AI layer on Foundry and AI Search Free in spaincentral, with Entra ID only | Accepted |
 | [0009](0009-terraform-imports-the-azure-footprint.md) | Import the Azure footprint into Terraform, with no secret values in state | Accepted |
+| [0010](0010-github-actions-deploys-with-oidc.md) | Deploy from GitHub Actions with OIDC through a user-assigned identity | Accepted |
 
 ## Template
 

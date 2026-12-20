@@ -12,15 +12,19 @@ name: BankML build, push and deploy
 # A real Container App runs in `spaincentral` (ADR-0012) — westeurope, eastus and francecentral
 # are all disallowed for this resource type on this project's Azure for Students subscription,
 # but the restriction is region-specific, not subscription-wide as ADR-0011 first concluded.
-# The deploy job is real now: three repository secrets are set, a service principal scoped only
-# to `bankml-rg` (az ad sp create-for-rbac --scopes .../resourceGroups/bankml-rg), not the whole
-# subscription:
-#   AZURE_CREDENTIALS   — {clientId, clientSecret, subscriptionId, tenantId}
+#
+# The deploy job signs in with OIDC (docs/decisions/0010): GitHub issues a short-lived token for
+# this run, and Entra ID exchanges it for one belonging to the user-assigned identity
+# `bankml-github-deploy`, which only runs on main can use. No client secret exists. The identity,
+# its federated credential and its `Container Apps Contributor` role on `bankml-rg` are in
+# infrastructure/terraform/azure/github.tf. Repository variables, not secrets, since none of them
+# grants anything on its own:
+#   AZURE_CLIENT_ID, AZURE_TENANT_ID, AZURE_SUBSCRIPTION_ID  — from `terraform output`
+# Repository secrets kept from before:
 #   RESOURCE_GROUP       — bankml-rg
 #   CONTAINER_APP_NAME   — bankml-credit-serving
-# check-azure-credentials still guards the deploy job so the workflow degrades to skip-not-fail
-# if those secrets are ever removed (e.g. rotating the service principal), rather than breaking
-# every merge to main. The build+test+push job always runs and gates the merge regardless.
+# The deploy job is skipped, not failed, while AZURE_CLIENT_ID is unset. The build+test+push job
+# always runs and gates the merge regardless.
 
 on:
   push:
@@ -87,35 +91,20 @@ jobs:
           docker push "${{ steps.image.outputs.name }}:${{ steps.tag.outputs.image_tag }}"
           docker push "${{ steps.image.outputs.name }}:latest"
 
-  check-azure-credentials:
-    runs-on: ubuntu-latest
-    outputs:
-      configured: ${{ steps.check.outputs.configured }}
-    steps:
-      # A job-level `if:` can only read the github/needs/vars/inputs contexts — not `secrets`,
-      # and not `env` either (that was tried first and also silently rejected the whole workflow
-      # file). Secrets ARE accessible inside a step's own `run:`, so the check has to happen
-      # here and be exposed as a job output, which `needs.<job>.outputs.x` in a later job's
-      # `if:` is allowed to read.
-      - id: check
-        run: |
-          if [ -n "${{ secrets.AZURE_CREDENTIALS }}" ]; then
-            echo "configured=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "configured=false" >> "$GITHUB_OUTPUT"
-          fi
-
   deploy:
-    needs: [build-test-push, check-azure-credentials]
+    needs: build-test-push
     runs-on: ubuntu-latest
-    # Skips cleanly (not a failure) until AZURE_CREDENTIALS is added — see the note at the top
-    # of this file. Remove this condition once live deployment is no longer deferred.
-    if: ${{ needs.check-azure-credentials.outputs.configured == 'true' }}
+    # A job-level `if:` can read `vars`, unlike `secrets`, so no separate check job is needed.
+    if: ${{ vars.AZURE_CLIENT_ID != '' }}
+    permissions:
+      id-token: write  # lets the job request the OIDC token azure/login exchanges
     steps:
       - name: Azure login
         uses: azure/login@v2
         with:
-          creds: ${{ secrets.AZURE_CREDENTIALS }}
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
 
       - name: Deploy new revision to Container Apps
         run: |
