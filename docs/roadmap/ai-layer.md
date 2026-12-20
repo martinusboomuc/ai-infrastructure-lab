@@ -1,0 +1,171 @@
+# Roadmap — AI layer
+
+An LLM layer over the lab: plain-language explanations of BankML decisions, retrieval over the
+lab's own documentation, read-only tools exposed through an MCP server, and an incident copilot
+in Nexus. Built on Microsoft Foundry and Azure AI Search, next to the Azure footprint BankML
+already uses, with the Azure side managed by Terraform and its secrets held by Key Vault.
+
+Each phase has **exit criteria**: a concrete, checkable condition. A phase is done when its
+criteria pass, not when work happened on it. The target is a working demo on 2027-01-11.
+
+---
+
+## Constraints
+
+- **Subscription.** Azure for Students (`AzureForStudents_2018-01-01`) with a spending limit:
+  spend comes out of a 100 USD credit and the resources stop when it runs out. It has already
+  blocked Azure Container Registry (mlops ADR-0010) and several regions for Container Apps
+  (mlops ADR-0012). Phase 0 found which models it allows and where: see ADR-0008.
+- **Budget.** The existing `bankml-budget` is 10 EUR a month. BankML costs about 0.22 EUR a day
+  after the daily scrape change. Azure AI Search runs on the Free tier (50 MB, 3 indexes, one
+  per subscription); the Basic tier, about 70 EUR a month, is out of scope.
+- **Data sent to a model.** Only what the task needs. An explanation request carries the
+  decision and its reason codes, never the applicant's or transaction's full record.
+- **No secrets in the repository**, and none added outside Key Vault on the Azure side.
+
+---
+
+## Phase 0 — Feasibility
+
+- [x] A Foundry project created by hand in an allowed region, with one chat model and one
+      embedding model deployed, and one successful call to each: `aiinfralab-foundry`, project
+      `ai-layer`, `gpt-4.1-mini` and `text-embedding-3-small` in `spaincentral`. The CLI
+      deployments were refused with error 715-123420; the portal ones succeeded.
+- [x] Azure AI Search Free tier created: `aiinfralab-search`, keys disabled
+- [x] Region and models recorded in an ADR, with the alternatives if a deployment was refused
+      ([ADR-0008](../decisions/0008-foundry-and-ai-search-in-spaincentral.md))
+
+**Exit criteria:** both model calls and a search query succeed from the Mac, and the ADR states
+which region and models the rest of this roadmap uses.
+
+---
+
+## Phase A — Foundations and first features (until 2026-12-31)
+
+### Task 1 — Terraform for the Azure footprint
+
+- [ ] Configuration under `infrastructure/terraform/azure/`, state in the existing versioned
+      storage account (ADR-0005). That storage account stays outside this configuration: it is
+      the bootstrap and does not manage itself.
+- [ ] Imported with `import` blocks, not recreated: resource group `bankml-rg`, Container Apps
+      environment, Container App `bankml-credit-serving`, storage account, Key Vault, the
+      Container App's role assignment on the vault, and `bankml-budget`
+- [ ] Added: a user-assigned managed identity for GitHub Actions
+- [ ] The Foundry account, its two deployments and AI Search imported too, since the deployments
+      were created in the portal (ADR-0008)
+- [ ] `martinusboom-5357-resource` in `bankml-data-rg` deleted: an earlier AI Services account
+      with API keys enabled, holding 75K of the `gpt-4.1-mini` quota
+- [ ] `terraform plan` shows no changes after the import
+- [ ] `infrastructure/cloud/bankml-provision.sh` and `bankml-teardown.sh` marked as superseded;
+      teardown becomes `terraform destroy` (replaces mlops Phase 4's teardown verification)
+
+**Exit criteria:** `terraform plan` against the live subscription reports no changes, and every
+Azure resource the lab uses appears in the state.
+
+### Task 2 — Secrets and identity
+
+- [ ] `bankml-api-keys` moved from a plain Container App secret to Key Vault, read by
+      `keyvaultref` like the other four
+- [ ] The storage connection string removed rather than moved: the Container App's managed
+      identity gets `Storage Blob Data Contributor` on the storage account and the code
+      authenticates with `DefaultAzureCredential`
+- [ ] GitHub Actions authenticates with OIDC through a federated credential on the user-assigned
+      identity, scoped to `bankml-rg`; the `AZURE_CREDENTIALS` client secret deleted
+- [ ] Foundry and AI Search accessed by managed identity where the service supports it, with
+      least-privilege roles
+- [ ] gitleaks in CI and in pre-commit, plus one scan of the full history
+- [ ] Key Vault is the source of truth for the k3s Secrets, so they can be recreated from it
+      (replaces the open "back up the cluster's Secrets" item from Session 024)
+- [ ] The Nexus frontend runs as non-root (an unprivileged nginx on a high port,
+      `runAsNonRoot`), before Task 6 adds to that container
+
+**Exit criteria:** no client secret exists for GitHub Actions, the Container App holds no secret
+value of its own, gitleaks passes on the full history, and both Nexus pods run as non-root.
+
+### Task 3 — Plain-language explanations of BankML decisions
+
+- [ ] Endpoint that takes a decision and its SHAP reason codes and returns an explanation from the
+      Foundry chat model, as structured output
+- [ ] Validated in code, not only instructed in the prompt: the explanation may name only the
+      features it was given; anything else is rejected
+- [ ] Each explanation is a draft, approved or rejected by a person, and the outcome is stored
+- [ ] Tokens, latency and model version logged per call
+- [ ] A daily cost alert exists from this task on, not only in Task 7
+
+**Exit criteria:** a Credit Risk and a Fraud decision each get an explanation that names only
+their own reason codes, and a deliberately invented feature in the model's output is rejected.
+
+### Task 4 — Retrieval over the lab's documentation
+
+- [ ] Corpus: ADRs, runbooks, model cards, READMEs
+- [ ] Runbooks for the five alerts most likely to fire first; the rest follow
+- [ ] Indexing pipeline: chunking, Foundry embeddings, Azure AI Search with hybrid search
+- [ ] Answers cite their sources, and say they do not know when the sources do not cover it
+
+**Exit criteria:** a question answered from one ADR cites that ADR, and a question the corpus
+does not cover gets "I don't know" instead of an answer.
+
+---
+
+## Phase B — Tools, MCP and the copilot (2026-12-31 to 2027-01-08)
+
+### Task 5 — Shared tools and an MCP server
+
+- [ ] One Python tools module: `get_firing_alerts`, `get_service_health`, `get_model_metrics`,
+      `predict`, `explain_decision`, `search_docs`
+- [ ] `predict` sends `X-Traffic-Source: test`, so it is logged but kept out of drift and
+      performance (mlops ADR-0025); every other tool is read-only
+- [ ] MCP server in Python exposing the tools, usable from Claude Desktop and Claude Code
+
+**Exit criteria:** from Claude Code, each tool returns live data through the MCP server, and a
+`predict` call is logged as test traffic.
+
+### Task 6 — Incident copilot in Nexus
+
+- [ ] ADR: own tool-calling loop or the Foundry Agent Service
+- [ ] On a firing alert, the agent gathers metrics with the shared tools, finds the runbook
+      through retrieval, writes a diagnosis and drafts a Discord message
+- [ ] Approve, edit or reject in Nexus before anything is sent; nothing is sent otherwise
+- [ ] A limit on tool calls per run, and every run logged
+- [ ] Copilot panel in the TypeScript frontend
+- [ ] Demo scenario: stopping `node_exporter` on `k8s-01` fires a real alert (the test left open
+      in Session 024)
+
+**Exit criteria:** stopping `node_exporter` on `k8s-01` produces a diagnosis that cites the right
+runbook, and the Discord message is sent only after approval.
+
+### Task 7 — LLMOps
+
+- [ ] Evaluation set: 15 to 20 retrieval questions and 5 explanation cases, scored and logged to
+      MLflow
+- [ ] A prompt-injection document in the corpus, and a test that the answer does not follow it
+- [ ] Tokens, cost and latency exported to Prometheus, with a Grafana "LLM usage and cost" panel
+
+**Exit criteria:** the evaluation runs from one command, its scores are in MLflow, and the
+injection test passes.
+
+---
+
+## Phase C — Documentation and demo readiness (2027-01-09 to 2027-01-10)
+
+### Task 8 — Documentation and resilience
+
+- [ ] README: architecture diagram with the AI layer, the features, their cost, the security
+      model
+- [ ] ADRs for every decision with a real alternative made in this roadmap
+- [ ] Pre-demo health check script: homelab, Nexus, BankML API, AI Search, Foundry, MCP server
+- [ ] The BankML API answers with the homelab down. Today it loads its models from MLflow on
+      `docker-01` at every cold start, so a cold start with the homelab off fails. Options for an
+      ADR: package the production models with the image or in Blob, or keep one replica warm
+      on the demo day.
+
+**Exit criteria:** with the homelab powered off, a cold BankML API returns a decision with an
+explanation, and the health check reports every component's state.
+
+---
+
+## Backlog
+
+- External watchdog for the monitoring stack
+- `nexus.homelab-boom.com` through the Cloudflare Tunnel (Nexus stays Tailscale-only for now)
+- Feature view in Nexus
