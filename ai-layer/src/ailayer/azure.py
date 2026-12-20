@@ -1,0 +1,136 @@
+"""Foundry and AI Search, reached with Entra ID only (docs/decisions/0008): the operator's
+`az login` on the Mac, a managed identity where this runs in Azure. No key exists for either
+service.
+
+Retrieval and answering talk to Azure through `Backend`, so tests can replace it with a fake.
+"""
+
+from __future__ import annotations
+
+import os
+import time
+from dataclasses import dataclass, field
+from functools import cached_property
+from typing import Any
+
+FOUNDRY_ENDPOINT = os.environ.get(
+    "FOUNDRY_OPENAI_ENDPOINT", "https://aiinfralab-foundry.openai.azure.com"
+)
+SEARCH_ENDPOINT = os.environ.get(
+    "AZURE_SEARCH_ENDPOINT", "https://aiinfralab-search.search.windows.net"
+)
+CHAT_DEPLOYMENT = os.environ.get("FOUNDRY_CHAT_DEPLOYMENT", "chat")
+EMBED_DEPLOYMENT = os.environ.get("FOUNDRY_EMBED_DEPLOYMENT", "embed")
+INDEX_NAME = os.environ.get("LAB_DOCS_INDEX", "lab-docs")
+API_VERSION = "2024-10-21"
+EMBED_DIMENSIONS = 1536
+EMBED_BATCH = 16
+
+
+@dataclass
+class Completion:
+    content: str
+    model: str
+    prompt_tokens: int
+    completion_tokens: int
+    latency_ms: int
+
+
+@dataclass
+class Hit:
+    id: str
+    score: float
+    fields: dict[str, Any] = field(default_factory=dict)
+
+
+class Backend:
+    """The real services. Each client is created on first use and reused."""
+
+    @cached_property
+    def _credential(self):
+        from azure.identity import DefaultAzureCredential
+
+        return DefaultAzureCredential()
+
+    @cached_property
+    def _openai(self):
+        from azure.identity import get_bearer_token_provider
+        from openai import AzureOpenAI
+
+        return AzureOpenAI(
+            azure_endpoint=FOUNDRY_ENDPOINT,
+            azure_ad_token_provider=get_bearer_token_provider(
+                self._credential, "https://cognitiveservices.azure.com/.default"
+            ),
+            api_version=API_VERSION,
+            timeout=60,
+            # The embedding deployment allows 50K tokens a minute; a full index build can hit
+            # it, and the client waits out a 429 before retrying.
+            max_retries=6,
+        )
+
+    @cached_property
+    def index_client(self):
+        from azure.search.documents.indexes import SearchIndexClient
+
+        return SearchIndexClient(SEARCH_ENDPOINT, self._credential)
+
+    @cached_property
+    def search_client(self):
+        from azure.search.documents import SearchClient
+
+        return SearchClient(SEARCH_ENDPOINT, INDEX_NAME, self._credential)
+
+    def embed(self, texts: list[str]) -> list[list[float]]:
+        vectors: list[list[float]] = []
+        for start in range(0, len(texts), EMBED_BATCH):
+            response = self._openai.embeddings.create(
+                model=EMBED_DEPLOYMENT, input=texts[start : start + EMBED_BATCH]
+            )
+            vectors.extend(item.embedding for item in response.data)
+        return vectors
+
+    def vector_search(self, vector: list[float], k: int) -> list[Hit]:
+        """Nearest chunks by vector alone. With the cosine metric the score is
+        1 / (1 + cosine distance), so it measures similarity, unlike a hybrid score."""
+        from azure.search.documents.models import VectorizedQuery
+
+        results = self.search_client.search(
+            search_text=None,
+            vector_queries=[VectorizedQuery(vector=vector, k_nearest_neighbors=k, fields="vector")],
+            select=["id"],
+            top=k,
+        )
+        return [Hit(r["id"], r["@search.score"]) for r in results]
+
+    def hybrid_search(self, text: str, vector: list[float], k: int, select: list[str]) -> list[Hit]:
+        from azure.search.documents.models import VectorizedQuery
+
+        results = self.search_client.search(
+            search_text=text,
+            vector_queries=[VectorizedQuery(vector=vector, k_nearest_neighbors=k, fields="vector")],
+            select=["id", *select],
+            top=k,
+        )
+        return [Hit(r["id"], r["@search.score"], {f: r.get(f) for f in select}) for r in results]
+
+    def complete(self, messages: list[dict[str, str]], schema: dict[str, Any]) -> Completion:
+        started = time.perf_counter()
+        response = self._openai.chat.completions.create(
+            model=CHAT_DEPLOYMENT,
+            messages=messages,
+            temperature=0,
+            max_tokens=900,
+            response_format={
+                "type": "json_schema",
+                "json_schema": {"name": "answer", "strict": True, "schema": schema},
+            },
+        )
+        usage = response.usage
+        return Completion(
+            content=response.choices[0].message.content or "",
+            model=response.model,
+            prompt_tokens=usage.prompt_tokens if usage else 0,
+            completion_tokens=usage.completion_tokens if usage else 0,
+            latency_ms=round((time.perf_counter() - started) * 1000),
+        )

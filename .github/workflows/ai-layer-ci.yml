@@ -1,0 +1,46 @@
+name: AI layer lint and test
+
+# Lint and unit tests for ai-layer/. The tests replace Foundry and AI Search with a fake backend,
+# so this needs no Azure access.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'ai-layer/**'
+      - '.github/workflows/ai-layer-ci.yml'
+  pull_request:
+    paths:
+      - 'ai-layer/**'
+      - '.github/workflows/ai-layer-ci.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ai-layer-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ai-layer
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v4
+        with:
+          version: '0.9.25'
+
+      - name: Install dependencies from the locked environment
+        run: uv sync --locked
+
+      - name: Lint
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+
+      - name: Test
+        run: uv run pytest

@@ -1,0 +1,34 @@
+[project]
+name = "ailayer"
+version = "0.1.0"
+description = "Retrieval over the lab's documentation and the AI layer's shared tools (docs/decisions/0012)."
+requires-python = ">=3.12"
+dependencies = [
+    "azure-identity>=1.27.1",
+    "azure-search-documents>=12.1.0",
+    "openai>=3.65.0",
+]
+
+[project.scripts]
+ai-layer = "ailayer.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "ruff>=0.8",
+]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

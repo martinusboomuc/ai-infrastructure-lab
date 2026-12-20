@@ -1,0 +1,67 @@
+# AI layer
+
+Retrieval over the lab's own documentation, and the shared code the MCP server (roadmap Task 5)
+and the incident copilot (Task 6) build on. Design and limits:
+[ADR-0012](../docs/decisions/0012-retrieval-over-the-lab-documentation.md). Region, models and
+keyless access: [ADR-0008](../docs/decisions/0008-foundry-and-ai-search-in-spaincentral.md).
+
+Everything authenticates with Entra ID through `DefaultAzureCredential`. No key exists for
+Foundry or AI Search. From the Mac that means `az login`, with the operator's data-plane roles
+from `infrastructure/terraform/azure/ai-layer.tf`.
+
+```bash
+cd ai-layer
+uv sync
+uv run ai-layer index                       # embed new or changed chunks, delete stale ones
+uv run ai-layer ask "Where is Terraform state kept?"
+uv run ai-layer ask --json "..."            # the full record, with tokens and latency
+uv run pytest                               # no Azure call: the tests use a fake backend
+```
+
+## What is indexed
+
+Markdown that Git tracks, from `git ls-files`, minus the `CLAUDE.md` files and the ADR index
+pages: about 425 chunks from 63 files, 8.9 MB of the Free tier's 50 MB. A file Git ignores is
+never read. Each H2 or H3 section is a chunk, split at paragraphs (or lines, for long lists)
+above 1,800 characters, and starts with its document title and heading.
+
+The index is not refreshed automatically. Run `index` after documentation changes.
+
+## How an answer is made
+
+1. The question is embedded, and a vector-only query finds the closest chunk.
+2. Below `THRESHOLD` (`src/ailayer/ask.py`) the answer is "I don't know", with no model call.
+3. Otherwise a hybrid query picks five passages, labelled S1 to S5, for the `chat` deployment.
+4. The answer must cite passages as `[S1]`. Code rejects one that cites nothing or a label it
+   was not given. The model can also declare the passages insufficient, and that is honoured.
+
+## Threshold calibration, 2026-12-21
+
+Vector score of the closest chunk, `1 / (1 + cosine distance)`:
+
+| Score | Question | Covered |
+|---|---|---|
+| 0.799 | How long are the MLflow registry backups kept? | yes |
+| 0.781 | Why is the credit model a scorecard rather than gradient boosting? | yes |
+| 0.730 | Where does Terraform keep track of what it created in Azure? | yes |
+| 0.712 | Which GPU does the homelab use for model training? | no (training is CPU-only) |
+| 0.710 | Which Kafka topics does BankML publish predictions to? | no |
+| 0.703 | How do I rotate the storage account key without downtime? | yes |
+| 0.668 | Why does the deploy pipeline not need a password for Azure? | yes |
+| 0.582 | What is the Wi-Fi password of the office network? | no |
+| 0.560 | How do I bake sourdough bread? | no |
+| 0.542 | What is the capital of Australia? | no |
+
+No threshold separates covered questions from uncovered ones close to the lab's topics, so
+`THRESHOLD = 0.62` only stops off-topic questions. Results with it:
+
+- Terraform and the deploy pipeline: answered, citing ADR-0005 and ADR-0010.
+- Kafka: "I don't know", decided by the model.
+- Australia: "I don't know", without a model call.
+- GPU: first answered wrongly ("the GTX 1050 Ti"), from the hardware table. After the prompt
+  forbade joining facts no passage joins, the answer cited nothing and was rejected in code.
+
+## Known limits
+
+- Citations are checked; meaning is not. Task 7's evaluation set measures faithfulness.
+- Production model cards live in MLflow, not Git, and are not indexed yet.
