@@ -121,10 +121,15 @@ their own reason codes, and a deliberately invented feature in the model's outpu
 
 ### Task 4 — Retrieval over the lab's documentation
 
-- [ ] Corpus: ADRs, runbooks, model cards, READMEs
+- [ ] Corpus: ADRs, runbooks, model cards, READMEs. Done except model cards: every Markdown file
+      Git tracks (ADR-0012), 425 chunks from 63 files. The production model cards live in MLflow
+      and still have to be brought in
 - [ ] Runbooks for the five alerts most likely to fire first; the rest follow
-- [ ] Indexing pipeline: chunking, Foundry embeddings, Azure AI Search with hybrid search
-- [ ] Answers cite their sources, and say they do not know when the sources do not cover it
+- [x] Indexing pipeline: chunking, Foundry embeddings, Azure AI Search with hybrid search:
+      `ai-layer index` in the new `ai-layer/` project, incremental by content hash, 8.9 MB
+- [x] Answers cite their sources, and say they do not know when the sources do not cover it:
+      `ai-layer ask`, citations checked in code, refusal on vector similarity below 0.62 or when
+      the model finds the passages insufficient. Calibration in `ai-layer/README.md`
 
 **Exit criteria:** a question answered from one ADR cites that ADR, and a question the corpus
 does not cover gets "I don't know" instead of an answer.
