@@ -16,6 +16,9 @@ spec:
     spec:
       automountServiceAccountToken: false
       securityContext:
+        runAsNonRoot: true
+        runAsUser: 101  # the nginx user of nginxinc/nginx-unprivileged
+        runAsGroup: 101
         seccompProfile:
           type: RuntimeDefault
       containers:
@@ -23,7 +26,7 @@ spec:
           image: ghcr.io/martinusboomuc/ai-infrastructure-lab/nexus-frontend
           ports:
             - name: http
-              containerPort: 80
+              containerPort: 8080
           readinessProbe:
             httpGet:
               path: /
@@ -41,10 +44,21 @@ spec:
               memory: 32Mi
             limits:
               memory: 128Mi
-          # The stock nginx image starts as root to bind port 80 and then drops to its worker
-          # user, so this container cannot yet run as non-root like the backend does.
+          # Same hardening as the backend. nginx writes only its pid and temporary files, all
+          # under /tmp in the unprivileged image, so the root filesystem can be read-only.
           securityContext:
             allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir:
+            medium: Memory
+            sizeLimit: 16Mi
 ---
 apiVersion: v1
 kind: Service

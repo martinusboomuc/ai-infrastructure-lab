@@ -25,4 +25,4 @@ images:
   - name: ghcr.io/martinusboomuc/ai-infrastructure-lab/nexus-backend
     newTag: 9fa64881e85f
   - name: ghcr.io/martinusboomuc/ai-infrastructure-lab/nexus-frontend
-    newTag: 9fa64881e85f
+    newTag: ce3a79238457
