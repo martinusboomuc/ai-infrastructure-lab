@@ -77,8 +77,9 @@ Azure resource the lab uses appears in the state.
 - [ ] The storage connection string removed rather than moved: the Container App's managed
       identity gets `Storage Blob Data Contributor` on the storage account and the code
       authenticates with `DefaultAzureCredential`
-- [ ] GitHub Actions authenticates with OIDC through a federated credential on the user-assigned
-      identity, scoped to `bankml-rg`; the `AZURE_CREDENTIALS` client secret deleted
+- [x] GitHub Actions authenticates with OIDC through a federated credential on the user-assigned
+      identity, scoped to `bankml-rg`; the `AZURE_CREDENTIALS` client secret deleted: done
+      2026-12-20 (ADR-0010). The old service principal's role and app registration deleted too
 - [ ] Foundry and AI Search accessed by managed identity where the service supports it, with
       least-privilege roles
 - [ ] gitleaks in CI and in pre-commit, plus one scan of the full history
