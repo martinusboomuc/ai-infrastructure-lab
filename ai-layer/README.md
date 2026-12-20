@@ -61,6 +61,27 @@ No threshold separates covered questions from uncovered ones close to the lab's 
 - GPU: first answered wrongly ("the GTX 1050 Ti"), from the hardware table. After the prompt
   forbade joining facts no passage joins, the answer cited nothing and was rejected in code.
 
+## MCP server
+
+`ai-layer-mcp` serves six tools to Claude Code or Claude Desktop
+([ADR-0013](../docs/decisions/0013-mcp-server-over-stdio-through-nexus.md)): `get_firing_alerts`,
+`get_service_health`, `get_model_metrics`, `predict`, `explain_decision` and `search_docs`.
+
+- **stdio only.** The client starts it and talks over a pipe; it opens no port.
+- **No credential of its own.** Five tools read through the Nexus backend at `http://k8s-01`
+  over Tailscale, which holds the scoped Grafana token and BankML key. `search_docs` uses
+  `az login`.
+- **Nothing is sent, changed or approved.** `predict` is test traffic, and `explain_decision`
+  returns a draft for a person to review in Nexus.
+
+Register it with Claude Code, once:
+
+```bash
+claude mcp add lab-tools --scope user -- uv run --directory ~/Documents/projects/ai-infrastructure-lab/ai-layer ai-layer-mcp
+```
+
+The functions behind the tools are `ailayer.tools`, which the Task 6 copilot imports directly.
+
 ## Known limits
 
 - Citations are checked; meaning is not. Task 7's evaluation set measures faithfulness.

@@ -26,6 +26,7 @@ old one; the old one stays, marked as superseded.
 | [0010](0010-github-actions-deploys-with-oidc.md) | Deploy from GitHub Actions with OIDC through a user-assigned identity | Accepted |
 | [0011](0011-serving-writes-blob-with-its-managed-identity.md) | The serving API writes to Blob with its managed identity, not the account key | Accepted |
 | [0012](0012-retrieval-over-the-lab-documentation.md) | Answer questions from the lab's own documentation, with citations checked in code | Accepted |
+| [0013](0013-mcp-server-over-stdio-through-nexus.md) | Serve the lab's tools over MCP from the Mac, through Nexus, with no credential of its own | Accepted |
 
 ## Template
 
