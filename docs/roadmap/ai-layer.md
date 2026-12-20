@@ -44,19 +44,22 @@ which region and models the rest of this roadmap uses.
 
 ### Task 1 — Terraform for the Azure footprint
 
-- [ ] Configuration under `infrastructure/terraform/azure/`, state in the existing versioned
+- [x] Configuration under `infrastructure/terraform/azure/`, state in the existing versioned
       storage account (ADR-0005). That storage account stays outside this configuration: it is
       the bootstrap and does not manage itself.
-- [ ] Imported with `import` blocks, not recreated: resource group `bankml-rg`, Container Apps
+- [x] Imported with `import` blocks, not recreated: resource group `bankml-rg`, Container Apps
       environment, Container App `bankml-credit-serving`, storage account, Key Vault, the
       Container App's role assignment on the vault, `bankml-budget` with its five alerts (it covers
       the whole subscription despite its name), and the `subscription-cost-anomaly` scheduled action
 - [ ] Added: a user-assigned managed identity for GitHub Actions
-- [ ] The Foundry account, its two deployments and AI Search imported too, since the deployments
+- [x] The Foundry account, its two deployments and AI Search imported too, since the deployments
       were created in the portal (ADR-0008)
-- [ ] `martinusboom-5357-resource` in `bankml-data-rg` deleted: an earlier AI Services account
-      with API keys enabled, holding 75K of the `gpt-4.1-mini` quota
-- [ ] `terraform plan` shows no changes after the import
+- [x] `martinusboom-5357-resource` in `bankml-data-rg` deleted: an earlier AI Services account
+      with API keys enabled, holding 75K of the `gpt-4.1-mini` quota; deleted and purged on 2026-12-20
+- [x] `terraform plan` shows no changes after the import: 26 resources imported on 2026-12-20,
+      with two changes on the way (the Container App's secret identity casing, which created
+      revision `--0000046`, and the Log Analytics workspace's `local_authentication_enabled`
+      recorded at its current value). ADR-0009
 - [ ] `infrastructure/cloud/bankml-provision.sh` and `bankml-teardown.sh` marked as superseded;
       teardown becomes `terraform destroy` (replaces mlops Phase 4's teardown verification)
 
@@ -65,8 +68,9 @@ Azure resource the lab uses appears in the state.
 
 ### Task 2 — Secrets and identity
 
-- [ ] `bankml-api-keys` moved from a plain Container App secret to Key Vault, read by
-      `keyvaultref` like the other four
+- [x] `bankml-api-keys` moved from a plain Container App secret to Key Vault, read by
+      `keyvaultref` like the other four: done ahead of Task 1 on 2026-12-20,
+      so Terraform never holds its value (ADR-0009)
 - [ ] The storage connection string removed rather than moved: the Container App's managed
       identity gets `Storage Blob Data Contributor` on the storage account and the code
       authenticates with `DefaultAzureCredential`

@@ -22,6 +22,7 @@ infrastructure/homelab/monitoring/secrets/
 *.tfstate
 *.tfstate.*
 .terraform/
+tfplan
 *.tfvars
 !*.tfvars.example
 
