@@ -30,8 +30,15 @@ repository settings by anyone with admin access, or out of a compromised workflo
    lives in the Terraform configuration with its credential and role, and it cannot be given a
    client secret at all.
 3. **Only runs on main can use it.** The federated credential's subject is
-   `repo:martinusboomuc/ai-infrastructure-lab:ref:refs/heads/main`. A pull request, a fork or
-   another branch receives a token with a different subject, which Entra ID rejects.
+   `repo:martinusboomuc@185905803/ai-infrastructure-lab@1351051288:ref:refs/heads/main`. A pull
+   request, a fork or another branch receives a token with a different subject, which Entra ID
+   rejects.
+   - The subject carries the owner's and the repository's numeric IDs, which GitHub never
+     reuses. A repository deleted and recreated under the same name would not match.
+   - The first deploy used the name-only form, `repo:martinusboomuc/ai-infrastructure-lab:...`,
+     and failed with `AADSTS700213: No matching federated identity record found for presented
+     assertion subject`. GitHub issues the ID form for this repository, and the credential must
+     match it exactly.
 4. **`Container Apps Contributor` on `bankml-rg`, not `Contributor`.**
    - The role covers Container Apps, plus read and join on their environment.
    - It grants nothing on the Key Vault, the storage account, the workspace or role assignments.

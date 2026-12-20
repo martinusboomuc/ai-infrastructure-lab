@@ -8,13 +8,15 @@ resource "azurerm_user_assigned_identity" "github_deploy" {
 }
 
 # Only workflow runs on main can use the identity. A pull request or another branch gets a
-# token with a different subject, which Entra ID rejects.
+# token with a different subject, which Entra ID rejects. GitHub puts the owner's and the
+# repository's immutable IDs in the subject, so a repository recreated under the same name does
+# not match either.
 resource "azurerm_federated_identity_credential" "github_main" {
   name                      = "github-main"
   user_assigned_identity_id = azurerm_user_assigned_identity.github_deploy.id
   issuer                    = "https://token.actions.githubusercontent.com"
   audience                  = ["api://AzureADTokenExchange"]
-  subject                   = "repo:martinusboomuc/ai-infrastructure-lab:ref:refs/heads/main"
+  subject                   = "repo:martinusboomuc@185905803/ai-infrastructure-lab@1351051288:ref:refs/heads/main"
 }
 
 # Container Apps only: no Key Vault, storage, role assignments or other resource types. Scoped to
