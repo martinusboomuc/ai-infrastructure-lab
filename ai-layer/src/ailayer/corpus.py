@@ -64,6 +64,8 @@ def doc_type(path: str) -> str:
         return "adr"
     if "runbooks" in parts:
         return "runbook"
+    if "model-cards" in parts:
+        return "model_card"
     if "roadmap" in parts or name == "ROADMAP.md":
         return "roadmap"
     if "architecture" in parts or name == "ARCHITECTURE.md":

@@ -121,10 +121,14 @@ their own reason codes, and a deliberately invented feature in the model's outpu
 
 ### Task 4 — Retrieval over the lab's documentation
 
-- [ ] Corpus: ADRs, runbooks, model cards, READMEs. Done except model cards: every Markdown file
-      Git tracks (ADR-0012), 425 chunks from 63 files. The production model cards live in MLflow
-      and still have to be brought in
-- [ ] Runbooks for the five alerts most likely to fire first; the rest follow
+- [x] Corpus: ADRs, runbooks, model cards, READMEs: every Markdown file Git tracks (ADR-0012).
+      The production model cards are exported from MLflow into `mlops/docs/model-cards/` with
+      `python -m bankml.registry.export_model_cards`
+- [x] Runbooks for the five alerts most likely to fire first; the rest follow. Chosen from
+      Grafana's state history on 2026-12-21, the five rules that had reached `Alerting`: target
+      down (7 times), k3s pod not healthy, drift detected, Argo CD unhealthy, drift job stale. In
+      `docs/runbooks/alerts/`, named after each rule's uid, and linked from the rule as
+      `runbook_url`
 - [x] Indexing pipeline: chunking, Foundry embeddings, Azure AI Search with hybrid search:
       `ai-layer index` in the new `ai-layer/` project, incremental by content hash, 8.9 MB
 - [x] Answers cite their sources, and say they do not know when the sources do not cover it:

@@ -56,6 +56,8 @@ def test_document_types_follow_the_path():
     assert doc_type("docs/runbooks/notion-sync.md") == "runbook"
     assert doc_type("mlops/ROADMAP.md") == "roadmap"
     assert doc_type("nexus/README.md") == "readme"
+    assert doc_type("mlops/docs/model-cards/credit-champion.md") == "model_card"
+    assert doc_type("docs/runbooks/alerts/homelab-target-down.md") == "runbook"
 
 
 def test_the_corpus_is_tracked_markdown_only(tmp_path):

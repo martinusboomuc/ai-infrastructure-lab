@@ -64,4 +64,5 @@ No threshold separates covered questions from uncovered ones close to the lab's 
 ## Known limits
 
 - Citations are checked; meaning is not. Task 7's evaluation set measures faithfulness.
-- Production model cards live in MLflow, not Git, and are not indexed yet.
+- Model cards are indexed from the copies in `mlops/docs/model-cards/`, exported from MLflow
+  with `python -m bankml.registry.export_model_cards`. They lag a promotion until it is re-run.
