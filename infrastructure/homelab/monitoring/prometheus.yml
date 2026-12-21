@@ -85,7 +85,7 @@ scrape_configs:
       metricFilter: ["ModelDeploymentName eq '*'"]
       name: [azure_openai]
       template: ["{name}_{metric}"]
-      cache: [PT5M]
+      cache: [5m]
     static_configs:
       - targets: ["192.168.1.183:30083"]
         labels:
@@ -105,7 +105,7 @@ scrape_configs:
       metricFilter: ["ModelDeploymentName eq '*'"]
       name: [azure_openai]
       template: ["{name}_{metric}"]
-      cache: [PT15M]
+      cache: [15m]
     static_configs:
       - targets: ["192.168.1.183:30083"]
         labels:
@@ -129,7 +129,7 @@ scrape_configs:
       metricFilter: ["OperationName eq '*'"]
       name: [azure_openai]
       template: ["{name}_{metric}"]
-      cache: [PT5M]
+      cache: [5m]
     static_configs:
       - targets: ["192.168.1.183:30083"]
         labels:
@@ -151,7 +151,7 @@ scrape_configs:
       metricFilter: ["ModelDeploymentName eq '*' and StatusCode eq '*'"]
       name: [azure_openai]
       template: ["{name}_{metric}"]
-      cache: [PT5M]
+      cache: [5m]
     static_configs:
       - targets: ["192.168.1.183:30083"]
         labels:
