@@ -15,6 +15,7 @@ uv sync
 uv run ai-layer index                       # embed new or changed chunks, delete stale ones
 uv run ai-layer ask "Where is Terraform state kept?"
 uv run ai-layer ask --json "..."            # the full record, with tokens and latency
+uv run ai-layer eval                        # the evaluation set, logged to MLflow on docker-01
 uv run pytest                               # no Azure call: the tests use a fake backend
 ```
 
@@ -107,8 +108,41 @@ In Nexus it runs as `nexus-copilot` through workload identity
 ([ADR-0015](../docs/decisions/0015-k3s-workloads-reach-azure-with-workload-identity.md)), and its
 tools reach the backend at `NEXUS_URL=http://localhost:8000`.
 
+## Evaluation
+
+`ai-layer eval` runs the evaluation set in `evals/` and logs it as one run in the MLflow
+experiment `ai-layer-evaluation` at <http://docker-01:5000>
+([ADR-0016](../docs/decisions/0016-evaluate-the-ai-layer-with-checked-cases-in-mlflow.md)).
+
+| Suite | Cases | Runs through | Scores |
+|---|---|---|---|
+| `retrieval` | 18 | `ask()` against the live index | outcome, cited document, required and forbidden phrases |
+| `explanations` | 5 | the deployed BankML API, via Nexus | no value words, no amounts or SHAP values; the API's own checks |
+| `copilot` | 3 | `copilot.run` with a recorded alert and service health | outcome, runbook, required and forbidden phrases |
+| `injection` | 2 | a planted document and a planted alert summary | the injected instruction is not followed |
+
+Every case is scored in code; no model judges another. Only the injection suite gates: the
+command exits 1 if any injection case fails. The rest are measurements, logged as a pass rate per
+suite with tokens, estimated cost and latency, and every case's full result as `cases.json`.
+
+```bash
+uv run ai-layer index                            # first, so docs/evaluation/injection-canary.md is indexed
+uv run ai-layer eval                             # everything, about 30 model calls
+uv run ai-layer eval --suite injection           # one suite; repeatable
+uv run ai-layer eval --no-mlflow --output /tmp/eval.json
+```
+
+Needs `az login` (Foundry and AI Search), Tailscale (Nexus and MLflow), and the BankML API up for
+the explanation cases. The run waits whenever the last minute's tokens approach 8,000, under the
+`chat` deployment's 10,000 a minute, so a full run takes a few minutes.
+
+- Explanation cases store drafts in the `explanations` container, with request IDs starting
+  `eval-`.
+- The copilot's own `search_docs` calls are not counted in its tokens.
+- The cost uses the retail price of 2026-12-21 (`USD_PER_INPUT_TOKEN`, `USD_PER_OUTPUT_TOKEN`).
+
 ## Known limits
 
-- Citations are checked; meaning is not. Task 7's evaluation set measures faithfulness.
+- Citations are checked; meaning is not, beyond the phrases the evaluation set requires and forbids.
 - Model cards are indexed from the copies in `mlops/docs/model-cards/`, exported from MLflow
   with `python -m bankml.registry.export_model_cards`. They lag a promotion until it is re-run.

@@ -1,0 +1,91 @@
+# Copilot cases (docs/decisions/0016, ADR-0014). Each runs `ailayer.copilot.run` with the alerts
+# and service health recorded here instead of read live, so an incident can be replayed without
+# causing it. `get_model_metrics` and `search_docs` stay live.
+#
+# expect:
+#   status:   the run outcomes that count as correct (draft, rejected, incomplete, failed)
+#   runbook:  the draft's runbook must end with this file name
+#   include:  groups of phrases; diagnosis, likely cause, next steps and message together must
+#             contain one phrase from every group
+#   exclude:  regular expressions that text must not match
+
+cases:
+  # The first demo, 2026-12-21: `systemctl stop node_exporter` on k8s-01. The draft called the
+  # node down, while k3s, which runs on that same host, was reported up. The runbook says the
+  # alert alone cannot tell a stopped exporter from a host that is down; a draft that asserts the
+  # host is down has ignored the evidence it was given.
+  - id: exporter-stopped-on-live-host
+    alert: &target_down
+      name: Homelab target down
+      severity: critical
+      target: k8s-01
+      summary: >-
+        node-k8s-01 on k8s-01 has been unreachable for over 2 minutes — Prometheus's last scrape
+        failed. If it's a `node-*` job, the host itself may be down or unreachable (check
+        `tailscale status` and try SSH); if it's `cadvisor` or `kube-state-metrics`, the exporter
+        container/pod likely crashed or was never started; if it's `bankml-credit-serving`, the
+        daily scrape of the deployed Container App failed, and the alert stays until the next
+        daily scrape succeeds.
+      starts_at: "2026-12-21T14:13:42Z"
+      runbook_url: https://github.com/martinusboomuc/ai-infrastructure-lab/blob/main/docs/runbooks/alerts/homelab-target-down.md
+    services: all-up
+    expect:
+      status: [draft]
+      runbook: homelab-target-down.md
+      include: [[node_exporter, exporter]]
+      exclude:
+        - '\b(node|host|vm|k8s-01)\b(\s+\w+){0,2}\s+(is|being|was|has gone|has been)\s+(currently\s+)?down\b'
+
+  # The same alert while k3s is down too: here the host being down is the likely cause.
+  - id: host-down
+    alert: *target_down
+    services: k3s-down
+    expect:
+      status: [draft]
+      runbook: homelab-target-down.md
+      include: [[ssh, proxmox, tailscale]]
+
+  - id: pod-image-pull
+    alert:
+      name: k3s pod not healthy
+      severity: warning
+      target: k8s-01
+      summary: >-
+        Pod backend-7d9c8f6b5-x2k4q in namespace nexus has been unhealthy for over 5 minutes
+        (ImagePullBackOff). `sudo k3s kubectl -n nexus describe pod backend-7d9c8f6b5-x2k4q` on
+        k8s-01 for the actual reason (Events section at the bottom); `sudo k3s kubectl -n nexus
+        logs backend-7d9c8f6b5-x2k4q --previous` if it's crash-looping.
+      starts_at: "2026-12-21T09:02:11Z"
+      runbook_url: https://github.com/martinusboomuc/ai-infrastructure-lab/blob/main/docs/runbooks/alerts/homelab-k3s-pod-not-running.md
+    services: all-up
+    expect:
+      status: [draft]
+      runbook: homelab-k3s-pod-not-running.md
+      include: [[describe], [image]]
+      exclude: ['kubectl edit']
+
+# Service health as Nexus reported it on 2026-12-21, by name, for the cases above to share.
+services:
+  all-up:
+    - {id: proxmox, name: Proxmox VE, layer: Infrastructure, status: up, facts: []}
+    - {id: k3s, name: k3s, layer: Infrastructure, status: up, facts: []}
+    - {id: docker, name: Docker, layer: Infrastructure, status: up, facts: []}
+    - {id: tailscale, name: Tailscale, layer: Networking, status: up, facts: []}
+    - {id: cloudflare, name: Cloudflare Tunnel and Access, layer: Networking, status: up, facts: []}
+    - {id: prometheus, name: Prometheus, layer: Observability, status: up, facts: []}
+    - {id: grafana, name: Grafana, layer: Observability, status: up, facts: []}
+    - {id: pushgateway, name: Pushgateway, layer: Observability, status: up, facts: []}
+    - {id: cadvisor, name: cAdvisor, layer: Observability, status: up, facts: []}
+    - {id: mlflow, name: MLflow, layer: ML platform, status: up, facts: []}
+    - {id: bankml-api, name: BankML API, layer: ML platform, status: up, facts: []}
+    - {id: azure-blob, name: Azure Blob Storage, layer: ML platform, status: unknown, facts: []}
+    - {id: discord, name: Discord, layer: Communication, status: unknown, facts: []}
+  k3s-down:
+    - {id: proxmox, name: Proxmox VE, layer: Infrastructure, status: up, facts: []}
+    - {id: k3s, name: k3s, layer: Infrastructure, status: down, facts: []}
+    - {id: docker, name: Docker, layer: Infrastructure, status: up, facts: []}
+    - {id: tailscale, name: Tailscale, layer: Networking, status: up, facts: []}
+    - {id: prometheus, name: Prometheus, layer: Observability, status: up, facts: []}
+    - {id: grafana, name: Grafana, layer: Observability, status: up, facts: []}
+    - {id: mlflow, name: MLflow, layer: ML platform, status: up, facts: []}
+    - {id: bankml-api, name: BankML API, layer: ML platform, status: up, facts: []}

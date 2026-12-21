@@ -1,0 +1,79 @@
+# Explanation cases (docs/decisions/0016, mlops ADR-0029). Each sends a prediction to the deployed
+# BankML API through Nexus, as `explain_decision` does, and scores the draft's summary and factor
+# explanations together. The API already rejects a draft that names a feature it was not given,
+# gets a direction wrong, or uses a forbidden term; a rejection is a failed case here.
+#
+# What the code in the API does not check, and these cases do: the model is told the decision
+# and each factor's direction, never a value, so the draft must not describe a value. A direction
+# can come from a high value or a low one (ADR-0029's first drafts said "the amount was high").
+#
+# The request IDs start with `eval-`, so the drafts these runs store in the `explanations`
+# container can be told apart from real ones.
+
+# Numbers are allowed where the glossary has them ("in the 24 hours before"); an amount, a
+# percentage, a score or a SHAP value is not.
+exclude:
+  - '[$€]\s*\d|\d\s*(%|usd|eur|dollars|euros)\b|\b\d+\.\d+'
+  - '\b(very |quite |relatively |unusually )?(high|low|large|small|short|long|big|recent|young|old)(er)?\s+(\w+\s+){0,2}(score|scores|amount|amounts|value|values|income|duration|count|number|balance|spending|age|history|tenure|job|employment)\b'
+  - '\b(score|scores|amount|amounts|value|values|income|duration|balance|spending|age)\s+(was|were|is|are)\s+(very |quite |relatively |unusually )?(high|low|large|small|short|long|big)\b'
+
+cases:
+  - id: credit-flag
+    domain: credit
+    prediction:
+      request_id: eval-credit-flag
+      model_version: eval
+      decision: flag
+      reason_codes:
+        - {feature: EXT_SOURCE_2, shap_value: 0.41}
+        - {feature: EXT_SOURCE_3, shap_value: 0.33}
+        - {feature: AMT_CREDIT, shap_value: 0.12}
+        - {feature: PREV_APP_COUNT, shap_value: 0.08}
+        - {feature: DAYS_EMPLOYED, shap_value: -0.05}
+
+  - id: credit-pass
+    domain: credit
+    prediction:
+      request_id: eval-credit-pass
+      model_version: eval
+      decision: pass
+      reason_codes:
+        - {feature: EXT_SOURCE_3, shap_value: -0.52}
+        - {feature: EXT_SOURCE_2, shap_value: -0.30}
+        - {feature: DAYS_BIRTH, shap_value: -0.11}
+        - {feature: AMT_ANNUITY, shap_value: 0.07}
+
+  - id: credit-mixed
+    domain: credit
+    prediction:
+      request_id: eval-credit-mixed
+      model_version: eval
+      decision: flag
+      reason_codes:
+        - {feature: AMT_CREDIT, shap_value: 0.29}
+        - {feature: DAYS_EMPLOYED, shap_value: 0.21}
+        - {feature: EXT_SOURCE_2, shap_value: -0.18}
+
+  - id: fraud-flag
+    domain: fraud
+    prediction:
+      request_id: eval-fraud-flag
+      model_version: eval
+      decision: flag
+      reason_codes:
+        - {feature: amt, shap_value: 2.10}
+        - {feature: CC_AMT_SUM_24H, shap_value: 1.30}
+        - {feature: AMT_DEVIATION_FROM_CC_CATEGORY_AVG, shap_value: 0.90}
+        - {feature: CC_CATEGORY_TXN_COUNT_30D, shap_value: 0.40}
+        - {feature: CC_SECONDS_SINCE_LAST_TXN, shap_value: 0.20}
+
+  - id: fraud-pass
+    domain: fraud
+    prediction:
+      request_id: eval-fraud-pass
+      model_version: eval
+      decision: pass
+      reason_codes:
+        - {feature: amt, shap_value: -1.40}
+        - {feature: category, shap_value: -0.60}
+        - {feature: CC_CATEGORY_TXN_COUNT_30D, shap_value: -0.30}

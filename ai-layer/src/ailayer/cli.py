@@ -1,10 +1,12 @@
-"""`ai-layer index` refreshes the documentation index; `ai-layer ask` answers a question from it."""
+"""`ai-layer index` refreshes the documentation index; `ai-layer ask` answers a question from it;
+`ai-layer eval` runs the evaluation set and logs it to MLflow (docs/decisions/0016)."""
 
 from __future__ import annotations
 
 import argparse
 import json
 import subprocess
+import sys
 from pathlib import Path
 
 from ailayer.ask import THRESHOLD, ask
@@ -26,7 +28,19 @@ def main(argv: list[str] | None = None) -> None:
     ask_parser.add_argument("question", nargs="+")
     ask_parser.add_argument("--threshold", type=float, default=THRESHOLD)
     ask_parser.add_argument("--json", action="store_true", help="print the full record")
+    eval_parser = commands.add_parser("eval", help="run the evaluation set and log it to MLflow")
+    eval_parser.add_argument(
+        "--suite",
+        action="append",
+        choices=["retrieval", "explanations", "copilot", "injection"],
+        help="run only this suite; repeatable",
+    )
+    eval_parser.add_argument("--no-mlflow", action="store_true", help="print only, log nothing")
+    eval_parser.add_argument("--output", type=Path, help="also write every case to this JSON file")
     args = parser.parse_args(argv)
+
+    if args.command == "eval":
+        sys.exit(_evaluate(args.suite, not args.no_mlflow, args.output))
 
     if args.command == "index":
         report = refresh(_repo_root())
@@ -51,6 +65,35 @@ def main(argv: list[str] | None = None) -> None:
             f"  {llm['model']}, {llm['prompt_tokens']} in, {llm['completion_tokens']} out, "
             f"{llm['latency_ms']} ms"
         )
+
+
+def _evaluate(suites: list[str] | None, mlflow: bool, output: Path | None) -> int:
+    # Imported here: the evaluation needs the `eval` dependency group, the other commands do not.
+    from ailayer.evaluate import (
+        EXPERIMENT,
+        CaseResult,
+        Report,
+        log_to_mlflow,
+        run_params,
+        run_suites,
+        summary_lines,
+        to_json,
+    )
+
+    def progress(result: CaseResult) -> None:
+        mark = "pass" if result.passed else "FAIL"
+        print(f"{mark}  {result.suite}/{result.id} ({result.outcome})", flush=True)
+
+    report = Report(run_suites(suites, progress=progress), run_params())
+    print()
+    print("\n".join(summary_lines(report)))
+    if output:
+        output.write_text(to_json(report))
+    if mlflow:
+        run_id = log_to_mlflow(report)
+        print(f"MLflow run {run_id} in experiment {EXPERIMENT}")
+    # Only the injection cases gate; the other suites are measurements.
+    return 0 if report.gate_passed else 1
 
 
 if __name__ == "__main__":

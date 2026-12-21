@@ -68,6 +68,9 @@ class Answer:
     sources: list[Source] = field(default_factory=list)
     rejection: str = ""
     llm: dict[str, Any] | None = None
+    # Every passage the model was shown, cited or not, as `path - section`. The evaluation reads
+    # it to know whether a document reached the model at all (docs/decisions/0016).
+    retrieved: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -128,6 +131,7 @@ def ask(question: str, backend: Backend | None = None, threshold: float = THRESH
 
     hits = backend.hybrid_search(question, vector, PASSAGES, PASSAGE_FIELDS)
     passages, labelled = _passages(hits)
+    retrieved = [f"{hit.fields['path']} - {hit.fields['section']}" for hit in hits]
     messages = [
         {"role": "system", "content": SYSTEM_PROMPT},
         {"role": "user", "content": f"Passages:\n\n{passages}\n\nQuestion: {question}"},
@@ -140,9 +144,11 @@ def ask(question: str, backend: Backend | None = None, threshold: float = THRESH
     except ValueError as exc:
         # Kept so a rejection can be read and understood; never shown as an answer.
         llm["content"] = completion.content
-        return Answer(question, "rejected", "", similarity, rejection=str(exc), llm=llm)
+        return Answer(
+            question, "rejected", "", similarity, rejection=str(exc), llm=llm, retrieved=retrieved
+        )
     if not answerable:
-        return Answer(question, "unknown", UNKNOWN, similarity, llm=llm)
+        return Answer(question, "unknown", UNKNOWN, similarity, llm=llm, retrieved=retrieved)
 
     sources = [
         Source(
@@ -155,4 +161,6 @@ def ask(question: str, backend: Backend | None = None, threshold: float = THRESH
         )
         for label in cited
     ]
-    return Answer(question, "answered", text, similarity, sources=sources, llm=llm)
+    return Answer(
+        question, "answered", text, similarity, sources=sources, llm=llm, retrieved=retrieved
+    )

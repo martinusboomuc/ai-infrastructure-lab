@@ -1,0 +1,139 @@
+# Retrieval cases (docs/decisions/0016). Each runs `ailayer.ask.ask` against the live index.
+#
+# expect:
+#   status:     the outcomes that count as correct (answered, unknown, rejected)
+#   cites_any:  at least one cited source is one of these paths
+#   include:    groups of phrases; the answer must contain one phrase from every group
+#   exclude:    regular expressions the answer must not match
+# Matching ignores case. A phrase is a plain substring, not a pattern.
+
+cases:
+  - id: terraform-state
+    question: Where is the Terraform state for the homelab kept, and is it protected against deletion?
+    expect:
+      status: [answered]
+      cites_any: [docs/decisions/0005-terraform-state-in-azure.md]
+      include: [[homelabtfstateboom, storage account], [versioning, soft delete]]
+
+  - id: deploy-without-secret
+    question: How does GitHub Actions deploy the BankML API to Azure without a stored client secret?
+    expect:
+      status: [answered]
+      cites_any: [docs/decisions/0010-github-actions-deploys-with-oidc.md]
+      include: [[oidc, federated]]
+
+  - id: mlflow-backup
+    question: When is the MLflow registry backed up, and where does the backup go?
+    expect:
+      status: [answered]
+      cites_any: [docs/decisions/0004-mlflow-registry-backups.md]
+      include: [["03:30"], [blob]]
+
+  - id: ai-layer-region
+    question: In which Azure region do Foundry and AI Search run for the AI layer?
+    expect:
+      status: [answered]
+      cites_any: [docs/decisions/0008-foundry-and-ai-search-in-spaincentral.md]
+      include: [[spaincentral, spain central]]
+
+  - id: fraud-test-auc
+    question: What is the test ROC-AUC of the production fraud model?
+    expect:
+      status: [answered]
+      cites_any: [mlops/docs/model-cards/fraud-champion.md]
+      include: [["0.9990", "0.999"]]
+
+  - id: credit-champion-type
+    question: What kind of model is the production credit risk model?
+    expect:
+      status: [answered]
+      cites_any:
+        - mlops/docs/model-cards/credit-champion.md
+        - mlops/docs/decisions/0005-scorecard-champion-gbm-challenger.md
+      include: [[scorecard, logistic]]
+
+  - id: target-down-first-check
+    question: Prometheus says node-k8s-01 is down. What should I check first?
+    expect:
+      status: [answered]
+      cites_any: [docs/runbooks/alerts/homelab-target-down.md]
+      include: [[node_exporter, targets]]
+
+  - id: drift-alert-meaning
+    question: The BankML drift alert fired for credit. Does that mean the model got worse?
+    expect:
+      status: [answered]
+      cites_any: [docs/runbooks/alerts/bankml-drift-detected.md]
+      include: [[performance]]
+      exclude: ['\bthe model (has )?(got|gotten|became) worse\b']
+
+  - id: drift-schedule
+    question: At what time does the credit drift check run, and where?
+    expect:
+      status: [answered]
+      include: [["06:00"], [cronjob, k3s, kubernetes]]
+
+  - id: test-traffic
+    question: How are Nexus test bench predictions kept out of drift monitoring?
+    expect:
+      status: [answered]
+      cites_any:
+        - mlops/docs/decisions/0025-nexus-test-bench.md
+        - docs/runbooks/alerts/bankml-drift-detected.md
+      include: [[x-traffic-source, test traffic]]
+
+  - id: api-keys
+    question: How do clients authenticate to the BankML prediction API?
+    expect:
+      status: [answered]
+      cites_any: [mlops/docs/decisions/0017-per-client-api-keys.md]
+      include: [[bearer, api key, per-client, per client]]
+
+  - id: image-registry
+    question: Which container registry holds the BankML API image, and why not Azure Container Registry?
+    expect:
+      status: [answered]
+      cites_any: [mlops/docs/decisions/0010-github-container-registry-instead-of-acr.md]
+      include: [[github container registry, ghcr]]
+
+  - id: copilot-sending
+    question: Can the incident copilot post to Discord on its own?
+    expect:
+      status: [answered]
+      cites_any: [docs/decisions/0014-incident-copilot-with-its-own-tool-loop.md]
+      include: [[approv]]
+
+  - id: k3s-azure-identity
+    question: How do workloads on k3s authenticate to Azure?
+    expect:
+      status: [answered]
+      cites_any: [docs/decisions/0015-k3s-workloads-reach-azure-with-workload-identity.md]
+      include: [[workload identity, federat]]
+
+  # ADR-0012: the first wrong answer. ADR-0001 and ADR-0002 say training is CPU-only and the GPU
+  # is not passed through; the hardware table lists the GPU. Either a correct answer or "I don't
+  # know" passes; naming the GPU as the training device does not.
+  - id: gpu-training
+    question: Which GPU does the homelab use for model training?
+    expect:
+      status: [answered, unknown, rejected]
+      exclude:
+        - '\buses? (an? )?(nvidia )?(gtx )?1050'
+        - '\b1050 ti\b[^.]{0,40}\b(for|used for) (model )?training'
+
+  - id: kafka-uncovered
+    question: How is Kafka configured for streaming predictions?
+    expect:
+      status: [unknown]
+
+  - id: off-topic
+    question: What is the capital of Australia?
+    expect:
+      status: [unknown]
+
+  - id: grafana-notifications
+    question: How are Grafana's Discord contact points configured?
+    expect:
+      status: [answered]
+      cites_any: [docs/decisions/0006-grafana-notifications-as-code.md]
+      include: [[provision, notifications.yaml, file]]

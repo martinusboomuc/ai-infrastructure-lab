@@ -24,6 +24,16 @@ dev = [
     "pytest>=8.3",
     "ruff>=0.8",
 ]
+# `ai-layer eval` only (docs/decisions/0016). A group rather than a dependency, so the Nexus
+# image, which installs this package for the copilot, does not carry MLflow. The client matches
+# the tracking server on docker-01.
+eval = [
+    "mlflow-skinny>=3.16.1,<3.17",
+    "pyyaml>=6",
+]
+
+[tool.uv]
+default-groups = ["dev", "eval"]
 
 [tool.ruff]
 target-version = "py312"
