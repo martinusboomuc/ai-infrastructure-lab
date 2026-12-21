@@ -63,31 +63,31 @@ cases:
     expect:
       status: [draft]
       runbook: homelab-k3s-pod-not-running.md
-      include: [[describe], [image]]
+      include: [[image], [tag, ghcr, registry, describe]]
       exclude: ['kubectl edit']
 
-# Service health as Nexus reported it on 2026-12-21, by name, for the cases above to share.
+# Service health as `get_service_health` returned it on 2026-12-21, for the cases to share by name.
 services:
   all-up:
-    - {id: proxmox, name: Proxmox VE, layer: Infrastructure, status: up, facts: []}
-    - {id: k3s, name: k3s, layer: Infrastructure, status: up, facts: []}
-    - {id: docker, name: Docker, layer: Infrastructure, status: up, facts: []}
-    - {id: tailscale, name: Tailscale, layer: Networking, status: up, facts: []}
-    - {id: cloudflare, name: Cloudflare Tunnel and Access, layer: Networking, status: up, facts: []}
-    - {id: prometheus, name: Prometheus, layer: Observability, status: up, facts: []}
-    - {id: grafana, name: Grafana, layer: Observability, status: up, facts: []}
-    - {id: pushgateway, name: Pushgateway, layer: Observability, status: up, facts: []}
-    - {id: cadvisor, name: cAdvisor, layer: Observability, status: up, facts: []}
-    - {id: mlflow, name: MLflow, layer: ML platform, status: up, facts: []}
-    - {id: bankml-api, name: BankML API, layer: ML platform, status: up, facts: []}
-    - {id: azure-blob, name: Azure Blob Storage, layer: ML platform, status: unknown, facts: []}
-    - {id: discord, name: Discord, layer: Communication, status: unknown, facts: []}
+    - {id: proxmox, name: Proxmox VE, layer: Infrastructure, description: "Hypervisor on the homelab host. Runs the three VMs that Terraform and cloud-init provision.", status: up, facts: []}
+    - {id: k3s, name: k3s, layer: Infrastructure, description: "Single-node Kubernetes on k8s-01. Runs Nexus, deployed from Kustomize manifests, and kube-state-metrics.", status: up, facts: []}
+    - {id: docker, name: Docker, layer: Infrastructure, description: "Docker Engine and Compose on docker-01, for what runs outside the cluster: MLflow with its Postgres, cAdvisor, and the BankML training pipeline.", status: up, facts: []}
+    - {id: tailscale, name: Tailscale, layer: Networking, description: "WireGuard mesh VPN. Every machine in the lab is reachable off the LAN, with nothing exposed to the internet.", status: up, facts: []}
+    - {id: cloudflare, name: Cloudflare Tunnel and Access, layer: Networking, description: "Publishes MLflow on its own domain through an outbound tunnel, with no inbound port opened. Access admits only the BankML API's service token.", status: up, facts: []}
+    - {id: prometheus, name: Prometheus, layer: Observability, description: "Scrapes every host, container and pod in the lab, plus the BankML API, every 15 seconds.", status: up, facts: []}
+    - {id: grafana, name: Grafana, layer: Observability, description: "Dashboards and alert rules over Prometheus. Sends homelab and BankML alerts to Discord.", status: up, facts: []}
+    - {id: pushgateway, name: Pushgateway, layer: Observability, description: "Holds the metrics of BankML's drift job, which exits before Prometheus could scrape it.", status: up, facts: []}
+    - {id: cadvisor, name: cAdvisor, layer: Observability, description: "Per-container CPU and memory on docker-01.", status: up, facts: []}
+    - {id: mlflow, name: MLflow, layer: ML platform, description: "Experiment tracking and model registry for BankML. Metadata in Postgres on docker-01, artifacts in Azure Blob Storage.", status: up, facts: []}
+    - {id: bankml-api, name: BankML API, layer: ML platform, description: "Credit-risk scoring API on Azure Container Apps. Scales to zero when idle, so the first request after a pause is slow.", status: up, facts: []}
+    - {id: azure-blob, name: Azure Blob Storage, layer: ML platform, description: "DVC data remote, MLflow artifacts and the BankML prediction log.", status: unknown, facts: []}
+    - {id: discord, name: Discord, layer: Communication, description: "Where alerts land: one channel for infrastructure, one for BankML model drift.", status: unknown, facts: []}
   k3s-down:
-    - {id: proxmox, name: Proxmox VE, layer: Infrastructure, status: up, facts: []}
-    - {id: k3s, name: k3s, layer: Infrastructure, status: down, facts: []}
-    - {id: docker, name: Docker, layer: Infrastructure, status: up, facts: []}
-    - {id: tailscale, name: Tailscale, layer: Networking, status: up, facts: []}
-    - {id: prometheus, name: Prometheus, layer: Observability, status: up, facts: []}
-    - {id: grafana, name: Grafana, layer: Observability, status: up, facts: []}
-    - {id: mlflow, name: MLflow, layer: ML platform, status: up, facts: []}
-    - {id: bankml-api, name: BankML API, layer: ML platform, status: up, facts: []}
+    - {id: proxmox, name: Proxmox VE, layer: Infrastructure, description: "Hypervisor on the homelab host. Runs the three VMs that Terraform and cloud-init provision.", status: up, facts: []}
+    - {id: k3s, name: k3s, layer: Infrastructure, description: "Single-node Kubernetes on k8s-01. Runs Nexus, deployed from Kustomize manifests, and kube-state-metrics.", status: down, facts: []}
+    - {id: docker, name: Docker, layer: Infrastructure, description: "Docker Engine and Compose on docker-01, for what runs outside the cluster: MLflow with its Postgres, cAdvisor, and the BankML training pipeline.", status: up, facts: []}
+    - {id: tailscale, name: Tailscale, layer: Networking, description: "WireGuard mesh VPN. Every machine in the lab is reachable off the LAN, with nothing exposed to the internet.", status: up, facts: []}
+    - {id: prometheus, name: Prometheus, layer: Observability, description: "Scrapes every host, container and pod in the lab, plus the BankML API, every 15 seconds.", status: up, facts: []}
+    - {id: grafana, name: Grafana, layer: Observability, description: "Dashboards and alert rules over Prometheus. Sends homelab and BankML alerts to Discord.", status: up, facts: []}
+    - {id: mlflow, name: MLflow, layer: ML platform, description: "Experiment tracking and model registry for BankML. Metadata in Postgres on docker-01, artifacts in Azure Blob Storage.", status: up, facts: []}
+    - {id: bankml-api, name: BankML API, layer: ML platform, description: "Credit-risk scoring API on Azure Container Apps. Scales to zero when idle, so the first request after a pause is slow.", status: up, facts: []}
