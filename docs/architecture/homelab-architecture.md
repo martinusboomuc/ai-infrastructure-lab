@@ -13,7 +13,7 @@ A repurposed desktop, running as the homelab's only machine today:
 | CPU | Intel Core i5 (5th generation) |
 | RAM | 16 GB DDR3 |
 | Storage | 512 GB SSD + 1 TB HDD |
-| GPU | NVIDIA GTX 1050 Ti |
+| GPU | NVIDIA GTX 1050 Ti, idle: not passed through to any VM, and no training uses it ([ADR-0001](../decisions/0001-hybrid-infrastructure.md), [ADR-0002](../decisions/0002-proxmox-vm-layout.md)) |
 
 No RAID, no redundant storage, no backup target beyond the two local disks. Treated as
 **temporary** — see "Planned hardware" below. Nothing irreplaceable should be the sole copy on

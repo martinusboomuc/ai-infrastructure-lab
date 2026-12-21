@@ -25,6 +25,10 @@ unreachable, or the exporter on it stopped. The alert does not say which; the fi
 1. See which targets are down and the scrape error: <http://monitoring-01:9090/targets>.
 2. If several `node-*` targets on different hosts are down at once, suspect `monitoring-01` or
    the network rather than each host.
+3. For a single `node-*` target, look at what else runs on that host. If it is still up, the host
+   is up and the exporter is the problem: `k3s` and Nexus run on `k8s-01`; MLflow and Docker on
+   `docker-01`; Prometheus and Grafana on `monitoring-01`. Only when those are down too is the
+   host itself the likely cause.
 
 ## `node-*`: a VM or the Proxmox host
 
