@@ -193,7 +193,13 @@ runbook, and the Discord message is sent only after approval.
 - [x] Copilot cases, starting with an exporter stopped on a live host, which must not be
       diagnosed as the host being down: that case, a host that is down, and a pod that cannot
       pull its image, replayed from recorded alerts and service health
-- [ ] Tokens, cost and latency exported to Prometheus, with a Grafana "LLM usage and cost" panel
+- [x] Tokens, cost and latency exported to Prometheus, with a Grafana "LLM usage and cost" panel:
+      read from Azure Monitor by the azure-metrics-exporter on k3s, as an identity with
+      Monitoring Reader on the Foundry account only (ADR-0017). Every caller is counted, the CLI
+      on the Mac included, but none is named. Cost is computed from tokens at the ADR-0016
+      prices and drawn beside Azure's own estimate: 0.02822 USD for the same hour on both,
+      2026-12-21. Latency is the account-level `Latency` by operation; `TimeToResponse`, which
+      ADR-0017 names, recorded nothing for these requests
 
 **Exit criteria:** the evaluation runs from one command, its scores are in MLflow, and the
 injection test passes.
