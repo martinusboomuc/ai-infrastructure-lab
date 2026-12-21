@@ -65,6 +65,98 @@ scrape_configs:
         labels:
           role: k8s-01
 
+  # LLM usage of the Foundry account, read from Azure Monitor by the azure-metrics-exporter on
+  # k8s-01 (docs/decisions/0017). Every caller is counted: Nexus, the BankML API and the CLI on the
+  # Mac. Each job asks for one window that ends now and gets one point back, so a sample is a
+  # rolling total ("tokens in the last hour"), never summed over time. Azure publishes a minute
+  # one to three minutes late; those minutes appear in later scrapes. `cache` keeps a repeated
+  # scrape inside the interval from querying Azure again. About 40 Azure queries an hour.
+  - job_name: azure-openai-hour
+    scrape_interval: 5m
+    scrape_timeout: 60s
+    metrics_path: /probe/metrics/resource
+    params:
+      subscription: ["8dface17-2a68-4de3-ade5-2a445569d284"]
+      target: ["/subscriptions/8dface17-2a68-4de3-ade5-2a445569d284/resourceGroups/ai-layer-rg/providers/Microsoft.CognitiveServices/accounts/aiinfralab-foundry"]
+      metric: [InputTokens, OutputTokens, FoundryModelEstimatedCost]
+      aggregation: [total]
+      interval: [PT1H]
+      timespan: [PT1H]
+      metricFilter: ["ModelDeploymentName eq '*'"]
+      name: [azure_openai]
+      template: ["{name}_{metric}"]
+      cache: [PT5M]
+    static_configs:
+      - targets: ["192.168.1.183:30083"]
+        labels:
+          role: k8s-01
+
+  - job_name: azure-openai-day
+    scrape_interval: 15m
+    scrape_timeout: 60s
+    metrics_path: /probe/metrics/resource
+    params:
+      subscription: ["8dface17-2a68-4de3-ade5-2a445569d284"]
+      target: ["/subscriptions/8dface17-2a68-4de3-ade5-2a445569d284/resourceGroups/ai-layer-rg/providers/Microsoft.CognitiveServices/accounts/aiinfralab-foundry"]
+      metric: [InputTokens, OutputTokens, FoundryModelEstimatedCost]
+      aggregation: [total]
+      interval: [P1D]
+      timespan: [P1D]
+      metricFilter: ["ModelDeploymentName eq '*'"]
+      name: [azure_openai]
+      template: ["{name}_{metric}"]
+      cache: [PT15M]
+    static_configs:
+      - targets: ["192.168.1.183:30083"]
+        labels:
+          role: k8s-01
+
+  # Average latency per operation over the last hour: chatcompletions_create is `chat`,
+  # Embeddings_Create is `embed`. ADR-0017 names TimeToResponse, which has the deployment as a
+  # dimension, but it recorded nothing for this account's requests on 2026-12-21; the
+  # account-level Latency did, by operation.
+  - job_name: azure-openai-latency
+    scrape_interval: 5m
+    scrape_timeout: 60s
+    metrics_path: /probe/metrics/resource
+    params:
+      subscription: ["8dface17-2a68-4de3-ade5-2a445569d284"]
+      target: ["/subscriptions/8dface17-2a68-4de3-ade5-2a445569d284/resourceGroups/ai-layer-rg/providers/Microsoft.CognitiveServices/accounts/aiinfralab-foundry"]
+      metric: [Latency]
+      aggregation: [average]
+      interval: [PT1H]
+      timespan: [PT1H]
+      metricFilter: ["OperationName eq '*'"]
+      name: [azure_openai]
+      template: ["{name}_{metric}"]
+      cache: [PT5M]
+    static_configs:
+      - targets: ["192.168.1.183:30083"]
+        labels:
+          role: k8s-01
+
+  # Requests over the last hour by deployment and status code: 429 is the 10,000 tokens-per-minute
+  # limit on `chat` being reached.
+  - job_name: azure-openai-requests
+    scrape_interval: 5m
+    scrape_timeout: 60s
+    metrics_path: /probe/metrics/resource
+    params:
+      subscription: ["8dface17-2a68-4de3-ade5-2a445569d284"]
+      target: ["/subscriptions/8dface17-2a68-4de3-ade5-2a445569d284/resourceGroups/ai-layer-rg/providers/Microsoft.CognitiveServices/accounts/aiinfralab-foundry"]
+      metric: [AzureOpenAIRequests]
+      aggregation: [total]
+      interval: [PT1H]
+      timespan: [PT1H]
+      metricFilter: ["ModelDeploymentName eq '*' and StatusCode eq '*'"]
+      name: [azure_openai]
+      template: ["{name}_{metric}"]
+      cache: [PT5M]
+    static_configs:
+      - targets: ["192.168.1.183:30083"]
+        labels:
+          role: k8s-01
+
   # The deployed BankML serving app itself, over the public internet — its /metrics endpoint has
   # no authentication of its own (same exposure the app's existing /health and /predict/credit
   # endpoints already have; see infrastructure/homelab/monitoring/README.md's "What's still open").
