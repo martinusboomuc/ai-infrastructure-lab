@@ -1,0 +1,397 @@
+{
+  "title": "LLM usage and cost",
+  "uid": "llm-usage",
+  "description": "Tokens, cost and latency of the Foundry account aiinfralab-foundry, from Azure Monitor through the azure-metrics-exporter on k8s-01 (docs/decisions/0017).",
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "5m",
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Cost, last 24 hours",
+      "type": "stat",
+      "description": "Tokens from Azure Monitor at the retail prices in ADR-0016: chat 0.40 in and 1.60 out, embed 0.02, USD per million. Every caller is counted.",
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 0,
+        "y": 0
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "((sum(last_over_time(azure_openai_inputtokens{timespan=\"P1D\",dimension=\"chat\"}[30m])) or vector(0)) * 0.40 + (sum(last_over_time(azure_openai_outputtokens{timespan=\"P1D\",dimension=\"chat\"}[30m])) or vector(0)) * 1.60 + (sum(last_over_time(azure_openai_inputtokens{timespan=\"P1D\",dimension=\"embed\"}[30m])) or vector(0)) * 0.02) / 1e6",
+          "instant": true
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "colorMode": "value",
+        "graphMode": "none"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyUSD",
+          "decimals": 3,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 2,
+      "title": "Cost, last hour",
+      "type": "stat",
+      "description": "",
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 6,
+        "y": 0
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "((sum(last_over_time(azure_openai_inputtokens{timespan=\"PT1H\",dimension=\"chat\"}[10m])) or vector(0)) * 0.40 + (sum(last_over_time(azure_openai_outputtokens{timespan=\"PT1H\",dimension=\"chat\"}[10m])) or vector(0)) * 1.60 + (sum(last_over_time(azure_openai_inputtokens{timespan=\"PT1H\",dimension=\"embed\"}[10m])) or vector(0)) * 0.02) / 1e6",
+          "instant": true
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "colorMode": "value",
+        "graphMode": "none"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyUSD",
+          "decimals": 3,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 3,
+      "title": "Azure's estimate, last 24 hours",
+      "type": "stat",
+      "description": "FoundryModelEstimatedCost as Azure reports it. Its unit is not documented; it is shown to see when the prices in ADR-0016 drift.",
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 12,
+        "y": 0
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(sum(last_over_time(azure_openai_foundrymodelestimatedcost{timespan=\"P1D\"}[30m])) or vector(0))",
+          "instant": true
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "colorMode": "value",
+        "graphMode": "none"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyUSD",
+          "decimals": 3,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 4,
+      "title": "Throttled requests, last hour",
+      "type": "stat",
+      "description": "Requests answered 429: the chat deployment's 10,000 tokens-per-minute limit was reached.",
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 18,
+        "y": 0
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(last_over_time(azure_openai_azureopenairequests{timespan=\"PT1H\",dimensionStatuscode=\"429\"}[10m])) or vector(0)",
+          "instant": true
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "colorMode": "value",
+        "graphMode": "none"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 5,
+      "title": "Tokens in the last hour",
+      "type": "timeseries",
+      "description": "A rolling total over the hour before each scrape, from Azure Monitor. Azure publishes each minute one to three minutes late.",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (dimension) (last_over_time(azure_openai_inputtokens{timespan=\"PT1H\"}[10m]))",
+          "legendFormat": "{{dimension}} input"
+        },
+        {
+          "refId": "B",
+          "expr": "sum by (dimension) (last_over_time(azure_openai_outputtokens{timespan=\"PT1H\"}[10m]))",
+          "legendFormat": "{{dimension}} output"
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "spanNulls": true
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 6,
+      "title": "Cost in the last hour",
+      "type": "timeseries",
+      "description": "",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "((sum(last_over_time(azure_openai_inputtokens{timespan=\"PT1H\",dimension=\"chat\"}[10m])) or vector(0)) * 0.40 + (sum(last_over_time(azure_openai_outputtokens{timespan=\"PT1H\",dimension=\"chat\"}[10m])) or vector(0)) * 1.60 + (sum(last_over_time(azure_openai_inputtokens{timespan=\"PT1H\",dimension=\"embed\"}[10m])) or vector(0)) * 0.02) / 1e6",
+          "legendFormat": "computed from tokens"
+        },
+        {
+          "refId": "B",
+          "expr": "(sum(last_over_time(azure_openai_foundrymodelestimatedcost{timespan=\"PT1H\"}[10m])) or vector(0))",
+          "legendFormat": "Azure's estimate"
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyUSD",
+          "min": 0,
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "spanNulls": true
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 7,
+      "title": "Average latency, last hour",
+      "type": "timeseries",
+      "description": "Account-level Latency by operation: chatcompletions_create is chat, Embeddings_Create is embed. TimeToResponse recorded nothing for these requests (2026-12-21).",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 12
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "last_over_time(azure_openai_latency{timespan=\"PT1H\"}[10m])",
+          "legendFormat": "{{dimension}}"
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "min": 0,
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "spanNulls": true
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 8,
+      "title": "Requests in the last hour, by status",
+      "type": "timeseries",
+      "description": "",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 12
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (dimensionModeldeploymentname, dimensionStatuscode) (last_over_time(azure_openai_azureopenairequests{timespan=\"PT1H\"}[10m]))",
+          "legendFormat": "{{dimensionModeldeploymentname}} {{dimensionStatuscode}}"
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "spanNulls": true
+          }
+        },
+        "overrides": []
+      }
+    }
+  ]
+}
