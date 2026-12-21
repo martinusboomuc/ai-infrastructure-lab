@@ -761,3 +761,153 @@
 .bench-decision.pass {
   color: #4ade80;
 }
+
+/* The incident copilot (CopilotPanel.tsx). */
+.alert-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.copilot {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid #334155;
+  max-width: 960px;
+}
+
+.copilot-runs {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.copilot-run-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #1e293b;
+  color: #e2e8f0;
+  border: 1px solid #334155;
+  border-radius: 6px;
+  padding: 8px 10px;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.copilot-run-row .alert-meta {
+  margin-top: 0;
+}
+
+.copilot-run-row.active {
+  border-color: #2563eb;
+}
+
+.copilot-run {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: #1e293b;
+  border: 1px solid #334155;
+  border-radius: 8px;
+  padding: 14px;
+}
+
+.copilot-status {
+  margin-left: auto;
+  font-size: 11px;
+  color: #94a3b8;
+}
+
+.copilot-status.draft {
+  color: #4ade80;
+}
+
+.copilot-status.rejected,
+.copilot-status.failed,
+.copilot-status.incomplete {
+  color: #fbbf24;
+}
+
+.copilot-section h3 {
+  margin: 0 0 6px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #94a3b8;
+}
+
+.copilot-section p,
+.copilot-section li {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #cbd5e1;
+}
+
+.copilot-section ul,
+.copilot-section ol {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.copilot-section ol {
+  margin-top: 8px;
+}
+
+.copilot-cause {
+  margin-top: 6px !important;
+}
+
+.copilot-call {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  color: #93c5fd;
+}
+
+.copilot-message {
+  width: 100%;
+  background: #0f172a;
+  color: #e2e8f0;
+  border: 1px solid #334155;
+  border-radius: 6px;
+  padding: 8px;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.45;
+  resize: vertical;
+}
+
+.copilot-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.copilot-actions .bench-note {
+  margin-right: auto;
+}
+
+.copilot-reject {
+  background: transparent;
+  color: #e2e8f0;
+  border: 1px solid #475569;
+  border-radius: 6px;
+  padding: 8px 14px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.copilot-reject:disabled {
+  cursor: progress;
+}

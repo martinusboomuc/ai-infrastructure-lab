@@ -64,8 +64,34 @@ decision and the reason codes.
 - **The examples are read through a read-only SAS URL per domain,** from the Secret
   `bankml-examples`. Both Secrets are optional: without them the bench says what is missing.
 
+The **Alerts** tab also holds the incident copilot
+([ADR-0014](../docs/decisions/0014-incident-copilot-with-its-own-tool-loop.md)). `Diagnose` on
+a firing alert starts a run:
+
+- **It reads the alert again from Grafana,** so a run only sees what Grafana says.
+- **It gathers evidence** with the lab's four reading tools from `ailayer.tools`: firing alerts,
+  service health, model metrics and `search_docs`. The tools call this backend from inside the
+  pod.
+- **It drafts a diagnosis,** with each piece of evidence tied to the tool call it came from, the
+  runbook, the next steps and a Discord message.
+- **Code checks the draft** before it is shown. A draft is rejected if it cites a call the run did
+  not make, names a runbook the run did not see, or has a message that is over 1,800 characters or
+  mentions someone.
+- **The run is bounded:** at most 6 tool calls, 8 model calls and 120 seconds, and one run at a
+  time.
+
+The message can be edited, then approved or rejected. Only an approval posts it to
+`#homelab-alerts`, once, through the copilot's own webhook from the Secret
+`discord-copilot-webhook`, with every Discord mention disabled. Each run is one JSON record in the
+`copilot` Blob container: the alert, every model and tool call with tokens and latency, the draft,
+and the review. The backend reaches Foundry, AI Search and Blob as the Entra ID identity
+`nexus-copilot`, with no credential in the cluster
+([ADR-0015](../docs/decisions/0015-k3s-workloads-reach-azure-with-workload-identity.md)).
+
 What it costs and does not do:
 
+- A copilot run costs four model calls or so on `gpt-4.1-mini`; the run records show the tokens.
+  Nexus has no user identity, so a review says what was decided, not by whom.
 - three.js adds about 330 kB gzipped. It is a separate chunk, loaded only for the room.
 - It needs WebGL 2. A browser without it gets the list view (`List view` in the room), which
   shows the same services and alerts as cards.
@@ -75,9 +101,11 @@ What it costs and does not do:
   mark there (cAdvisor, Azure Blob Storage, the BankML API) get a small modelled object instead.
 - Nothing is fetched from a CDN at runtime: no HDR environment map and no web font.
 
-The backend holds no state of its own — every response is computed fresh from the same sources
-Grafana already reads (the exact same PromQL, so a number here never disagrees with what Grafana
-shows), so it can be restarted or redeployed with nothing to lose.
+Apart from the copilot's runs, which are stored in Blob as they finish, the backend holds no
+state of its own. Every other response is computed fresh from the same sources Grafana already
+reads (the exact same PromQL, so a number here never disagrees with what Grafana shows), so it can
+be restarted or redeployed with nothing to lose. A run in progress during a restart is lost and
+must be started again.
 
 ## Running locally (dev servers, hot reload)
 
@@ -109,7 +137,7 @@ frontend is then on `:8081`.
 Nexus runs on k3s, from the Kustomize manifests in `deploy/k8s/`. The reasoning is in
 [ADR-0003](../docs/decisions/0003-nexus-on-k3s.md).
 
-1. A push to `main` that touches `backend/` or `frontend/` builds both images and pushes them to
+1. A push to `main` that touches `backend/`, `frontend/` or `ai-layer/` builds both images and pushes them to
    GHCR, tagged with the commit's first 12 SHA characters (`.github/workflows/nexus-images.yml`).
 2. A release is a commit that sets those tags in `deploy/k8s/kustomization.yaml`.
 3. Argo CD's `nexus` Application applies it within about three minutes of the push
@@ -140,10 +168,23 @@ unset GRAFANA_TOKEN
 sudo k3s kubectl -n nexus rollout restart deploy/backend
 ```
 
+The incident copilot posts approved messages through a webhook of its own, separate from
+Grafana's, so revoking one leaves the other working. In Discord, `#homelab-alerts`, Edit Channel,
+Integrations, Webhooks, New Webhook, named `Nexus copilot`; copy its URL, then store it the same
+way:
+
+```bash
+read -s WEBHOOK
+sudo k3s kubectl -n nexus create secret generic discord-copilot-webhook \
+  --from-literal=DISCORD_COPILOT_WEBHOOK_URL="$WEBHOOK"
+unset WEBHOOK
+sudo k3s kubectl -n nexus rollout restart deploy/backend
+```
+
 The Discord channel links in the same view are set in `deploy/k8s/kustomization.yaml`
 (`DISCORD_HOMELAB_CHANNEL_URL`, `DISCORD_BANKML_CHANNEL_URL`). A channel URL only opens the
 channel for members of the server, so it is not a secret. The webhook URLs Grafana posts to are,
-and Nexus never reads them.
+and Nexus never reads them; the copilot's webhook is the only one it holds.
 
 Inside the cluster the backend is a ClusterIP Service with no external exposure. nginx
 reverse-proxies `/api/` to it, and Traefik routes the node's port 80 to nginx.

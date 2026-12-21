@@ -6,10 +6,17 @@ dependencies = [
     "fastapi>=0.115.0",
     "uvicorn[standard]>=0.32.0",
     "httpx>=0.27.0",
+    # The copilot's loop and the shared tools (docs/decisions/0014), from this repository.
+    "ailayer",
+    "azure-identity>=1.27.1",
+    "azure-storage-blob>=12.30.2",
 ]
 
+[tool.uv.sources]
+ailayer = { path = "../../ai-layer" }
+
 [dependency-groups]
-dev = ["ruff>=0.7.0"]
+dev = ["pytest>=8.3", "ruff>=0.7.0"]
 
 [build-system]
 requires = ["hatchling"]

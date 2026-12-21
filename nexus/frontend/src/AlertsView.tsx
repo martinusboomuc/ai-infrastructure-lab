@@ -1,4 +1,6 @@
-import { fetchAlerts, type Alert, type AlertsResponse } from "./api";
+import { useState } from "react";
+import { fetchAlerts, startRun, type Alert, type AlertsResponse } from "./api";
+import { CopilotPanel } from "./CopilotPanel";
 import { usePolling } from "./usePolling";
 
 const POLL_INTERVAL_MS = 30_000;
@@ -11,7 +13,8 @@ function since(iso: string): string {
   return `${Math.floor(hours / 24)} days ago`;
 }
 
-function AlertRow({ alert }: { alert: Alert }) {
+// `onDiagnose` is given in the list view only, where the copilot panel is.
+function AlertRow({ alert, onDiagnose }: { alert: Alert; onDiagnose?: (alert: Alert) => void }) {
   return (
     <article className={`alert-row ${alert.silenced ? "silenced" : ""}`}>
       <div className="alert-header">
@@ -25,13 +28,33 @@ function AlertRow({ alert }: { alert: Alert }) {
         {alert.target && ` · ${alert.target}`}
       </div>
       {alert.summary && <p className="alert-summary">{alert.summary}</p>}
+      {(alert.runbook_url || onDiagnose) && (
+        <div className="alert-actions">
+          {alert.runbook_url && (
+            <a href={alert.runbook_url} target="_blank" rel="noreferrer" className="detail-link">
+              Runbook &rarr;
+            </a>
+          )}
+          {onDiagnose && (
+            <button className="bench-send" onClick={() => onDiagnose(alert)}>
+              Diagnose
+            </button>
+          )}
+        </div>
+      )}
     </article>
   );
 }
 
 // The alert list itself, without the polling: the 3D room's alerts drawer and the list view
 // both render it, from data the caller already holds.
-export function AlertsList({ data }: { data: AlertsResponse }) {
+export function AlertsList({
+  data,
+  onDiagnose,
+}: {
+  data: AlertsResponse;
+  onDiagnose?: (alert: Alert) => void;
+}) {
   return (
     <>
       <section className="alerts-links">
@@ -61,7 +84,11 @@ export function AlertsList({ data }: { data: AlertsResponse }) {
         <p className="alerts-empty">No alerts firing.</p>
       )}
       {data.alerts.map((alert) => (
-        <AlertRow key={`${alert.name}-${alert.target}-${alert.starts_at}`} alert={alert} />
+        <AlertRow
+          key={`${alert.name}-${alert.target}-${alert.starts_at}`}
+          alert={alert}
+          onDiagnose={onDiagnose}
+        />
       ))}
     </>
   );
@@ -69,6 +96,17 @@ export function AlertsList({ data }: { data: AlertsResponse }) {
 
 export function AlertsView() {
   const { data, error } = usePolling(fetchAlerts, POLL_INTERVAL_MS);
+  const [selectedRun, setSelectedRun] = useState<string | null>(null);
+  const [startError, setStartError] = useState<string | null>(null);
+
+  async function diagnose(alert: Alert) {
+    try {
+      setSelectedRun((await startRun(alert)).id);
+      setStartError(null);
+    } catch (e) {
+      setStartError(e instanceof Error ? e.message : String(e));
+    }
+  }
 
   if (error && !data) {
     return <div className="graph-error">Can't reach the Nexus backend: {error}</div>;
@@ -79,7 +117,9 @@ export function AlertsView() {
 
   return (
     <div className="view-scroll">
-      <AlertsList data={data} />
+      <AlertsList data={data} onDiagnose={diagnose} />
+      {startError && <p className="graph-error">The copilot did not start: {startError}</p>}
+      <CopilotPanel selected={selectedRun} onSelect={setSelectedRun} />
     </div>
   );
 }

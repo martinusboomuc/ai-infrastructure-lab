@@ -73,6 +73,8 @@ export interface Alert {
   summary: string;
   starts_at: string;
   silenced: boolean;
+  // The rule's runbook in docs/runbooks/alerts/, empty for rules without one.
+  runbook_url: string;
 }
 
 export interface AlertsResponse {
@@ -184,6 +186,115 @@ export async function predict(
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(request),
+  });
+  if (!response.ok) {
+    throw new Error(await detailOf(response));
+  }
+  return response.json();
+}
+
+// The incident copilot (docs/decisions/0014). A run drafts a diagnosis and a Discord message for
+// one firing alert; a person approves, edits or rejects the message, and only an approval sends.
+export type RunStatus = "running" | "draft" | "rejected" | "incomplete" | "failed";
+
+export interface RunSummary {
+  id: string;
+  started_at: string;
+  alert: string;
+  target: string;
+  status: RunStatus;
+  review: "approve" | "reject" | null;
+  sent: boolean | null;
+}
+
+export interface RunsResponse {
+  runs: RunSummary[];
+  running: string | null;
+  stored: boolean;
+  discord: boolean;
+  error: string | null;
+}
+
+export interface Draft {
+  diagnosis: string;
+  likely_cause: string;
+  evidence: { call: string; fact: string }[];
+  runbook: string;
+  next_steps: string[];
+  discord_message: string;
+}
+
+export interface ToolCallRecord {
+  label: string;
+  name: string;
+  arguments: Record<string, unknown>;
+  duration_ms: number;
+  result_chars: number;
+  truncated: boolean;
+  error: string;
+}
+
+export interface RunReview {
+  decision: "approve" | "reject";
+  reviewed_at: string;
+  message: string | null;
+  edited: boolean;
+  sent: boolean;
+  outcome: string;
+}
+
+export interface CopilotRun {
+  id: string;
+  started_at: string;
+  alert: Alert;
+  status: RunStatus;
+  draft?: Draft | null;
+  reason?: string;
+  tool_calls?: ToolCallRecord[];
+  model_calls?: { model: string; latency_ms: number }[];
+  tokens?: { prompt: number; completion: number };
+  duration_ms?: number;
+  stored?: boolean;
+  review?: RunReview | null;
+}
+
+export async function fetchRuns(): Promise<RunsResponse> {
+  const response = await fetch("/api/copilot/runs");
+  if (!response.ok) {
+    throw new Error(await detailOf(response));
+  }
+  return response.json();
+}
+
+export async function fetchRun(id: string): Promise<CopilotRun> {
+  const response = await fetch(`/api/copilot/runs/${id}`);
+  if (!response.ok) {
+    throw new Error(await detailOf(response));
+  }
+  return response.json();
+}
+
+export async function startRun(alert: Alert): Promise<{ id: string }> {
+  const response = await fetch("/api/copilot/runs", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name: alert.name, target: alert.target, starts_at: alert.starts_at }),
+  });
+  if (!response.ok) {
+    throw new Error(await detailOf(response));
+  }
+  return response.json();
+}
+
+export async function reviewRun(
+  id: string,
+  decision: "approve" | "reject",
+  message: string | null,
+): Promise<CopilotRun> {
+  const response = await fetch(`/api/copilot/runs/${id}/review`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ decision, message }),
   });
   if (!response.ok) {
     throw new Error(await detailOf(response));

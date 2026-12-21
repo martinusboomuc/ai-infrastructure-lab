@@ -7,10 +7,12 @@ restarted with nothing to lose.
 from __future__ import annotations
 
 from dataclasses import asdict
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel
 
+from app import copilot
 from app.alerts import discord_channels, get_alerts
 from app.bankml import TestBenchError, explain, get_examples, get_models, predict
 from app.services import get_services
@@ -61,6 +63,49 @@ async def bankml_explain(domain: str, prediction: dict[str, Any]):
     try:
         return await explain(domain, prediction)
     except TestBenchError as exc:
+        raise HTTPException(exc.status, exc.detail) from exc
+
+
+class AlertRef(BaseModel):
+    """A firing alert, as /api/alerts lists it. Nexus reads it again from Grafana."""
+
+    name: str
+    target: str
+    starts_at: str
+
+
+class Review(BaseModel):
+    decision: Literal["approve", "reject"]
+    # The message as approved, edited or not. Left out, the draft is sent as written.
+    message: str | None = None
+
+
+@app.get("/api/copilot/runs")
+async def copilot_runs():
+    return await copilot.list_runs()
+
+
+@app.post("/api/copilot/runs", status_code=202)
+async def copilot_start(alert: AlertRef):
+    try:
+        return await copilot.start_run(alert.model_dump())
+    except copilot.CopilotError as exc:
+        raise HTTPException(exc.status, exc.detail) from exc
+
+
+@app.get("/api/copilot/runs/{run_id}")
+async def copilot_run(run_id: str):
+    try:
+        return await copilot.get_run(run_id)
+    except copilot.CopilotError as exc:
+        raise HTTPException(exc.status, exc.detail) from exc
+
+
+@app.post("/api/copilot/runs/{run_id}/review")
+async def copilot_review(run_id: str, review: Review):
+    try:
+        return await copilot.review(run_id, review.decision, review.message)
+    except copilot.CopilotError as exc:
         raise HTTPException(exc.status, exc.detail) from exc
 
 

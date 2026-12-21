@@ -2,7 +2,10 @@
 # the manifests in deploy/k8s/ (docs/decisions/0003).
 services:
   backend:
-    build: ./backend
+    # From the repository root, to include ai-layer/ (backend/Dockerfile).
+    build:
+      context: ..
+      dockerfile: nexus/backend/Dockerfile
     restart: unless-stopped
     # No published port: nginx (the frontend container) reverse-proxies /api/ to this service by
     # its Compose service name over the internal Docker network — nothing external needs to reach

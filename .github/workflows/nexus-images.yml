@@ -14,6 +14,8 @@ on:
     paths:
       - 'nexus/backend/**'
       - 'nexus/frontend/**'
+      # The backend image includes ai-layer/, which the incident copilot runs (ADR-0014).
+      - 'ai-layer/**'
       - '.github/workflows/nexus-images.yml'
   workflow_dispatch:
 
@@ -42,12 +44,13 @@ jobs:
         with:
           version: '0.9.25'
 
-      - name: Lint backend
+      - name: Lint and test backend
         if: matrix.service == 'backend'
         run: |
           uv sync --locked
           uv run ruff check .
           uv run ruff format --check .
+          uv run pytest -q
 
       - uses: actions/setup-node@v4
         if: matrix.service == 'frontend'
@@ -74,7 +77,14 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      # The backend builds from the repository root, to include ai-layer/; its
+      # Dockerfile.dockerignore keeps the context to the files it needs.
       - name: Build and push image
         run: |
-          docker build -t "${{ steps.image.outputs.name }}:${{ steps.image.outputs.tag }}" .
-          docker push "${{ steps.image.outputs.name }}:${{ steps.image.outputs.tag }}"
+          image="${{ steps.image.outputs.name }}:${{ steps.image.outputs.tag }}"
+          if [ "${{ matrix.service }}" = backend ]; then
+            docker build -f Dockerfile -t "$image" ../..
+          else
+            docker build -t "$image" .
+          fi
+          docker push "$image"

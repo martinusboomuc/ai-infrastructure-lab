@@ -1,0 +1,8 @@
+# The build context is the repository root (see Dockerfile). Only these files are sent.
+*
+!ai-layer/pyproject.toml
+!ai-layer/src/
+!nexus/backend/pyproject.toml
+!nexus/backend/uv.lock
+!nexus/backend/app/
+**/__pycache__
