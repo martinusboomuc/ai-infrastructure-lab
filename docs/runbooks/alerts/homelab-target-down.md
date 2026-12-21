@@ -19,6 +19,7 @@ unreachable, or the exporter on it stopped. The alert does not say which; the fi
 | `kube-state-metrics` | `k8s-01:30080` | a k3s Deployment, NodePort 30080 |
 | `argocd` | `k8s-01:30082` | Argo CD's metrics, NodePort 30082 |
 | `bankml-credit-serving` | the Azure Container App | the BankML API, scraped once a day |
+| `azure-openai-hour`, `-day`, `-latency`, `-requests` | `k8s-01:30083` | the azure-metrics-exporter, a k3s Deployment that reads Azure Monitor (ADR-0017) |
 
 ## First checks
 
@@ -77,6 +78,30 @@ sudo k3s kubectl get svc -A | grep -E '30080|30082'
 A pod that is not running also fires `homelab-k3s-pod-not-running`; follow
 [that runbook](homelab-k3s-pod-not-running.md). Both are deployed by Argo CD from Git, so fix them
 in Git, not with `kubectl edit`: self-heal reverts manual changes.
+
+## `azure-openai-*`
+
+The four jobs scrape one exporter with different parameters. All four down means the exporter
+pod or its NodePort; one down while the others are up means that job's parameters or Azure's
+answer to them. The scrape error on the targets page says which: a `400` is the exporter refusing
+a parameter, and its log names it.
+
+On `k8s-01`:
+
+```bash
+sudo k3s kubectl -n azure-metrics get pods
+sudo k3s kubectl -n azure-metrics logs deploy/azure-metrics-exporter --since=15m | grep -E 'WARN|ERROR'
+```
+
+- **Pod running, log shows an authentication error:** the workload identity federation failed.
+  Check the `AZURE_CLIENT_ID` in `infrastructure/homelab/k3s/azure-metrics-exporter/` against
+  `terraform output azure_metrics_exporter_client_id`, and that the k3s issuer's discovery
+  document is still published (`docs/decisions/0015`).
+- **`invalid duration`:** `cache` takes a Go duration (`5m`), while `interval` and `timespan`
+  take ISO 8601 (`PT1H`).
+
+Nothing in the lab depends on these metrics but the "LLM usage and cost" dashboard; Azure keeps
+recording them, so nothing is lost while the exporter is down.
 
 ## `bankml-credit-serving`
 
