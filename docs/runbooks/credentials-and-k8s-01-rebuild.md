@@ -198,6 +198,9 @@ syncs the workloads that read them, or those pods start and fail until they do.
    curl -sfL https://get.k3s.io | sh -
    ```
 
+   The new cluster signs with a new key. Republish the discovery document and keys as in the
+   [k3s README](../../infrastructure/homelab/k3s/README.md), "Workload identity", or the Nexus
+   copilot cannot reach Azure.
 5. **Namespaces and Secrets.** Create the `nexus` and `bankml` namespaces, then the four Secrets
    from the inventory, using the commands in the rotation sections above. Generate new values
    rather than recovering old ones:

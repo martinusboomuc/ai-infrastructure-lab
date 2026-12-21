@@ -1,2 +1,10 @@
-# /etc/rancher/k3s/config.yaml on k8s-01. Read by k3s at startup; see ../README.md, "Cluster DNS".
+# /etc/rancher/k3s/config.yaml on k8s-01. Read by k3s at startup; see ../README.md, "Cluster DNS"
+# and "Workload identity".
 resolv-conf: /etc/rancher/k3s/resolv.conf
+kube-apiserver-arg:
+  # The first issuer signs new service account tokens; Entra ID trusts it for the Nexus backend
+  # (docs/decisions/0015). The second is k3s's default, kept so tokens issued before the change
+  # stay valid.
+  - service-account-issuer=https://aiinfralaboidc.blob.core.windows.net/oidc
+  - service-account-issuer=https://kubernetes.default.svc.cluster.local
+  - service-account-jwks-uri=https://aiinfralaboidc.blob.core.windows.net/oidc/openid/v1/jwks

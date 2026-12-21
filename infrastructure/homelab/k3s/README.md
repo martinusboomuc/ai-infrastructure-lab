@@ -51,6 +51,39 @@ sudo k3s kubectl -n kube-system rollout restart deploy/coredns
 Pods cannot resolve tailnet names (`*.ts.net`) as a result. Nothing in the cluster needs them:
 Nexus reads presence through the Tailscale API and reaches the other VMs by LAN address.
 
+## Workload identity
+
+The Nexus backend reaches Foundry, AI Search and Blob as the Entra ID identity `nexus-copilot`,
+with no credential in the cluster
+([ADR-0015](../../../docs/decisions/0015-k3s-workloads-reach-azure-with-workload-identity.md)).
+Entra ID accepts a service account token from the pod because it can verify the signature: k3s
+issues tokens under `https://aiinfralaboidc.blob.core.windows.net/oidc`, and that container holds
+the cluster's discovery document and public signing keys. The identity, the federated credential
+and the container are in `infrastructure/terraform/azure/copilot.tf`.
+
+`node/config.yaml` sets the issuer. Installing it restarts the API server once; running pods keep
+running, and tokens issued under the old issuer stay valid because it is listed second:
+
+```bash
+sudo install -m 0644 node/config.yaml /etc/rancher/k3s/config.yaml
+sudo systemctl restart k3s
+```
+
+Then publish the two files from the Mac, with the operator's `az login` (the account allows no
+shared key). Both are read from the API server, so they always match what it signs with:
+
+```bash
+mkdir -p /tmp/oidc
+ssh k8s-01 'sudo k3s kubectl get --raw /.well-known/openid-configuration' > /tmp/oidc/openid-configuration
+ssh k8s-01 'sudo k3s kubectl get --raw /openid/v1/jwks' > /tmp/oidc/jwks
+az storage blob upload --auth-mode login --account-name aiinfralaboidc -c oidc -n .well-known/openid-configuration -f /tmp/oidc/openid-configuration --content-type application/json --overwrite
+az storage blob upload --auth-mode login --account-name aiinfralaboidc -c oidc -n openid/v1/jwks -f /tmp/oidc/jwks --content-type application/json --overwrite
+```
+
+**Republish the keys whenever k3s's service account key changes,** which happens when `k8s-01` is
+rebuilt. Until then Entra ID rejects the backend's tokens, and the copilot fails with
+`AADSTS700027` or similar while the rest of Nexus keeps working.
+
 ## Tearing down
 
 Delete `argocd/apps/kube-state-metrics.yaml` and commit. The Application is pruned, and its

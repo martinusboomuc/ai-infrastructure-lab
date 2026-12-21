@@ -26,7 +26,7 @@ resource "azurerm_storage_account" "bankml" {
 }
 
 resource "azurerm_storage_container" "bankml" {
-  for_each = toset(["backups", "dvc-remote", "explanations", "mlflow-artifacts", "predictions", "replay"])
+  for_each = toset(["backups", "copilot", "dvc-remote", "explanations", "mlflow-artifacts", "predictions", "replay"])
 
   name                  = each.key
   storage_account_id    = azurerm_storage_account.bankml.id

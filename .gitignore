@@ -22,6 +22,8 @@ infrastructure/homelab/monitoring/secrets/
 *.tfstate
 *.tfstate.*
 .terraform/
+# A saved plan holds values from state, sensitive ones included, in plain form.
+*.tfplan
 tfplan
 *.tfvars
 !*.tfvars.example

@@ -10,3 +10,12 @@ output "tenant_id" {
 output "subscription_id" {
   value = data.azurerm_client_config.current.subscription_id
 }
+
+# Identifiers, not secrets: the Nexus backend's AZURE_CLIENT_ID, and the issuer k3s signs with.
+output "nexus_copilot_client_id" {
+  value = azurerm_user_assigned_identity.nexus_copilot.client_id
+}
+
+output "k3s_oidc_issuer" {
+  value = local.k3s_oidc_issuer
+}

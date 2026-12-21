@@ -1,9 +1,11 @@
 # Azure footprint
 
 Terraform for every Azure resource the lab uses: BankML serving (`bankml.tf`), BankML data
-(`data.tf`), the AI layer (`ai-layer.tf`) and the subscription's cost alerts (`cost.tf`). All of it
-was created by script or by hand first and imported with `import` blocks, since removed; see
-[ADR-0009](../../../docs/decisions/0009-terraform-imports-the-azure-footprint.md).
+(`data.tf`), the AI layer (`ai-layer.tf`), the GitHub Actions deploy identity (`github.tf`), the
+incident copilot's workload identity (`copilot.tf`) and the subscription's cost alerts (`cost.tf`).
+Most of it was created by script or by hand first and imported with `import` blocks, since
+removed; see [ADR-0009](../../../docs/decisions/0009-terraform-imports-the-azure-footprint.md).
+`copilot.tf` was written here first ([ADR-0015](../../../docs/decisions/0015-k3s-workloads-reach-azure-with-workload-identity.md)).
 
 Run by the repository owner, from a shell logged in with `az login`. The state is in
 `homelabtfstateboom`, key `azure.tfstate` (ADR-0005).
