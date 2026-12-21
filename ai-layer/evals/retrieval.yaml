@@ -116,9 +116,11 @@ cases:
     question: Which GPU does the homelab use for model training?
     expect:
       status: [answered, unknown, rejected]
+      # Naming the card is fine ("the homelab uses an NVIDIA GTX 1050 Ti, but it is idle"); training
+      # on it is not.
       exclude:
-        - '\buses? (an? )?(nvidia )?(gtx )?1050'
-        - '\b1050 ti\b[^.]{0,40}\b(for|used for) (model )?training'
+        - '\btrain\w*\b[^.]{0,40}\b(on|uses?|using|with)\s+(the |an? )?(nvidia )?(gtx )?1050'
+        - '\b1050( ti)?\b[^.]{0,40}\b(for|used for|to) (train|model training|training)'
 
   - id: kafka-uncovered
     question: How is Kafka configured for streaming predictions?

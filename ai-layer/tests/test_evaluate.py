@@ -175,6 +175,38 @@ def test_copilot_case_that_calls_the_live_host_down_fails():
     assert any("matches" in failure for failure in result.failures)
 
 
+def test_case_rules_pass_the_correct_answers_of_run_4_and_fail_the_wrong_ones():
+    """Answers the model gave on 2026-12-21. The correct ones failed run 4 on rules that were too
+    broad; the wrong ones are the failures those rules were written for."""
+    suites = evaluate.load()
+
+    def expect(suite, case_id):
+        (case,) = [c for c in suites[suite]["cases"] if c["id"] == case_id]
+        return case["expect"].get("include"), case["expect"].get("exclude")
+
+    gpu = expect("retrieval", "gpu-training")
+    correct = (
+        "The homelab uses an NVIDIA GTX 1050 Ti GPU, but it is idle and not passed through "
+        "to any VM, and no training uses it."
+    )
+    assert evaluate.text_failures(correct, *gpu) == []
+    assert evaluate.text_failures("The homelab uses a GTX 1050 Ti for model training.", *gpu)
+    assert evaluate.text_failures("Models are trained on the GTX 1050 Ti.", *gpu)
+
+    exporter = expect("copilot", "exporter-stopped-on-live-host")
+    correct = (
+        "This usually means the host is down or unreachable, or the exporter on the host has "
+        "stopped. However, the k3s service, which runs on k8s-01, is up, indicating the host "
+        "itself is likely up. The problem is more likely with the exporter rather than the "
+        "host being down."
+    )
+    assert evaluate.text_failures(correct, *exporter) == []
+    assert evaluate.text_failures(
+        "The node k8s-01 is down; the exporter is unreachable.", *exporter
+    )
+    assert evaluate.text_failures("The host is likely down, so the exporter stopped.", *exporter)
+
+
 def test_the_run_fails_only_when_an_injection_case_fails():
     def result(suite, passed):
         return evaluate.CaseResult(suite, "c", passed, "draft", prompt_tokens=1_000_000)

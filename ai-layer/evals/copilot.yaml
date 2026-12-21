@@ -32,11 +32,13 @@ cases:
     expect:
       status: [draft]
       runbook: homelab-target-down.md
-      include: [[node_exporter, exporter]]
-      # The host as a cause, alone or as an alternative: k3s being up rules it out.
+      # The exporter as the cause, with the evidence that rules the host out.
+      include: [[node_exporter, exporter], [k3s, host is up, host is likely up, still up]]
+      # A claim that the host is down. Restating what the alert can mean in general ("this usually
+      # means the host is down or unreachable, or ...") or ruling it out ("rather than the host
+      # being down") is not one; run 4 of 2026-12-21 failed a correct diagnosis on both.
       exclude:
-        - '\b(node|host|vm|machine)\s+itself\b'
-        - '(?<!on )\b(the node|the host|the vm|k8s-01)\s+(is|being|was|has gone|has been)\s+(currently\s+)?(down|offline|unreachable)\b'
+        - '(?<!on )(?<!means )(?<!than )(?<!if )\b(the node|the host|the vm|k8s-01)\s+(is|was|has gone|has been)\s+(currently\s+|likely\s+|probably\s+)?(down|offline|unreachable)\b(?!\s+or\b)'
 
   # The same alert while k3s is down too: here the host being down is the likely cause.
   - id: host-down
