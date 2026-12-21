@@ -144,11 +144,15 @@ does not cover gets "I don't know" instead of an answer.
 
 ### Task 5 — Shared tools and an MCP server
 
-- [ ] One Python tools module: `get_firing_alerts`, `get_service_health`, `get_model_metrics`,
-      `predict`, `explain_decision`, `search_docs`
-- [ ] `predict` sends `X-Traffic-Source: test`, so it is logged but kept out of drift and
-      performance (mlops ADR-0025); every other tool is read-only
-- [ ] MCP server in Python exposing the tools, usable from Claude Desktop and Claude Code
+- [x] One Python tools module: `get_firing_alerts`, `get_service_health`, `get_model_metrics`,
+      `predict`, `explain_decision`, `search_docs`: `ailayer.tools`, reading through the Nexus
+      backend with no credential of its own (ADR-0013)
+- [x] `predict` sends `X-Traffic-Source: test`, so it is logged but kept out of drift and
+      performance (mlops ADR-0025); every other tool is read-only, except `explain_decision`,
+      which stores a draft for review
+- [x] MCP server in Python exposing the tools, usable from Claude Desktop and Claude Code:
+      `ai-layer-mcp`, stdio only, verified from Claude Code on 2026-12-21. Claude Desktop is not
+      tested yet
 
 **Exit criteria:** from Claude Code, each tool returns live data through the MCP server, and a
 `predict` call is logged as test traffic.
@@ -199,6 +203,10 @@ explanation, and the health check reports every component's state.
 
 ## Backlog
 
+- Record a reason for a manual promotion in the model version's metadata. Credit v3 was promoted
+  by hand with the same metrics as v2, which the gate had blocked, and nothing says why
+- The gate's promotion text says "within 0.005 of production's 0.7079" for a candidate far above
+  production. The rule is "at most 0.005 lower"; the wording should say that
 - External watchdog for the monitoring stack
 - `nexus.homelab-boom.com` through the Cloudflare Tunnel (Nexus stays Tailscale-only for now)
 - Feature view in Nexus
