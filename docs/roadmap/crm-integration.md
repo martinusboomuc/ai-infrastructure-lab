@@ -1,6 +1,6 @@
 # Roadmap: CRM integration
 
-Credit applications held in HubSpot are decided through a Credit desk app. The app calls the
+Credit applications held in Odoo, a CRM and ERP self-hosted on k3s, are decided through a Credit desk app. The app calls the
 BankML API for the decision and its explanation, a credit analyst reviews and approves it, the
 decision is written back to the CRM, and the applicant receives a letter by email through Azure
 Communication Services. A small n8n workflow tells analysts when applications are waiting. The
@@ -18,53 +18,56 @@ limit, a 10 EUR monthly budget, and no secrets in the repository.
 
 ## Task 1: Feasibility
 
-- [ ] A HubSpot developer test account, and confirmation of how a server-side app gets a scoped
-      token on HubSpot's current developer platform
+- [x] HubSpot tried and dropped: the account was locked for a biometric identity check and a
+      payment card (ADR-0018)
+- [ ] Odoo Community 20 and PostgreSQL on k3s, synced by Argo CD, with memory limits and
+      persistent storage
+- [ ] A technical user `credit-desk` with CRM rights only, and an API key with an expiry date
 - [ ] An Azure Communication Services resource and an Email resource with an Azure managed
       domain, created in Terraform, with the data location in Europe
 - [ ] One email sent from the managed domain to the owner's mailbox
 
-**Exit criteria:** a deal created and read back through the HubSpot API with the scoped token,
-and one email from the managed domain received. If Email is blocked on the subscription,
+**Exit criteria:** an opportunity created and read back through Odoo's JSON-2 API with the
+`credit-desk` key, and one email from the managed domain received. If Email is blocked on the subscription,
 ADR-0018 is superseded before Task 2 starts.
 
 ## Task 2: CRM model and seed
 
-- [ ] The `Credit applications` pipeline with the stages `New`, `Scored`, `Decided` and
+- [ ] The `Credit applications` sales team with the stages `New`, `Scored`, `Decided` and
       `Letter sent`
-- [ ] Custom deal properties for the `applicant_id`, the decision, the model version, the
+- [ ] Custom opportunity fields for the `applicant_id`, the decision, the model version, the
       explanation and the reviewer
-- [ ] A seed script that creates about 20 contacts and deals from the credit `examples.json`
+- [ ] A seed script that creates about 20 contacts and opportunities from the credit `examples.json`
       cases. It can run again without creating duplicates, and it uses invented names and
       addresses that go to the owner's mailbox
 
-**Exit criteria:** the seeded deals appear in `New` in HubSpot, each with an `applicant_id` that
+**Exit criteria:** the seeded opportunities appear in `New` in Odoo, each with an `applicant_id` that
 matches a case in `examples.json`, and running the seed a second time creates nothing new.
 
 ## Task 3: Credit desk
 
-- [ ] A Next.js app in TypeScript, in `credit-desk/`. The server side calls HubSpot, the BankML
+- [ ] A Next.js app in TypeScript, in `credit-desk/`. The server side calls Odoo, the BankML
       API and Azure, and the browser calls only the server
 - [ ] Scoring an application calls `/predict/credit` and `/explain/credit` with
       `X-Traffic-Source: test`
 - [ ] On review, the analyst can edit the explanation, then approve or reject it. On approval:
   - the review is recorded in the BankML API;
-  - the deal is updated and moved to `Decided`;
-  - the letter is sent with workload identity, and the deal moves to `Letter sent`
+  - the opportunity is updated and moved to `Decided`;
+  - the letter is sent with workload identity, and the opportunity moves to `Letter sent`
 - [ ] Failure handling: no CRM write happens before the BankML review is recorded, and a failed
-      send leaves the deal in `Decided` with the error shown
+      send leaves the opportunity in `Decided` with the error shown
 - [ ] Tests for the server-side calls, and CI on pull requests
 - [ ] An image built in CI, and manifests for k3s synced by Argo CD, with the same container
       hardening as Nexus
 
 **Exit criteria:** one application goes from `New` to `Letter sent` through the deployed app. The
-letter arrives, and the deal holds the decision, the model version, the explanation and the
+letter arrives, and the opportunity holds the decision, the model version, the explanation and the
 reviewer.
 
 ## Task 4: Credentials
 
 - [ ] A `crm` client key for the BankML API, in Key Vault `bankml-kv` and in a k3s Secret
-- [ ] The HubSpot token, and a read-only SAS URL for the credit `examples.json`, in k3s Secrets
+- [ ] The Odoo API key, and a read-only SAS URL for the credit `examples.json`, in k3s Secrets
 - [ ] A `credit-desk` identity, federated with the app's service account, with a role scoped to
       sending email through the one Communication Services resource
 - [ ] Every new credential added to the
@@ -77,7 +80,7 @@ inventory lists each of them.
 ## Task 5: n8n notification
 
 - [ ] n8n on k3s, with persistent storage and its encryption key in a k3s Secret
-- [ ] A read-only HubSpot token for n8n, separate from the Credit desk's
+- [ ] A second Odoo technical user with read access to the CRM only, and its API key, for n8n
 - [ ] A scheduled workflow that posts to Discord the number of applications in `New` and the
       oldest one. It is exported to the repository without credentials
 
@@ -87,7 +90,7 @@ exported workflow in the repository can be imported into a clean n8n.
 ## Task 6: Documentation
 
 - [ ] A README for the Credit desk: the flow, the credentials, the cost and what it does not do
-- [ ] HubSpot and Communication Services added to the supply chain section of the
+- [ ] Communication Services added to the supply chain section of the
       [NIS2 mapping](../security/nis2-control-mapping.md)
 - [ ] ADR-0018 set to Accepted once Task 1 has passed, with any change of course recorded in a
       new ADR
