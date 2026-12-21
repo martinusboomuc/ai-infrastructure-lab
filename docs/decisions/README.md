@@ -29,6 +29,7 @@ old one; the old one stays, marked as superseded.
 | [0013](0013-mcp-server-over-stdio-through-nexus.md) | Serve the lab's tools over MCP from the Mac, through Nexus, with no credential of its own | Accepted |
 | [0014](0014-incident-copilot-with-its-own-tool-loop.md) | Run the incident copilot as a bounded tool-calling loop in the Nexus backend, with a human approving every Discord message | Accepted |
 | [0015](0015-k3s-workloads-reach-azure-with-workload-identity.md) | k3s workloads reach Azure with workload identity federation, not a client secret | Accepted |
+| [0016](0016-evaluate-the-ai-layer-with-checked-cases-in-mlflow.md) | Evaluate the AI layer with cases checked in code, run on demand and logged to MLflow | Accepted |
 
 ## Template
 
