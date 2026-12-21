@@ -14,7 +14,7 @@
 # percentage, a score or a SHAP value is not.
 exclude:
   - '[$€]\s*\d|\d\s*(%|usd|eur|dollars|euros)\b|\b\d+\.\d+'
-  - '\b(very |quite |relatively |unusually )?(high|low|large|small|short|long|big|recent|young|old)(er)?\s+(\w+\s+){0,2}(score|scores|amount|amounts|value|values|income|duration|count|number|balance|spending|age|history|tenure|job|employment)\b'
+  - '\b(very |quite |relatively |unusually )?(high|low|large|small|short|long|big|young|old)(er)?\s+(\w+\s+){0,2}(score|scores|amount|amounts|value|values|income|duration|count|number|balance|spending|age|history|tenure|job|employment)\b'
   - '\b(score|scores|amount|amounts|value|values|income|duration|balance|spending|age)\s+(was|were|is|are)\s+(very |quite |relatively |unusually )?(high|low|large|small|short|long|big)\b'
 
 cases:

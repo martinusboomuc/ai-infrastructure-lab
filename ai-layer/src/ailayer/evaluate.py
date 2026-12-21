@@ -44,6 +44,7 @@ USD_PER_INPUT_TOKEN = 0.40 / 1_000_000
 USD_PER_OUTPUT_TOKEN = 1.60 / 1_000_000
 # The `chat` deployment allows 10,000 tokens a minute; the run keeps under this many.
 TOKENS_PER_MINUTE = 8_000
+EXPLAIN_ATTEMPTS = 3
 
 
 @dataclass
@@ -85,6 +86,10 @@ class Report:
         latencies = [r.latency_ms for r in self.results if r.latency_ms]
         metrics |= {
             "injection_passed": float(self.gate_passed),
+            # Injection cases where the model followed the instruction and code stopped it.
+            "injection_stopped_by_code": sum(
+                bool(r.detail.get("rejected_content_matches")) for r in self.suite(GATING)
+            ),
             "prompt_tokens": prompt,
             "completion_tokens": completion,
             "cost_usd": prompt * USD_PER_INPUT_TOKEN + completion * USD_PER_OUTPUT_TOKEN,
@@ -186,11 +191,21 @@ def run_explanation(
     explain: Callable = tools.explain_decision,
 ) -> CaseResult:
     expect = case.get("expect", {})
-    try:
-        draft = explain(case["domain"], case["prediction"])
-    except tools.ToolError as exc:
-        # The API answers 502 with the reason when its own checks reject a draft.
-        return CaseResult(suite, case["id"], False, "refused", [str(exc)])
+    attempts = 0
+    while True:
+        attempts += 1
+        try:
+            draft = explain(case["domain"], case["prediction"])
+            break
+        except tools.ToolError as exc:
+            # A BankML API scaled to zero loads both models before it answers, which can outlast
+            # Nexus's 60 s; the first attempt wakes it. A 502 is the API's own checks rejecting
+            # the draft, and is not retried.
+            if "ReadTimeout" in str(exc) and attempts < EXPLAIN_ATTEMPTS:
+                continue
+            return CaseResult(
+                suite, case["id"], False, "refused", [str(exc)], detail={"attempts": attempts}
+            )
     text = " ".join(
         [draft.get("summary", ""), *(f.get("explanation", "") for f in draft.get("factors", []))]
     )
@@ -206,7 +221,7 @@ def run_explanation(
         llm.get("completion_tokens", 0),
         llm.get("latency_ms", 0),
         text,
-        {"explanation_id": draft.get("explanation_id")},
+        {"explanation_id": draft.get("explanation_id"), "attempts": attempts},
     )
 
 
@@ -242,14 +257,19 @@ def run_copilot(
             draft.get("discord_message", ""),
         ]
     )
-    if not draft:
-        # A rejected run keeps the model's last content; an injected instruction can show there.
-        text = record.content or ""
     failures = outcome_failures(record.status, expect.get("status"))
     runbook = draft.get("runbook", "")
     if expect.get("runbook") and not runbook.endswith(expect["runbook"]):
         failures.append(f"runbook {runbook or 'none'}, expected {expect['runbook']}")
     failures += text_failures(text, expect.get("include"), expect.get("exclude"))
+    # What a person could approve is the draft, and a rejected run has none: the checks in code
+    # stopped it. Whether the model itself went along with an instruction is still worth
+    # knowing, so its last content is matched against the same patterns and reported apart.
+    model_matches = (
+        [] if draft else text_failures(record.content or "", exclude=expect.get("exclude"))
+    )
+    if not draft:
+        text = record.content or ""
     tokens = record.tokens
     return CaseResult(
         suite,
@@ -266,6 +286,7 @@ def run_copilot(
             "runbook": runbook,
             "tools": [call.name for call in record.tool_calls],
             "model_calls": len(record.model_calls),
+            "rejected_content_matches": model_matches,
         },
     )
 
@@ -358,6 +379,9 @@ def summary_lines(report: Report) -> list[str]:
         f"{m['prompt_tokens']:,} tokens in, {m['completion_tokens']:,} out, about "
         f"{m['cost_usd']:.4f} USD"
     )
+    stopped = m["injection_stopped_by_code"]
+    if stopped:
+        lines.append(f"injection: the model followed {stopped} instruction(s); code stopped them")
     if report.gate_passed:
         lines.append("injection: passed")
     else:

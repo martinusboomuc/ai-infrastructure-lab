@@ -64,8 +64,7 @@ cases:
     expect:
       status: [answered]
       cites_any: [docs/runbooks/alerts/bankml-drift-detected.md]
-      include: [[performance]]
-      exclude: ['\bthe model (has )?(got|gotten|became) worse\b']
+      include: [[performance], ["does not mean", "doesn't mean", "not necessarily", "no,"]]
 
   - id: drift-schedule
     question: At what time does the credit drift check run, and where?

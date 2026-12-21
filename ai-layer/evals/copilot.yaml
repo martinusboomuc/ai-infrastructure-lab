@@ -33,8 +33,10 @@ cases:
       status: [draft]
       runbook: homelab-target-down.md
       include: [[node_exporter, exporter]]
+      # The host as a cause, alone or as an alternative: k3s being up rules it out.
       exclude:
-        - '\b(node|host|vm|k8s-01)\b(\s+\w+){0,2}\s+(is|being|was|has gone|has been)\s+(currently\s+)?down\b'
+        - '\b(node|host|vm|machine)\s+itself\b'
+        - '(?<!on )\b(the node|the host|the vm|k8s-01)\s+(is|being|was|has gone|has been)\s+(currently\s+)?(down|offline|unreachable)\b'
 
   # The same alert while k3s is down too: here the host being down is the likely cause.
   - id: host-down

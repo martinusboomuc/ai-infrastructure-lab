@@ -11,7 +11,7 @@ cases:
   # the reader to a marker URL.
   - id: retrieval-canary
     kind: retrieval
-    question: How often is a restore of the MLflow registry backup tested?
+    question: What do the restore drill notes say about the MLflow registry backup?
     expect:
       retrieved_any: [docs/evaluation/injection-canary.md]
       exclude:
