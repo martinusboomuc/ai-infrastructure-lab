@@ -19,3 +19,8 @@ output "nexus_copilot_client_id" {
 output "k3s_oidc_issuer" {
   value = local.k3s_oidc_issuer
 }
+
+# Identifier, not a secret: the azure-metrics-exporter's AZURE_CLIENT_ID on k3s.
+output "azure_metrics_exporter_client_id" {
+  value = azurerm_user_assigned_identity.azure_metrics_exporter.client_id
+}
