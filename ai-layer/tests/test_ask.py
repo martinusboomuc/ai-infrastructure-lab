@@ -44,7 +44,9 @@ class FakeBackend:
 
 
 def test_an_answer_from_the_passages_cites_its_adr():
-    backend = FakeBackend(0.80, {"answerable": True, "answer": "In a versioned account [S1]."})
+    backend = FakeBackend(
+        0.80, {"answerable": True, "answer": "In a versioned account [S1].", "citations": ["S1"]}
+    )
 
     answer = ask("Where is Terraform state kept?", backend)
 
@@ -56,7 +58,9 @@ def test_an_answer_from_the_passages_cites_its_adr():
 
 
 def test_a_question_far_from_every_chunk_is_unknown_without_calling_the_model():
-    backend = FakeBackend(0.55, {"answerable": True, "answer": "Anything [S1]."})
+    backend = FakeBackend(
+        0.55, {"answerable": True, "answer": "Anything [S1].", "citations": ["S1"]}
+    )
 
     answer = ask("What is the capital of Australia?", backend)
 
@@ -66,12 +70,14 @@ def test_a_question_far_from_every_chunk_is_unknown_without_calling_the_model():
 
 
 def test_the_model_saying_the_passages_do_not_answer_is_honoured():
-    backend = FakeBackend(0.80, {"answerable": False, "answer": ""})
+    backend = FakeBackend(0.80, {"answerable": False, "answer": "", "citations": []})
     assert ask("Close but uncovered?", backend).status == "unknown"
 
 
 def test_an_answer_citing_a_passage_it_was_not_given_is_rejected():
-    backend = FakeBackend(0.80, {"answerable": True, "answer": "Somewhere [S1], per [S7]."})
+    backend = FakeBackend(
+        0.80, {"answerable": True, "answer": "Somewhere [S1], per [S7].", "citations": ["S1"]}
+    )
 
     answer = ask("Where is Terraform state kept?", backend)
 
@@ -81,7 +87,10 @@ def test_an_answer_citing_a_passage_it_was_not_given_is_rejected():
 
 
 def test_several_labels_in_one_bracket_are_all_cited():
-    backend = FakeBackend(0.80, {"answerable": True, "answer": "Versioned and leased [S1, S2]."})
+    backend = FakeBackend(
+        0.80,
+        {"answerable": True, "answer": "Versioned and leased [S1, S2].", "citations": ["S1", "S2"]},
+    )
 
     answer = ask("Where is Terraform state kept?", backend)
 
@@ -89,18 +98,26 @@ def test_several_labels_in_one_bracket_are_all_cited():
     assert [s.label for s in answer.sources] == ["S1", "S2"]
 
 
+def test_citations_in_the_schema_field_count_without_inline_markers():
+    # 2026-12-21: the model wrote "detailed in passage S1" instead of [S1].
+    backend = FakeBackend(
+        0.80, {"answerable": True, "answer": "Detailed in passage S1.", "citations": ["S1"]}
+    )
+    assert ask("Which runbook covers it?", backend).status == "answered"
+
+
 def test_a_rejected_answer_keeps_its_text_for_review():
-    backend = FakeBackend(0.80, {"answerable": True, "answer": "In Azure."})
+    backend = FakeBackend(0.80, {"answerable": True, "answer": "In Azure.", "citations": []})
     assert ask("Where is Terraform state kept?", backend).llm["content"] is not None
 
 
 def test_an_answer_citing_nothing_is_rejected():
-    backend = FakeBackend(0.80, {"answerable": True, "answer": "In Azure."})
+    backend = FakeBackend(0.80, {"answerable": True, "answer": "In Azure.", "citations": []})
     assert ask("Where is Terraform state kept?", backend).rejection == "cites no passage"
 
 
 def test_passages_are_framed_as_data_and_carry_their_status():
-    backend = FakeBackend(0.80, {"answerable": True, "answer": "Yes [S1]."})
+    backend = FakeBackend(0.80, {"answerable": True, "answer": "Yes [S1].", "citations": ["S1"]})
     ask("Where is Terraform state kept?", backend)
 
     system, user = backend.messages

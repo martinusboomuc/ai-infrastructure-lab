@@ -32,8 +32,11 @@ The index is not refreshed automatically. Run `index` after documentation change
 1. The question is embedded, and a vector-only query finds the closest chunk.
 2. Below `THRESHOLD` (`src/ailayer/ask.py`) the answer is "I don't know", with no model call.
 3. Otherwise a hybrid query picks five passages, labelled S1 to S5, for the `chat` deployment.
-4. The answer must cite passages as `[S1]`. Code rejects one that cites nothing or a label it
-   was not given. The model can also declare the passages insufficient, and that is honoured.
+4. The answer lists its citations in a schema field whose values can only be the labels given.
+   Code rejects an answer that cites nothing, or that marks a label it was not given in its
+   text. The model can also declare the passages insufficient, and that is honoured. Inline
+   markers such as `[S1]` were the first design; the model sometimes wrote "passage S1" instead,
+   and a correct answer was rejected.
 
 ## Threshold calibration, 2026-12-21
 
