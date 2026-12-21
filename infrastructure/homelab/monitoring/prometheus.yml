@@ -69,8 +69,10 @@ scrape_configs:
   # k8s-01 (docs/decisions/0017). Every caller is counted: Nexus, the BankML API and the CLI on the
   # Mac. Each job asks for one window that ends now and gets one point back, so a sample is a
   # rolling total ("tokens in the last hour"), never summed over time. Azure publishes a minute
-  # one to three minutes late; those minutes appear in later scrapes. `cache` keeps a repeated
-  # scrape inside the interval from querying Azure again. About 40 Azure queries an hour.
+  # one to three minutes late; those minutes appear in later scrapes. `cache` is a minute under
+  # each job's interval, so every scheduled scrape queries Azure and only a repeated one inside
+  # the interval is served from memory; without it the exporter caches for the whole timespan.
+  # About 40 Azure queries an hour.
   - job_name: azure-openai-hour
     scrape_interval: 5m
     scrape_timeout: 60s
@@ -85,7 +87,7 @@ scrape_configs:
       metricFilter: ["ModelDeploymentName eq '*'"]
       name: [azure_openai]
       template: ["{name}_{metric}"]
-      cache: [5m]
+      cache: [4m]
     static_configs:
       - targets: ["192.168.1.183:30083"]
         labels:
@@ -105,7 +107,7 @@ scrape_configs:
       metricFilter: ["ModelDeploymentName eq '*'"]
       name: [azure_openai]
       template: ["{name}_{metric}"]
-      cache: [15m]
+      cache: [14m]
     static_configs:
       - targets: ["192.168.1.183:30083"]
         labels:
@@ -129,7 +131,7 @@ scrape_configs:
       metricFilter: ["OperationName eq '*'"]
       name: [azure_openai]
       template: ["{name}_{metric}"]
-      cache: [5m]
+      cache: [4m]
     static_configs:
       - targets: ["192.168.1.183:30083"]
         labels:
@@ -151,7 +153,7 @@ scrape_configs:
       metricFilter: ["ModelDeploymentName eq '*' and StatusCode eq '*'"]
       name: [azure_openai]
       template: ["{name}_{metric}"]
-      cache: [5m]
+      cache: [4m]
     static_configs:
       - targets: ["192.168.1.183:30083"]
         labels:
