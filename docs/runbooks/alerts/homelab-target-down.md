@@ -97,6 +97,9 @@ sudo k3s kubectl -n azure-metrics logs deploy/azure-metrics-exporter --since=15m
   Check the `AZURE_CLIENT_ID` in `infrastructure/homelab/k3s/azure-metrics-exporter/` against
   `terraform output azure_metrics_exporter_client_id`, and that the k3s issuer's discovery
   document is still published (`docs/decisions/0015`).
+- **`EOF` after about 10 s, nothing in the log:** the exporter's HTTP server closed the response
+  before Azure answered. `SERVER_TIMEOUT_WRITE` in the Deployment sets that limit; it must stay
+  under the job's `scrape_timeout`.
 - **`invalid duration`:** `cache` takes a Go duration (`5m`), while `interval` and `timespan`
   take ISO 8601 (`PT1H`).
 

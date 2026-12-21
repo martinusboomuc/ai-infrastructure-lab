@@ -65,6 +65,11 @@ spec:
             # repeated scrape inside it does not query Azure again.
             - name: ENABLE_CACHING
               value: "true"
+            # The server's default write timeout is 10 s, and an Azure Monitor query split by two
+            # dimensions sometimes takes longer: Prometheus then saw EOF and the target went down
+            # (2026-12-21). 55 s leaves Prometheus's own 60 s scrape timeout as the limit.
+            - name: SERVER_TIMEOUT_WRITE
+              value: 55s
           volumeMounts:
             - name: azure-identity-token
               mountPath: /var/run/secrets/azure/tokens
