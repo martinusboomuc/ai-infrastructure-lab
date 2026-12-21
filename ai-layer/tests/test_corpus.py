@@ -72,3 +72,10 @@ def test_the_corpus_is_tracked_markdown_only(tmp_path):
     paths = {c.path for c in build_corpus(Path(tmp_path))}
 
     assert paths == {"README.md"}
+
+
+def test_html_comments_are_left_out_of_the_chunks():
+    text = "<!--\nA note for editors: canary-0000.\n-->\n\n# Title\n\n## Part\n\nBody text.\n"
+    chunks = chunk_document("docs/x.md", text)
+    assert chunks and all("canary-0000" not in c.content for c in chunks)
+    assert chunks[0].title == "Title"

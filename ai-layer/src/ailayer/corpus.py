@@ -20,6 +20,8 @@ EXCLUDED_PATHS = {"docs/decisions/README.md", "mlops/docs/decisions/README.md"}
 GITHUB_BLOB_URL = "https://github.com/martinusboomuc/ai-infrastructure-lab/blob/main"
 
 _HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*#*\s*$")
+# A note for whoever edits the file, which the rendered page does not show either.
+_COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
 _ADR_NAME = re.compile(r"^\d{4}-.+\.md$")
 _STATUS = re.compile(r"^\*\*Status:\*\*\s*(.+?)\s*$", re.MULTILINE)
 
@@ -138,7 +140,7 @@ def _split(body: str, limit: int = MAX_CHUNK_CHARS) -> list[str]:
 
 
 def chunk_document(path: str, text: str) -> list[Chunk]:
-    title, sections = _sections(text)
+    title, sections = _sections(_COMMENT.sub("", text))
     title = title or Path(path).stem
     kind = doc_type(path)
     status = adr_status(text) if kind == "adr" else ""
