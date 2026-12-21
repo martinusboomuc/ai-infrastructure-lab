@@ -183,13 +183,13 @@ async def _execute(run_id: str, alert: dict[str, Any]) -> None:
     global _running
     try:
         result = await asyncio.to_thread(copilot.run, alert, run_id=run_id)
-        record = result.to_dict() | {"review": None, "stored": False}
+        # Set before writing, so the stored copy, which is what the panel reads back, says so too.
+        record = result.to_dict() | {"review": None, "stored": bool(STORAGE_ACCOUNT_URL)}
         try:
             await asyncio.to_thread(_store, record)
-            record["stored"] = bool(STORAGE_ACCOUNT_URL)
         # The run still happened: keep it in memory and say it was not stored.
         except Exception as exc:  # noqa: BLE001
-            record["store_error"] = type(exc).__name__
+            record |= {"stored": False, "store_error": type(exc).__name__}
             log.warning("run %s not stored: %s", run_id, type(exc).__name__)
         _runs[run_id] = record
         log.info(

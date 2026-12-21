@@ -173,3 +173,24 @@ def test_a_run_that_is_not_a_draft_cannot_be_approved(monkeypatch, discord):
 
     assert asyncio.run(scenario()) == 409
     assert discord == []
+
+
+def test_the_stored_record_says_it_was_stored(monkeypatch, loop_drafts):
+    """The panel reads a finished run back from Blob, so the copy written there must carry the
+    flag; it once said `stored: false` while the blob existed."""
+    written = []
+    monkeypatch.setattr(copilot, "STORAGE_ACCOUNT_URL", "https://example.invalid")
+    monkeypatch.setattr(copilot, "_store", lambda record, etag=None: written.append(dict(record)))
+    asyncio.run(start_and_finish())
+    assert written[0]["stored"] is True
+
+
+def test_a_failed_write_is_reported(monkeypatch, loop_drafts):
+    def refuse(record, etag=None):
+        raise PermissionError("refused")
+
+    monkeypatch.setattr(copilot, "STORAGE_ACCOUNT_URL", "https://example.invalid")
+    monkeypatch.setattr(copilot, "_store", refuse)
+    run_id = asyncio.run(start_and_finish())
+    assert copilot._runs[run_id]["stored"] is False
+    assert copilot._runs[run_id]["store_error"] == "PermissionError"
