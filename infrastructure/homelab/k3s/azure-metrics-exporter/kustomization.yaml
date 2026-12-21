@@ -1,0 +1,9 @@
+# The webdevops azure-metrics-exporter on k3s (docs/decisions/0017), synced by the Argo CD
+# Application in ../argocd/apps/.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: azure-metrics
+
+resources:
+  - azure-metrics-exporter.yaml

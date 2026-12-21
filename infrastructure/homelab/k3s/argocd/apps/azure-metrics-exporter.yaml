@@ -1,0 +1,18 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: azure-metrics-exporter
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/martinusboomuc/ai-infrastructure-lab.git
+    targetRevision: main
+    path: infrastructure/homelab/k3s/azure-metrics-exporter
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: azure-metrics
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
