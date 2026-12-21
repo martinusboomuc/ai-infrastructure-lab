@@ -161,13 +161,19 @@ does not cover gets "I don't know" instead of an answer.
 
 - [x] ADR: own tool-calling loop or the Foundry Agent Service: our own loop in the Nexus
       backend (ADR-0014), reaching Azure with workload identity federation from k3s (ADR-0015)
-- [ ] On a firing alert, the agent gathers metrics with the shared tools, finds the runbook
-      through retrieval, writes a diagnosis and drafts a Discord message
-- [ ] Approve, edit or reject in Nexus before anything is sent; nothing is sent otherwise
-- [ ] A limit on tool calls per run, and every run logged
-- [ ] Copilot panel in the TypeScript frontend
-- [ ] Demo scenario: stopping `node_exporter` on `k8s-01` fires a real alert (the test left open
-      in Session 024)
+- [x] On a firing alert, the agent gathers metrics with the shared tools, finds the runbook
+      through retrieval, writes a diagnosis and drafts a Discord message: `ailayer.copilot`,
+      started from the panel, not by the alert itself
+- [x] Approve, edit or reject in Nexus before anything is sent; nothing is sent otherwise: the
+      review endpoint sends once, through a webhook used for nothing else
+- [x] A limit on tool calls per run, and every run logged: 6 tool calls, 8 model calls, 120 s;
+      one JSON record per run in the `copilot` Blob container
+- [x] Copilot panel in the TypeScript frontend
+- [x] Demo scenario: stopping `node_exporter` on `k8s-01` fires a real alert (the test left open
+      in Session 024): run on 2026-12-21, two tool calls, two model calls, 2,496 tokens, 19 s;
+      the draft cited `homelab-target-down.md` and reached `#homelab-alerts` after approval.
+      The diagnosis itself was wrong: it called the node down while only the exporter was
+      stopped. That case goes into the Task 7 evaluation set
 
 **Exit criteria:** stopping `node_exporter` on `k8s-01` produces a diagnosis that cites the right
 runbook, and the Discord message is sent only after approval.
@@ -177,6 +183,8 @@ runbook, and the Discord message is sent only after approval.
 - [ ] Evaluation set: 15 to 20 retrieval questions and 5 explanation cases, scored and logged to
       MLflow
 - [ ] A prompt-injection document in the corpus, and a test that the answer does not follow it
+- [ ] Copilot cases, starting with an exporter stopped on a live host, which must not be
+      diagnosed as the host being down
 - [ ] Tokens, cost and latency exported to Prometheus, with a Grafana "LLM usage and cost" panel
 
 **Exit criteria:** the evaluation runs from one command, its scores are in MLflow, and the
