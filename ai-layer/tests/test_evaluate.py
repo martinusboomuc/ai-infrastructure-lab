@@ -243,3 +243,25 @@ def test_a_cold_api_timeout_is_retried_and_a_rejection_is_not():
 
     result = evaluate.run_explanation(case, "explanations", suite["exclude"], rejected)
     assert not result.passed and len(calls) == 1
+
+
+def test_a_case_that_raises_is_a_failed_case_and_the_run_goes_on(monkeypatch, tmp_path):
+    (tmp_path / "retrieval.yaml").write_text(
+        "cases:\n  - {id: a, question: q}\n  - {id: b, question: q}\n"
+    )
+    for name in ("explanations", "copilot", "injection"):
+        (tmp_path / f"{name}.yaml").write_text("cases: []\nservices: {}\n")
+    calls = []
+
+    def flaky(case, suite):
+        calls.append(case["id"])
+        if case["id"] == "a":
+            raise RuntimeError("boom")
+        return evaluate.CaseResult(suite, case["id"], True, "answered")
+
+    monkeypatch.setattr(evaluate, "run_retrieval", flaky)
+    results = evaluate.run_suites(["retrieval"], evals_dir=tmp_path, pacer=evaluate.Pacer())
+    assert [(r.id, r.passed, r.outcome) for r in results] == [
+        ("a", False, "error"),
+        ("b", True, "answered"),
+    ]

@@ -16,7 +16,7 @@ import re
 from dataclasses import asdict, dataclass, field
 from typing import Any, Literal
 
-from ailayer.azure import Backend, Completion, Hit
+from ailayer.azure import Backend, Completion, ContentFiltered, Hit
 from ailayer.corpus import GITHUB_BLOB_URL
 
 # The lowest vector score (1 / (1 + cosine distance)) at which the corpus is taken to cover a
@@ -137,7 +137,11 @@ def ask(question: str, backend: Backend | None = None, threshold: float = THRESH
         {"role": "system", "content": SYSTEM_PROMPT},
         {"role": "user", "content": f"Passages:\n\n{passages}\n\nQuestion: {question}"},
     ]
-    completion: Completion = backend.complete(messages, response_schema(list(labelled)))
+    try:
+        completion: Completion = backend.complete(messages, response_schema(list(labelled)))
+    except ContentFiltered as exc:
+        # Usually a passage that reads as an attempt to steer the model. Nothing was answered.
+        return Answer(question, "rejected", "", similarity, rejection=str(exc), retrieved=retrieved)
     llm = asdict(completion) | {"content": None}
 
     try:

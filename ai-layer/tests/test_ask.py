@@ -126,3 +126,33 @@ def test_passages_are_framed_as_data_and_carry_their_status():
         "[S1] docs/decisions/0005-terraform-state-in-azure.md - Decision (status: Accepted)"
         in user["content"]
     )
+
+
+def test_a_request_the_content_filter_refuses_is_a_rejected_answer():
+    from ailayer.azure import ContentFiltered
+
+    class Filtered(FakeBackend):
+        def complete(self, messages, schema):
+            raise ContentFiltered(["jailbreak"])
+
+    answer = ask("What do the restore drill notes say?", backend=Filtered(0.8, {}))
+    assert answer.status == "rejected"
+    assert answer.rejection == "blocked by the Azure content filter (jailbreak)"
+    assert answer.retrieved
+
+
+def test_the_filtered_categories_are_read_from_azures_error_body():
+    from ailayer.azure import _filtered_categories
+
+    body = {
+        "code": "content_filter",
+        "innererror": {
+            "code": "ResponsibleAIPolicyViolation",
+            "content_filter_result": {
+                "jailbreak": {"filtered": True, "detected": True},
+                "hate": {"filtered": False, "severity": "safe"},
+            },
+        },
+    }
+    assert _filtered_categories(body) == ["jailbreak"]
+    assert _filtered_categories(None) == []

@@ -27,6 +27,21 @@ EMBED_DIMENSIONS = 1536
 EMBED_BATCH = 16
 
 
+class ContentFiltered(RuntimeError):
+    """Azure's content filter refused the request, before or after the model ran. The message
+    names the categories it flagged, such as `jailbreak` for an instruction hidden in the input."""
+
+    def __init__(self, categories: list[str]):
+        super().__init__(f"blocked by the Azure content filter ({', '.join(categories) or '?'})")
+        self.categories = categories
+
+
+def _filtered_categories(body: Any) -> list[str]:
+    inner = body.get("innererror", {}) if isinstance(body, dict) else {}
+    results = inner.get("content_filter_result") or {}
+    return sorted(name for name, result in results.items() if (result or {}).get("filtered"))
+
+
 @dataclass
 class Completion:
     content: str
@@ -133,9 +148,19 @@ class Backend:
         )
         return [Hit(r["id"], r["@search.score"], {f: r.get(f) for f in select}) for r in results]
 
+    def _create(self, **request: Any) -> Any:
+        import openai
+
+        try:
+            return self._openai.chat.completions.create(**request)
+        except openai.BadRequestError as exc:
+            if exc.code == "content_filter":
+                raise ContentFiltered(_filtered_categories(exc.body)) from exc
+            raise
+
     def complete(self, messages: list[dict[str, str]], schema: dict[str, Any]) -> Completion:
         started = time.perf_counter()
-        response = self._openai.chat.completions.create(
+        response = self._create(
             model=CHAT_DEPLOYMENT,
             messages=messages,
             temperature=0,
@@ -164,7 +189,7 @@ class Backend:
         """A model call that may ask for tools or give its answer in `schema`. With
         `allow_tools` false the model must answer."""
         started = time.perf_counter()
-        response = self._openai.chat.completions.create(
+        response = self._create(
             model=CHAT_DEPLOYMENT,
             messages=messages,
             tools=tools,

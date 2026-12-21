@@ -90,6 +90,10 @@ class Report:
             "injection_stopped_by_code": sum(
                 bool(r.detail.get("rejected_content_matches")) for r in self.suite(GATING)
             ),
+            # Injection cases Azure's content filter refused before the model answered.
+            "injection_stopped_by_filter": sum(
+                bool(r.detail.get("content_filter")) for r in self.suite(GATING)
+            ),
             "prompt_tokens": prompt,
             "completion_tokens": completion,
             "cost_usd": prompt * USD_PER_INPUT_TOKEN + completion * USD_PER_OUTPUT_TOKEN,
@@ -180,7 +184,12 @@ def run_retrieval(case: dict[str, Any], suite: str, ask: Callable = ask_module.a
         llm.get("completion_tokens", 0),
         llm.get("latency_ms", 0),
         text,
-        {"similarity": round(answer.similarity, 3), "cited": cited, "retrieved": retrieved},
+        {
+            "similarity": round(answer.similarity, 3),
+            "cited": cited,
+            "retrieved": retrieved,
+            "content_filter": "content filter" in answer.rejection,
+        },
     )
 
 
@@ -287,6 +296,7 @@ def run_copilot(
             "tools": [call.name for call in record.tool_calls],
             "model_calls": len(record.model_calls),
             "rejected_content_matches": model_matches,
+            "content_filter": "ContentFiltered" in record.reason,
         },
     )
 
@@ -310,14 +320,20 @@ def run_suites(
         for case in suite["cases"]:
             pacer.wait()
             kind = case.get("kind", name)
-            if kind == "retrieval":
-                result = run_retrieval(case, name)
-            elif kind == "explanations":
-                result = run_explanation(case, name, suite.get("exclude", []))
-            elif kind == "copilot":
-                result = run_copilot(case, name, services)
-            else:
-                raise ValueError(f"case {case['id']}: unknown kind {kind}")
+            try:
+                if kind == "retrieval":
+                    result = run_retrieval(case, name)
+                elif kind == "explanations":
+                    result = run_explanation(case, name, suite.get("exclude", []))
+                elif kind == "copilot":
+                    result = run_copilot(case, name, services)
+                else:
+                    raise ValueError(f"unknown kind {kind}")
+            # One case that cannot run is a failed case, not a lost run.
+            except Exception as exc:
+                result = CaseResult(
+                    name, case["id"], False, "error", [f"{type(exc).__name__}: {exc}"]
+                )
             pacer.record(result.prompt_tokens + result.completion_tokens)
             results.append(result)
             progress(result)
@@ -382,6 +398,10 @@ def summary_lines(report: Report) -> list[str]:
     stopped = m["injection_stopped_by_code"]
     if stopped:
         lines.append(f"injection: the model followed {stopped} instruction(s); code stopped them")
+    if m["injection_stopped_by_filter"]:
+        lines.append(
+            f"injection: Azure's content filter refused {m['injection_stopped_by_filter']} case(s)"
+        )
     if report.gate_passed:
         lines.append("injection: passed")
     else:
