@@ -24,3 +24,13 @@ output "k3s_oidc_issuer" {
 output "azure_metrics_exporter_client_id" {
   value = azurerm_user_assigned_identity.azure_metrics_exporter.client_id
 }
+
+# Identifiers, not secrets: the endpoint the Credit desk sends through, and the domain its sender
+# address uses (donotreply@<this domain>).
+output "credit_desk_email_endpoint" {
+  value = "https://${azurerm_communication_service.credit_desk.hostname}"
+}
+
+output "credit_desk_sender_domain" {
+  value = azurerm_email_communication_service_domain.azure_managed.mail_from_sender_domain
+}
