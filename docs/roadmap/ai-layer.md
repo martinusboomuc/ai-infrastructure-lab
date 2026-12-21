@@ -159,7 +159,8 @@ does not cover gets "I don't know" instead of an answer.
 
 ### Task 6 — Incident copilot in Nexus
 
-- [ ] ADR: own tool-calling loop or the Foundry Agent Service
+- [x] ADR: own tool-calling loop or the Foundry Agent Service: our own loop in the Nexus
+      backend (ADR-0014), reaching Azure with workload identity federation from k3s (ADR-0015)
 - [ ] On a firing alert, the agent gathers metrics with the shared tools, finds the runbook
       through retrieval, writes a diagnosis and drafts a Discord message
 - [ ] Approve, edit or reject in Nexus before anything is sent; nothing is sent otherwise

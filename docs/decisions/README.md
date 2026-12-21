@@ -27,6 +27,8 @@ old one; the old one stays, marked as superseded.
 | [0011](0011-serving-writes-blob-with-its-managed-identity.md) | The serving API writes to Blob with its managed identity, not the account key | Accepted |
 | [0012](0012-retrieval-over-the-lab-documentation.md) | Answer questions from the lab's own documentation, with citations checked in code | Accepted |
 | [0013](0013-mcp-server-over-stdio-through-nexus.md) | Serve the lab's tools over MCP from the Mac, through Nexus, with no credential of its own | Accepted |
+| [0014](0014-incident-copilot-with-its-own-tool-loop.md) | Run the incident copilot as a bounded tool-calling loop in the Nexus backend, with a human approving every Discord message | Accepted |
+| [0015](0015-k3s-workloads-reach-azure-with-workload-identity.md) | k3s workloads reach Azure with workload identity federation, not a client secret | Accepted |
 
 ## Template
 
