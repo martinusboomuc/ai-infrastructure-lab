@@ -260,7 +260,7 @@
       "id": 6,
       "title": "Cost in the last hour",
       "type": "timeseries",
-      "description": "",
+      "description": "Zero while the exporter is scraped and nothing was used; empty where there was no measurement. The two lines coincide when the ADR-0016 prices match Azure's.",
       "gridPos": {
         "h": 8,
         "w": 12,
@@ -274,12 +274,12 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "((sum(last_over_time(azure_openai_inputtokens{timespan=\"PT1H\",dimension=\"chat\"}[10m])) or vector(0)) * 0.40 + (sum(last_over_time(azure_openai_outputtokens{timespan=\"PT1H\",dimension=\"chat\"}[10m])) or vector(0)) * 1.60 + (sum(last_over_time(azure_openai_inputtokens{timespan=\"PT1H\",dimension=\"embed\"}[10m])) or vector(0)) * 0.02) / 1e6",
+          "expr": "(((sum(last_over_time(azure_openai_inputtokens{timespan=\"PT1H\",dimension=\"chat\"}[10m])) or vector(0)) * 0.40 + (sum(last_over_time(azure_openai_outputtokens{timespan=\"PT1H\",dimension=\"chat\"}[10m])) or vector(0)) * 1.60 + (sum(last_over_time(azure_openai_inputtokens{timespan=\"PT1H\",dimension=\"embed\"}[10m])) or vector(0)) * 0.02) / 1e6) and on() (last_over_time(up{job=\"azure-openai-hour\"}[10m]) == 1)",
           "legendFormat": "computed from tokens"
         },
         {
           "refId": "B",
-          "expr": "(sum(last_over_time(azure_openai_foundrymodelestimatedcost{timespan=\"PT1H\"}[10m])) or vector(0))",
+          "expr": "((sum(last_over_time(azure_openai_foundrymodelestimatedcost{timespan=\"PT1H\"}[10m])) or vector(0))) and on() (last_over_time(up{job=\"azure-openai-hour\"}[10m]) == 1)",
           "legendFormat": "Azure's estimate"
         }
       ],
