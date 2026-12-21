@@ -83,7 +83,29 @@ Register it with Claude Code, once:
 claude mcp add lab-tools --scope user -- uv run --directory ~/Documents/projects/ai-infrastructure-lab/ai-layer ai-layer-mcp
 ```
 
-The functions behind the tools are `ailayer.tools`, which the Task 6 copilot imports directly.
+The functions behind the tools are `ailayer.tools`, which the incident copilot imports directly.
+
+## Incident copilot
+
+`ailayer.copilot` is the loop the Nexus backend runs for a firing alert
+([ADR-0014](../docs/decisions/0014-incident-copilot-with-its-own-tool-loop.md)). The model gets
+the alert and the four reading tools, never `predict` or `explain_decision`, and answers with a
+diagnosis, evidence, a runbook, next steps and a Discord message in a strict schema.
+
+- **Bounded in code:** 6 tool calls (`MAX_TOOL_CALLS`), 8 model calls, 120 seconds. Once the tool
+  calls are spent, the next model call is made with tools turned off, so the model has to answer.
+  Calls it asked for beyond the limit are answered "not run".
+- **Checked in code:** each evidence item names a tool result label (`T1`, `T2`, ...) from this
+  run; the runbook is the alert's `runbook_url` or a document `search_docs` returned; the message
+  is non-empty, at most 1,800 characters, with no mentions. The schema limits the labels and the
+  runbook to what the run has seen, and the check repeats it.
+- **Recorded:** every model call (model, tokens, latency) and tool call (arguments, duration,
+  result size, error), and the model's content when a draft is rejected.
+- **Sends nothing.** Approval and the Discord post are in `nexus/backend/app/copilot.py`.
+
+In Nexus it runs as `nexus-copilot` through workload identity
+([ADR-0015](../docs/decisions/0015-k3s-workloads-reach-azure-with-workload-identity.md)), and its
+tools reach the backend at `NEXUS_URL=http://localhost:8000`.
 
 ## Known limits
 

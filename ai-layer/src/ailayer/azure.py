@@ -1,6 +1,6 @@
 """Foundry and AI Search, reached with Entra ID only (docs/decisions/0008): the operator's
-`az login` on the Mac, a managed identity where this runs in Azure. No key exists for either
-service.
+`az login` on the Mac, a managed identity where this runs in Azure, a workload identity in the
+Nexus backend on k3s (docs/decisions/0015). No key exists for either service.
 
 Retrieval and answering talk to Azure through `Backend`, so tests can replace it with a fake.
 """
@@ -30,6 +30,25 @@ EMBED_BATCH = 16
 @dataclass
 class Completion:
     content: str
+    model: str
+    prompt_tokens: int
+    completion_tokens: int
+    latency_ms: int
+
+
+@dataclass
+class ToolCall:
+    id: str
+    name: str
+    arguments: str
+
+
+@dataclass
+class ChatStep:
+    """One model call in a tool-calling loop: either tool calls to run, or the final content."""
+
+    content: str
+    tool_calls: list[ToolCall]
     model: str
     prompt_tokens: int
     completion_tokens: int
@@ -129,6 +148,42 @@ class Backend:
         usage = response.usage
         return Completion(
             content=response.choices[0].message.content or "",
+            model=response.model,
+            prompt_tokens=usage.prompt_tokens if usage else 0,
+            completion_tokens=usage.completion_tokens if usage else 0,
+            latency_ms=round((time.perf_counter() - started) * 1000),
+        )
+
+    def chat(
+        self,
+        messages: list[dict[str, Any]],
+        tools: list[dict[str, Any]],
+        schema: dict[str, Any],
+        allow_tools: bool,
+    ) -> ChatStep:
+        """A model call that may ask for tools or give its answer in `schema`. With
+        `allow_tools` false the model must answer."""
+        started = time.perf_counter()
+        response = self._openai.chat.completions.create(
+            model=CHAT_DEPLOYMENT,
+            messages=messages,
+            tools=tools,
+            tool_choice="auto" if allow_tools else "none",
+            temperature=0,
+            max_tokens=1200,
+            response_format={
+                "type": "json_schema",
+                "json_schema": {"name": "diagnosis", "strict": True, "schema": schema},
+            },
+        )
+        message = response.choices[0].message
+        usage = response.usage
+        return ChatStep(
+            content=message.content or "",
+            tool_calls=[
+                ToolCall(call.id, call.function.name, call.function.arguments)
+                for call in message.tool_calls or []
+            ],
             model=response.model,
             prompt_tokens=usage.prompt_tokens if usage else 0,
             completion_tokens=usage.completion_tokens if usage else 0,
