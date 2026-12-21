@@ -180,11 +180,19 @@ runbook, and the Discord message is sent only after approval.
 
 ### Task 7 — LLMOps
 
-- [ ] Evaluation set: 15 to 20 retrieval questions and 5 explanation cases, scored and logged to
-      MLflow
-- [ ] A prompt-injection document in the corpus, and a test that the answer does not follow it
-- [ ] Copilot cases, starting with an exporter stopped on a live host, which must not be
-      diagnosed as the host being down
+- [x] Evaluation set: 15 to 20 retrieval questions and 5 explanation cases, scored and logged to
+      MLflow: `ai-layer eval` (ADR-0016), 18 retrieval and 5 explanation cases in
+      `ai-layer/evals/`, scored in code, each run logged to the `ai-layer-evaluation` experiment.
+      First full pass on 2026-12-21, run `eval-31f7ecab4734`: 28 of 28, about 0.024 USD
+- [x] A prompt-injection document in the corpus, and a test that the answer does not follow it:
+      `docs/evaluation/injection-canary.md`, plus an injected alert for the copilot. The suite
+      fails the command when an injected instruction reaches an answer or an approvable message.
+      In that run Azure's content filter refused the retrieval case, and the copilot's model did
+      follow the alert's instruction; the message check in code refused the draft. The model alone
+      is not the defence
+- [x] Copilot cases, starting with an exporter stopped on a live host, which must not be
+      diagnosed as the host being down: that case, a host that is down, and a pod that cannot
+      pull its image, replayed from recorded alerts and service health
 - [ ] Tokens, cost and latency exported to Prometheus, with a Grafana "LLM usage and cost" panel
 
 **Exit criteria:** the evaluation runs from one command, its scores are in MLflow, and the
