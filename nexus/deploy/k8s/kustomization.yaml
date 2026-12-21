@@ -18,11 +18,15 @@ configMapGenerator:
       # Channel links, not webhooks: they only open the channel for members of the server.
       - DISCORD_HOMELAB_CHANNEL_URL=https://discord.com/channels/1483548053096103978/1552287236668784690
       - DISCORD_BANKML_CHANNEL_URL=https://discord.com/channels/1483548053096103978/1483548053859205354
+      # The incident copilot (docs/decisions/0014): its tools read this backend from inside the
+      # pod, and its runs are stored in the `copilot` container with the workload identity.
+      - NEXUS_URL=http://localhost:8000
+      - AZURE_STORAGE_ACCOUNT_URL=https://bankmldvcstore.blob.core.windows.net
 
 # Pinned to the commit the images were built from (.github/workflows/nexus-images.yml). A new
 # release is a commit that changes these two tags.
 images:
   - name: ghcr.io/martinusboomuc/ai-infrastructure-lab/nexus-backend
-    newTag: 15e4312acdef
+    newTag: e70605f02d66
   - name: ghcr.io/martinusboomuc/ai-infrastructure-lab/nexus-frontend
-    newTag: ce3a79238457
+    newTag: e70605f02d66
