@@ -1,6 +1,6 @@
 # ADR-0018: Decide credit applications held in a CRM through a Credit desk app, with letters sent by Azure Communication Services
 
-**Status:** Proposed
+**Status:** Accepted
 **Date:** 2026-12-21
 
 ## Context
@@ -207,7 +207,8 @@ payment card. Neither is reasonable for a demo with invented data.
 
   They are added to the
   [credentials inventory](../runbooks/credentials-and-k8s-01-rebuild.md#inventory). Odoo API
-  keys expire on the date set when they are created, which forces a rotation.
+  keys expire on the date set when they are created, which forces a rotation. The Odoo 20 form
+  gives a user without administrator rights one month at most.
 - **Communication Services is a new supplier.** The
   [NIS2 mapping](../security/nis2-control-mapping.md) lists it under supply chain security. The
   CRM data stays on the homelab.

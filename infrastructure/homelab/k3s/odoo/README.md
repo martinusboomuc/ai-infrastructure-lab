@@ -58,9 +58,26 @@ Then sign in at `http://k8s-01:30084` as `admin`.
 ## Changing the admin password
 
 1. Delete the `odoo-admin` Secret and create it again as above.
-2. Sync the application in Argo CD, so the Job runs again.
+2. Sync the application, so the Job runs again:
+   `sudo k3s kubectl -n argocd patch application odoo --type merge -p '{"operation":{"sync":{}}}'`
 
 A password changed in the UI is overwritten on the next sync.
+
+## The `credit-desk` user and its API key
+
+The Credit desk uses its own user, never `admin`. It is created by hand in
+**Settings → Users & Companies → Users**:
+
+- **Role:** `User`. With `Light`, Odoo limits API keys to one day.
+- **Sales:** `User: All Documents`. The other rights stay at `No`.
+
+The API key is created in a session signed in as `credit-desk`, under
+**Preferences → Security → New API Key**. A key belongs to whoever is signed in, so one created
+from the admin's session has full rights, even on the page of another user. If the form offers
+`1 Year` or `Never`, the session is an administrator's.
+
+The longest duration for this user is one month. The current key expires on 2027-01-21. To
+replace it, create a new key the same way, store it, then delete the old one.
 
 ## Starting again from nothing
 
@@ -70,3 +87,4 @@ The data is invented and the seed script recreates it.
 2. Delete the namespace: `sudo k3s kubectl delete namespace odoo`. With `local-path`, deleting
    the PVCs deletes their data.
 3. Create the Secrets again and sync.
+4. Create the `credit-desk` user and its API key again.

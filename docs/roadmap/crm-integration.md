@@ -20,9 +20,10 @@ limit, a 10 EUR monthly budget, and no secrets in the repository.
 
 - [x] HubSpot tried and dropped: the account was locked for a biometric identity check and a
       payment card (ADR-0018)
-- [ ] Odoo Community 20 and PostgreSQL on k3s, synced by Argo CD, with memory limits and
+- [x] Odoo Community 20 and PostgreSQL on k3s, synced by Argo CD, with memory limits and
       persistent storage
-- [ ] A technical user `credit-desk` with CRM rights only, and an API key with an expiry date
+- [x] A technical user `credit-desk` with CRM rights only, and an API key with an expiry date.
+      The key expires on 2027-01-21
 - [x] An Azure Communication Services resource and an Email resource with an Azure managed
       domain, created in Terraform, with the data location in Europe
 - [x] One email sent from the managed domain to the owner's mailbox. It arrived on 2026-12-22,
@@ -32,6 +33,9 @@ limit, a 10 EUR monthly budget, and no secrets in the repository.
 **Exit criteria:** an opportunity created and read back through Odoo's JSON-2 API with the
 `credit-desk` key, and one email from the managed domain received. If Email is blocked on the subscription,
 ADR-0018 is superseded before Task 2 starts.
+
+**Result:** passed on 2026-12-22. With the `credit-desk` key, an opportunity was created and read
+back through the JSON-2 API, and reading the system parameters was refused with a 403.
 
 ## Task 2: CRM model and seed
 
@@ -94,7 +98,7 @@ exported workflow in the repository can be imported into a clean n8n.
 - [ ] A README for the Credit desk: the flow, the credentials, the cost and what it does not do
 - [ ] Communication Services added to the supply chain section of the
       [NIS2 mapping](../security/nis2-control-mapping.md)
-- [ ] ADR-0018 set to Accepted once Task 1 has passed, with any change of course recorded in a
+- [x] ADR-0018 set to Accepted once Task 1 has passed, with any change of course recorded in a
       new ADR
 
 **Exit criteria:** someone new to the repository can run the demo flow from the README.

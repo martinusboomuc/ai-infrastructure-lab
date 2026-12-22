@@ -31,7 +31,7 @@ old one; the old one stays, marked as superseded.
 | [0015](0015-k3s-workloads-reach-azure-with-workload-identity.md) | k3s workloads reach Azure with workload identity federation, not a client secret | Accepted |
 | [0016](0016-evaluate-the-ai-layer-with-checked-cases-in-mlflow.md) | Evaluate the AI layer with cases checked in code, run on demand and logged to MLflow | Accepted |
 | [0017](0017-llm-usage-from-azure-monitor-through-an-exporter-on-k3s.md) | Read LLM usage from Azure Monitor through an exporter on k3s | Accepted |
-| [0018](0018-credit-applications-from-a-crm-through-a-credit-desk.md) | Decide credit applications held in a CRM through a Credit desk app, with letters sent by Azure Communication Services | Proposed |
+| [0018](0018-credit-applications-from-a-crm-through-a-credit-desk.md) | Decide credit applications held in a CRM through a Credit desk app, with letters sent by Azure Communication Services | Accepted |
 
 ## Template
 
