@@ -39,16 +39,20 @@ back through the JSON-2 API, and reading the system parameters was refused with 
 
 ## Task 2: CRM model and seed
 
-- [ ] The `Credit applications` sales team with the stages `New`, `Scored`, `Decided` and
+- [x] The `Credit applications` sales team with the stages `New`, `Scored`, `Decided` and
       `Letter sent`
-- [ ] Custom opportunity fields for the `applicant_id`, the decision, the model version, the
-      explanation and the reviewer
-- [ ] A seed script that creates about 20 contacts and opportunities from the credit `examples.json`
+- [x] Custom opportunity fields for the `applicant_id`, the decision, the model version, the
+      explanation and the reviewer, plus the prediction's request id. The team, the stages and
+      the fields come from the `credit_desk` Odoo module
+- [x] A seed script that creates about 20 contacts and opportunities from the credit `examples.json`
       cases. It can run again without creating duplicates, and it uses invented names and
       addresses that go to the owner's mailbox
 
 **Exit criteria:** the seeded opportunities appear in `New` in Odoo, each with an `applicant_id` that
 matches a case in `examples.json`, and running the seed a second time creates nothing new.
+
+**Result:** passed on 2026-12-22. The seed created 20 applications in `New`, and a second run
+created none.
 
 ## Task 3: Credit desk
 
