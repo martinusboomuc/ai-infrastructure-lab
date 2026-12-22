@@ -1,0 +1,23 @@
+import type { NextConfig } from "next";
+
+const config: NextConfig = {
+  // Only the files the server needs, for a small image.
+  output: "standalone",
+  poweredByHeader: false,
+  // `next dev` would write an AGENTS.md here. The repository's CLAUDE.md is the only one.
+  agentRules: false,
+  experimental: { agentUpgrade: false },
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "no-referrer" },
+        ],
+      },
+    ];
+  },
+};
+
+export default config;
