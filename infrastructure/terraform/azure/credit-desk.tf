@@ -3,8 +3,8 @@
 # from donotreply@<guid>.azurecomm.net, at most 5 emails a minute and 10 an hour, and needs no
 # DNS of the lab's own.
 #
-# The identity the Credit desk sends with, and its role, are added in Task 4 of
-# docs/roadmap/crm-integration.md, once Task 1 has shown that Email works on this subscription.
+# The Credit desk on k3s sends with workload identity (docs/decisions/0015), so it holds no key or
+# connection string.
 
 resource "azurerm_resource_group" "credit_desk" {
   name     = "credit-desk-rg"
@@ -36,4 +36,44 @@ resource "azurerm_communication_service" "credit_desk" {
 resource "azurerm_communication_service_email_domain_association" "credit_desk" {
   communication_service_id = azurerm_communication_service.credit_desk.id
   email_service_domain_id  = azurerm_email_communication_service_domain.azure_managed.id
+}
+
+resource "azurerm_user_assigned_identity" "credit_desk" {
+  name                = "credit-desk"
+  location            = azurerm_resource_group.credit_desk.location
+  resource_group_name = azurerm_resource_group.credit_desk.name
+}
+
+resource "azurerm_federated_identity_credential" "credit_desk" {
+  name                      = "k3s-credit-desk"
+  user_assigned_identity_id = azurerm_user_assigned_identity.credit_desk.id
+  issuer                    = local.k3s_oidc_issuer
+  audience                  = ["api://AzureADTokenExchange"]
+  subject                   = "system:serviceaccount:credit-desk:credit-desk"
+}
+
+# The three actions Microsoft documents for sending with Entra ID. The built-in "Communication and
+# Email Service Owner" also reads the access keys and manages domains. CommunicationServices/Write
+# can still change this resource's settings: the service has no narrower action for sending.
+resource "azurerm_role_definition" "email_sender" {
+  name        = "Communication Services Email Sender"
+  description = "Send email through a Communication Services resource with Entra ID."
+  # A custom role can be defined on a resource group at the smallest. It is assigned below on the
+  # one resource.
+  scope             = azurerm_resource_group.credit_desk.id
+  assignable_scopes = [azurerm_resource_group.credit_desk.id]
+
+  permissions {
+    actions = [
+      "Microsoft.Communication/CommunicationServices/Read",
+      "Microsoft.Communication/CommunicationServices/Write",
+      "Microsoft.Communication/EmailServices/write",
+    ]
+  }
+}
+
+resource "azurerm_role_assignment" "credit_desk_sends_email" {
+  scope              = azurerm_communication_service.credit_desk.id
+  role_definition_id = azurerm_role_definition.email_sender.role_definition_resource_id
+  principal_id       = azurerm_user_assigned_identity.credit_desk.principal_id
 }

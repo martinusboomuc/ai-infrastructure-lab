@@ -34,3 +34,8 @@ output "credit_desk_email_endpoint" {
 output "credit_desk_sender_domain" {
   value = azurerm_email_communication_service_domain.azure_managed.mail_from_sender_domain
 }
+
+# Identifier, not a secret: the Credit desk's AZURE_CLIENT_ID on k3s.
+output "credit_desk_client_id" {
+  value = azurerm_user_assigned_identity.credit_desk.client_id
+}
