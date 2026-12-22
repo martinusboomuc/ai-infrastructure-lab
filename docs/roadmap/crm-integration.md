@@ -58,21 +58,26 @@ created none.
 
 - [x] A Next.js app in TypeScript, in `credit-desk/`. The server side calls Odoo, the BankML
       API and Azure, and the browser calls only the server
-- [ ] Scoring an application calls `/predict/credit` and `/explain/credit` with
+- [x] Scoring an application calls `/predict/credit` and `/explain/credit` with
       `X-Traffic-Source: test`
-- [ ] On review, the analyst grants or declines the credit and can edit the explanation, or rejects
+- [x] On review, the analyst grants or declines the credit and can edit the explanation, or rejects
       the draft. The model's `flag` refers a case to a person and is not a refusal, so the
       analyst's decision is its own field, `credit_outcome`, which ADR-0018 did not list. On
       approval:
   - the review is recorded in the BankML API;
   - the opportunity is updated and moved to `Decided`;
   - the letter is sent with workload identity, and the opportunity moves to `Letter sent`
-- [ ] Failure handling: no decision is written to the CRM before the BankML review is recorded
+- [x] Failure handling: no decision is written to the CRM before the BankML review is recorded
       (scoring only moves the stage), and a failed send leaves the opportunity in `Decided` with
       the error shown
 - [x] Tests for the server-side calls, and CI on pull requests
 - [ ] An image built in CI, and manifests for k3s synced by Argo CD, with the same container
       hardening as Nexus
+
+On 2026-12-22 the first application went from `New` to `Letter sent` with the real services, from
+the app on the owner's Mac. The letter arrived, in Gmail's spam folder. The run also showed that
+the check for the model's words let "a pass decision" through, which is fixed. The failure paths
+are covered by tests with fake services only.
 
 **Exit criteria:** one application goes from `New` to `Letter sent` through the deployed app. The
 letter arrives, and the opportunity holds the decision, the model version, the explanation and the
@@ -82,9 +87,9 @@ reviewer.
 
 - [ ] A `crm` client key for the BankML API, in Key Vault `bankml-kv` and in a k3s Secret
 - [ ] The Odoo API key, and a read-only SAS URL for the credit `examples.json`, in k3s Secrets
-- [ ] A `credit-desk` identity, federated with the app's service account, with a role scoped to
+- [x] A `credit-desk` identity, federated with the app's service account, with a role scoped to
       sending email through the one Communication Services resource
-- [ ] Every new credential added to the
+- [x] Every new credential added to the
       [credentials inventory](../runbooks/credentials-and-k8s-01-rebuild.md#inventory), with its
       rotation steps
 
