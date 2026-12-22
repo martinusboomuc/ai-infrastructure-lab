@@ -67,6 +67,7 @@ spec:
             - --db-filter=^credit$
             - --no-database-list
             - --data-dir=/var/lib/odoo
+            - --addons-path=/mnt/extra-addons
             # Odoo 20 listens on 127.0.0.1 by default, which the probes and the Service cannot reach.
             - --http-interface=0.0.0.0
             # Threaded mode with one cron thread, to stay within the memory limit.
@@ -122,6 +123,9 @@ spec:
             - name: conf
               mountPath: /etc/odoo
               readOnly: true
+            - name: credit-desk-module
+              mountPath: /mnt/extra-addons/credit_desk
+              readOnly: true
             - name: tmp
               mountPath: /tmp
       volumes:
@@ -132,6 +136,9 @@ spec:
           secret:
             secretName: odoo-conf
             defaultMode: 0440
+        - name: credit-desk-module
+          configMap:
+            name: credit-desk-module
         - name: tmp
           emptyDir: {}
 ---
@@ -149,9 +156,9 @@ spec:
       targetPort: http
       nodePort: 30084
 ---
-# Creates the `credit` database with the CRM app on the first sync, and sets the admin user's
-# password from the odoo-admin Secret on every sync. Installing an app that is already installed
-# changes nothing, so the Job can run again safely. It runs after the Deployment is healthy.
+# Installs the CRM app and the credit_desk module on the first sync. On every sync, it updates
+# credit_desk from this directory and sets the admin user's password from the odoo-admin Secret.
+# Both can run again safely. It runs after the Deployment is healthy.
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -184,9 +191,11 @@ spec:
           args:
             - |
               set -euo pipefail
-              /entrypoint.sh odoo --database=credit --data-dir=/var/lib/odoo --init=crm \
+              /entrypoint.sh odoo --database=credit --data-dir=/var/lib/odoo \
+                --addons-path=/mnt/extra-addons --init=crm,credit_desk --update=credit_desk \
                 --stop-after-init --no-http
-              /entrypoint.sh odoo shell --database=credit --data-dir=/var/lib/odoo <<'PY'
+              /entrypoint.sh odoo shell --database=credit --data-dir=/var/lib/odoo \
+                --addons-path=/mnt/extra-addons <<'PY'
               import os
               env.ref("base.user_admin").write({"password": os.environ["ODOO_ADMIN_PASSWORD"]})
               env.cr.commit()
@@ -225,6 +234,9 @@ spec:
             - name: conf
               mountPath: /etc/odoo
               readOnly: true
+            - name: credit-desk-module
+              mountPath: /mnt/extra-addons/credit_desk
+              readOnly: true
             - name: tmp
               mountPath: /tmp
       volumes:
@@ -235,5 +247,8 @@ spec:
           secret:
             secretName: odoo-conf
             defaultMode: 0440
+        - name: credit-desk-module
+          configMap:
+            name: credit-desk-module
         - name: tmp
           emptyDir: {}
