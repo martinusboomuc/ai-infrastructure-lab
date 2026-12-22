@@ -77,6 +77,8 @@ payment card. Neither is reasonable for a demo with invented data.
      `Microsoft.Communication/EmailServices/write`, on that one resource. The built-in
      `Communication and Email Service Owner` role covers every operation of the service, so it is
      not used.
+   - Communication Services is retiring (see Consequences). It is used for the demo only, and a
+     production build would send through Exchange Online.
 5. **Requests carry `X-Traffic-Source: test`.** The cases are held-out test cases, not new
    applicants, so drift must not count them. Like every request, they stay in the prediction
    log, which is the audit trail.
@@ -145,6 +147,20 @@ payment card. Neither is reasonable for a demo with invented data.
   password, or an ACS key or Entra client secret. The Credit desk on k3s can already reach Azure
   with workload identity and no secret.
 
+**Send through Exchange Online with Microsoft Graph.**
+- It is what Microsoft names as the replacement for Communication Services Email, and Graph
+  accepts workload identity, so it would also need no stored secret.
+- It lost because it needs a Microsoft 365 tenant and licence that the lab does not have.
+
+**Send through a third-party email API, such as Resend, from `homelab-boom.com`.**
+- The service is not retiring, and the letters would come from the lab's own domain.
+- It lost because it adds another account, DNS records and a long-lived API key, while the
+  Communication Services resources were already created and had sent a test email.
+
+**Catch the letters in Mailpit on k3s, without sending them.**
+- It needs no account and no credential.
+- It lost because the demo should show a letter arriving in a real mailbox.
+
 **Log the requests as `live` traffic.**
 - It lost for the same reason as in mlops ADR-0025: the cases are test-split applicants seen
   again, and drift would read them as the population the model serves.
@@ -172,10 +188,18 @@ payment card. Neither is reasonable for a demo with invented data.
   `donotreply@<guid>.azurecomm.net` address, and the limits cannot be raised. That is enough for
   a demo and too little for real use. Real use needs a custom domain, which this lab does not
   set up. Letters from a managed domain may land in spam.
-- **Communication Services Email on Azure for Students is not yet confirmed.** The subscription
-  has already blocked other services (mlops ADR-0010, ADR-0012). The first step of the plan
-  creates the resource and sends one email. If that fails, this ADR is superseded before
-  anything else is built on it.
+- **Communication Services Email works on Azure for Students.** On 2026-12-22, the resources
+  were created by Terraform and the managed domain passed SPF, DKIM and DMARC verification. A
+  test email sent from the portal arrived, in the spam folder.
+- **Communication Services is retiring.** Microsoft announced on 2026-09-23 that the service
+  ends on 2028-09-30, Email included. Until then it receives security and critical fixes only.
+  Microsoft recommends against onboarding new solutions, and says the creation of new resources
+  may be limited at any time. That is acceptable for a demo on 2027-01-11 and not for anything
+  meant to last. A production build would send through Exchange Online with Microsoft Graph,
+  which also accepts workload identity.
+- **The Communication Service's access keys are in the Terraform state,** marked sensitive, the
+  same as the storage account keys. The state is in its private storage account
+  ([ADR-0005](0005-terraform-state-in-azure.md)). The Credit desk does not use the keys.
 - **New credentials have to be kept and rotated:**
   - the `crm` client key;
   - two Odoo API keys;
