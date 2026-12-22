@@ -1,0 +1,237 @@
+# Odoo Community 20, the CRM that holds the credit applications (docs/decisions/0018). Reachable
+# on the LAN and the tailnet at NodePort 30084. It serves one database, `credit`, and its
+# database manager is disabled, so databases cannot be listed, created, dropped or restored from
+# the web.
+#
+# Three Secrets are created by hand before the first sync (README.md in this directory):
+# - odoo-db: the database password, read by PostgreSQL and Odoo;
+# - odoo-conf: odoo.conf holding only a random master password, so the default `admin` is never
+#   in effect;
+# - odoo-admin: the password of Odoo's admin user, set by the odoo-init Job.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: odoo
+automountServiceAccountToken: false
+---
+# The filestore: attachments and sessions.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: odoo-data
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: odoo
+  labels:
+    app.kubernetes.io/name: odoo
+spec:
+  replicas: 1
+  # The filestore volume can be mounted by one pod at a time.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: odoo
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: odoo
+        app.kubernetes.io/part-of: odoo
+    spec:
+      serviceAccountName: odoo
+      automountServiceAccountToken: false
+      securityContext:
+        # The image's user is a name, which runAsNonRoot cannot check, so a fixed UID is set. Any
+        # non-root UID works: everything Odoo writes is on a volume.
+        runAsNonRoot: true
+        runAsUser: 101
+        runAsGroup: 101
+        fsGroup: 101
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: odoo
+          # Odoo 20.0, nightly of 2026-12-03, pinned by digest. Upgrading is a commit that changes
+          # both, followed by a module update of the database.
+          image: docker.io/library/odoo:20.0-20261203@sha256:d6055b1c76fab523e9e441c8ce89d8392c634a18f28f604ad4b4d89c9dcff11b
+          args:
+            - odoo
+            - --database=credit
+            - --db-filter=^credit$
+            - --no-database-list
+            - --data-dir=/var/lib/odoo
+            # Threaded mode with one cron thread, to stay within the memory limit.
+            - --workers=0
+            - --max-cron-threads=1
+          ports:
+            - name: http
+              containerPort: 8069
+          env:
+            # Read by the image's entrypoint and passed to Odoo as --db_host and the others.
+            - name: HOST
+              value: odoo-db
+            - name: USER
+              value: odoo
+            - name: PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: odoo-db
+                  key: password
+            - name: HOME
+              value: /var/lib/odoo
+          resources:
+            requests:
+              cpu: 100m
+              memory: 320Mi
+            limits:
+              memory: 768Mi
+          startupProbe:
+            httpGet:
+              path: /web/health
+              port: http
+            periodSeconds: 10
+            failureThreshold: 30
+          readinessProbe:
+            httpGet:
+              path: /web/health
+              port: http
+            periodSeconds: 15
+          livenessProbe:
+            httpGet:
+              path: /web/health
+              port: http
+            periodSeconds: 30
+            timeoutSeconds: 5
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/odoo
+            - name: conf
+              mountPath: /etc/odoo
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: odoo-data
+        - name: conf
+          secret:
+            secretName: odoo-conf
+            defaultMode: 0440
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: odoo
+spec:
+  type: NodePort
+  selector:
+    app.kubernetes.io/name: odoo
+  ports:
+    - name: http
+      port: 8069
+      targetPort: http
+      nodePort: 30084
+---
+# Creates the `credit` database with the CRM app on the first sync, and sets the admin user's
+# password from the odoo-admin Secret on every sync. Installing an app that is already installed
+# changes nothing, so the Job can run again safely. It runs after the Deployment is healthy.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: odoo-init
+  annotations:
+    argocd.argoproj.io/hook: PostSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  backoffLimit: 2
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: odoo-init
+        app.kubernetes.io/part-of: odoo
+    spec:
+      serviceAccountName: odoo
+      automountServiceAccountToken: false
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101
+        runAsGroup: 101
+        fsGroup: 101
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: init
+          image: docker.io/library/odoo:20.0-20261203@sha256:d6055b1c76fab523e9e441c8ce89d8392c634a18f28f604ad4b4d89c9dcff11b
+          command: ["/bin/bash", "-c"]
+          args:
+            - |
+              set -euo pipefail
+              /entrypoint.sh odoo --database=credit --data-dir=/var/lib/odoo --init=crm \
+                --stop-after-init --no-http
+              /entrypoint.sh odoo shell --database=credit --data-dir=/var/lib/odoo <<'PY'
+              import os
+              env.ref("base.user_admin").write({"password": os.environ["ODOO_ADMIN_PASSWORD"]})
+              env.cr.commit()
+              PY
+          env:
+            - name: HOST
+              value: odoo-db
+            - name: USER
+              value: odoo
+            - name: PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: odoo-db
+                  key: password
+            - name: ODOO_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: odoo-admin
+                  key: password
+            - name: HOME
+              value: /var/lib/odoo
+          resources:
+            requests:
+              cpu: 100m
+              memory: 320Mi
+            limits:
+              memory: 768Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/odoo
+            - name: conf
+              mountPath: /etc/odoo
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: odoo-data
+        - name: conf
+          secret:
+            secretName: odoo-conf
+            defaultMode: 0440
+        - name: tmp
+          emptyDir: {}

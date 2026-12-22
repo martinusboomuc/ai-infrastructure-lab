@@ -23,9 +23,11 @@ limit, a 10 EUR monthly budget, and no secrets in the repository.
 - [ ] Odoo Community 20 and PostgreSQL on k3s, synced by Argo CD, with memory limits and
       persistent storage
 - [ ] A technical user `credit-desk` with CRM rights only, and an API key with an expiry date
-- [ ] An Azure Communication Services resource and an Email resource with an Azure managed
+- [x] An Azure Communication Services resource and an Email resource with an Azure managed
       domain, created in Terraform, with the data location in Europe
-- [ ] One email sent from the managed domain to the owner's mailbox
+- [x] One email sent from the managed domain to the owner's mailbox. It arrived on 2026-12-22,
+      in the spam folder. Communication Services is retiring in 2028, so it is used for the demo
+      only (ADR-0018)
 
 **Exit criteria:** an opportunity created and read back through Odoo's JSON-2 API with the
 `credit-desk` key, and one email from the managed domain received. If Email is blocked on the subscription,
