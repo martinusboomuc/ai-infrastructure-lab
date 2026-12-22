@@ -20,6 +20,13 @@ class CrmLead(models.Model):
         "Model decision",
         copy=False,
         tracking=True,
+        help="A flag refers the case to a person. It is not a refusal.",
+    )
+    credit_outcome = fields.Selection(
+        [("granted", "Granted"), ("declined", "Declined")],
+        "Analyst's decision",
+        copy=False,
+        tracking=True,
     )
     credit_model_version = fields.Char("Model version", copy=False)
     credit_explanation = fields.Text("Explanation", copy=False)
