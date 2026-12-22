@@ -1,0 +1,117 @@
+# The Entra ID federated credential trusts exactly this subject,
+# system:serviceaccount:credit-desk:credit-desk (infrastructure/terraform/azure/credit-desk.tf).
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: credit-desk
+automountServiceAccountToken: false
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: credit-desk
+  labels:
+    app.kubernetes.io/name: credit-desk
+spec:
+  # Drafts are in the server's memory, so there is one replica, and a release stops the old pod
+  # before it starts the new one.
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: credit-desk
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: credit-desk
+    spec:
+      serviceAccountName: credit-desk
+      # No token for the Kubernetes API. The one mounted below is for Entra ID only.
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: credit-desk
+          image: ghcr.io/martinusboomuc/ai-infrastructure-lab/credit-desk
+          ports:
+            - name: http
+              containerPort: 3000
+          envFrom:
+            # ODOO_API_KEY, BANKML_API_KEY and BANKML_EXAMPLES_URL_CREDIT. Created by hand, never
+            # committed: see credit-desk/README.md, "Deploying".
+            - secretRef:
+                name: credit-desk
+          env:
+            # Kubernetes sets HOSTNAME to the pod's name, and Next.js listens on that value.
+            - name: HOSTNAME
+              value: 0.0.0.0
+            - name: ODOO_URL
+              value: http://odoo.odoo.svc.cluster.local:8069
+            - name: BANKML_API_URL
+              value: https://bankml-credit-serving.delightfulgrass-66b6c9e3.spaincentral.azurecontainerapps.io
+            - name: ACS_ENDPOINT
+              value: https://boomlab-credit-desk.europe.communication.azure.com
+            - name: ACS_SENDER
+              value: donotreply@c2ff22bc-edac-494f-bbf8-aaa3e9a766c1.azurecomm.net
+            # Workload identity (docs/decisions/0015), as `credit-desk`, which can only send email.
+            # Identifiers, not secrets.
+            - name: AZURE_CLIENT_ID
+              value: 44d86dcc-5c53-40a5-b26b-0c77a21ffea0
+            - name: AZURE_TENANT_ID
+              value: c9322745-be57-4284-97d2-b52fe9f6ba4e
+            - name: AZURE_FEDERATED_TOKEN_FILE
+              value: /var/run/secrets/azure/tokens/azure-identity-token
+          volumeMounts:
+            - name: azure-identity-token
+              mountPath: /var/run/secrets/azure/tokens
+              readOnly: true
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 50m
+              memory: 96Mi
+            limits:
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+      volumes:
+        - name: azure-identity-token
+          projected:
+            sources:
+              - serviceAccountToken:
+                  path: azure-identity-token
+                  audience: api://AzureADTokenExchange
+                  expirationSeconds: 3600
+---
+# On the LAN and the tailnet at http://k8s-01:30085. The app has no sign-in.
+apiVersion: v1
+kind: Service
+metadata:
+  name: credit-desk
+spec:
+  type: NodePort
+  selector:
+    app.kubernetes.io/name: credit-desk
+  ports:
+    - name: http
+      port: 3000
+      targetPort: http
+      nodePort: 30085

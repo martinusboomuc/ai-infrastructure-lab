@@ -1,0 +1,15 @@
+# The Credit desk (docs/decisions/0018), synced by the Argo CD Application in
+# infrastructure/homelab/k3s/argocd/apps/.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: credit-desk
+
+resources:
+  - credit-desk.yaml
+
+# Pinned to the commit the image was built from (.github/workflows/credit-desk-image.yml). A new
+# release is a commit that changes this tag.
+images:
+  - name: ghcr.io/martinusboomuc/ai-infrastructure-lab/credit-desk
+    newTag: 34f657c51de0
