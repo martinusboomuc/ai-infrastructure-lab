@@ -11,9 +11,11 @@ export function rewordDraft(summary: string): string {
     .replace(/\btowards? a pass\b/gi, "in favour of granting the credit");
 }
 
-/** Model words that mean nothing to an applicant. */
-export function hasModelTerms(reason: string): boolean {
-  return /\bflag(s|ged|ging)?\b|\btowards? a pass\b/i.test(reason);
+/** The first of the model's words left in the text, which mean nothing to an applicant. The draft
+ * writes "pass" in several ways ("a pass decision", "the decision to pass"), so the word itself is
+ * refused. */
+export function findModelTerm(reason: string): string | null {
+  return /\b(flag(s|ged|ging)?|pass|normali[sz]ed)\b/i.exec(reason)?.[0] ?? null;
 }
 
 export interface Letter {

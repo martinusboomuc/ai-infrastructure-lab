@@ -3,7 +3,7 @@
 The screen a credit analyst works from ([ADR-0018](../docs/decisions/0018-credit-applications-from-a-crm-through-a-credit-desk.md)).
 It lists the credit applications held in Odoo, asks BankML for its view on one, and sends the
 applicant a letter with the analyst's decision. Next.js and TypeScript, planned to run on k3s like
-Nexus. The deployment is still open in the [roadmap](../docs/roadmap/crm-integration.md), Task 3.
+Nexus. The manifests are still open in the [roadmap](../docs/roadmap/crm-integration.md), Task 3.
 
 ## The steps of an application
 
@@ -76,5 +76,7 @@ other settings in `.env.example`; without them the page names the one that is mi
 ## Checks
 
 `npm run lint`, `npm run typecheck`, `npm test` and `npm run build`. CI runs them on every pull
-request that touches this directory. Dependencies are pinned to exact versions that are at least
+request that touches this directory, then builds the image and starts it without root or a writable
+disk. A push to main publishes the image
+([workflow](../.github/workflows/credit-desk-image.yml)). Dependencies are pinned to exact versions that are at least
 two weeks old.

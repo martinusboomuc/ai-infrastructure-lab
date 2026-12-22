@@ -32,4 +32,12 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
-      - run: npm run build
+
+      # The image is built and started the way k3s runs it, but not pushed.
+      - name: Build the image
+        run: docker build -t credit-desk:test .
+      - name: Start the image without root or a writable disk
+        run: |
+          docker run -d --name credit-desk --read-only --cap-drop ALL --memory 256m -p 3000:3000 credit-desk:test
+          curl -sS --fail --retry 20 --retry-delay 1 --retry-all-errors http://localhost:3000/api/health \
+            || { docker logs credit-desk; exit 1; }

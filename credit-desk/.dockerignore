@@ -1,0 +1,7 @@
+# Only what the build needs. Settings are given to the running container, never to the image.
+*
+!package.json
+!package-lock.json
+!next.config.ts
+!tsconfig.json
+!src/
