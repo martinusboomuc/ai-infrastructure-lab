@@ -67,6 +67,8 @@ spec:
             - --db-filter=^credit$
             - --no-database-list
             - --data-dir=/var/lib/odoo
+            # Odoo 20 listens on 127.0.0.1 by default, which the probes and the Service cannot reach.
+            - --http-interface=0.0.0.0
             # Threaded mode with one cron thread, to stay within the memory limit.
             - --workers=0
             - --max-cron-threads=1
