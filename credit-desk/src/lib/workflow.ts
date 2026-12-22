@@ -3,7 +3,7 @@ import "server-only";
 import { type Application, isOutcome, type Stage } from "@/lib/application";
 import { explain, predict, recordReview } from "@/lib/bankml";
 import { getCase } from "@/lib/cases";
-import { hasModelTerms, MAX_REASON, MAX_REVIEWER, rewordDraft, writeLetter } from "@/lib/letter";
+import { findModelTerm, MAX_REASON, MAX_REVIEWER, rewordDraft, writeLetter } from "@/lib/letter";
 import { sendLetter } from "@/lib/mail";
 import { memory } from "@/lib/memory";
 import { getApplication, getContactEmail, moveTo } from "@/lib/odoo";
@@ -97,9 +97,10 @@ export function decide(id: number, review: Review): Promise<void> {
     if (!reason || reason.length > MAX_REASON) {
       throw new RefusedError(`Give the reasons, up to ${MAX_REASON} characters.`);
     }
-    if (hasModelTerms(reason)) {
+    const term = findModelTerm(reason);
+    if (term) {
       throw new RefusedError(
-        "The reasons still use the model's words, such as “flag”. Rewrite them for the applicant.",
+        `The reasons still use the model's word “${term}”. Rewrite them for the applicant.`,
       );
     }
     const edited = reason !== draft.reason.trim();

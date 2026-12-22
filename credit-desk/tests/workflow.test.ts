@@ -186,7 +186,10 @@ test.each([
   ["an invented outcome", { outcome: "maybe" }, /grant or decline/],
   ["no reasons", { reason: " \n" }, /reasons/],
   ["reasons that are too long", { reason: "a".repeat(2001) }, /reasons/],
-  ["the model's words", { reason: "This was flagged." }, /model's words/],
+  ["the word flag", { reason: "This was flagged." }, /model's word “flagged”/],
+  ["a pass decision", { reason: "All of it resulted in a pass decision." }, /model's word “pass”/],
+  ["the decision to pass", { reason: "The decision to pass the application." }, /word “pass”/],
+  ["a normalised score", { reason: "A normalised credit score helped." }, /word “normalised”/],
   ["another draft", { explanationId: "other" }, /no longer the current/],
 ])("refuses a decision with %s", async (_name, changes, message) => {
   await score(1);
