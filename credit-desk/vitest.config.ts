@@ -9,5 +9,9 @@ export default defineConfig({
       "server-only": fileURLToPath(new URL("./tests/server-only.ts", import.meta.url)),
     },
   },
-  test: { include: ["tests/**/*.test.ts"] },
+  test: {
+    include: ["tests/**/*.test.ts"],
+    // Set explicitly, because on GitHub Vitest otherwise adds a job summary with emoji in it.
+    reporters: ["default"],
+  },
 });
