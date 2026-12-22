@@ -13,6 +13,7 @@ on:
     paths:
       - 'credit-desk/**'
       - '!credit-desk/README.md'
+      - '!credit-desk/deploy/**'
       - '.github/workflows/credit-desk-image.yml'
   workflow_dispatch:
 

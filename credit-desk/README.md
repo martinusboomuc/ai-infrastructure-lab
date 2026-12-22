@@ -2,8 +2,8 @@
 
 The screen a credit analyst works from ([ADR-0018](../docs/decisions/0018-credit-applications-from-a-crm-through-a-credit-desk.md)).
 It lists the credit applications held in Odoo, asks BankML for its view on one, and sends the
-applicant a letter with the analyst's decision. Next.js and TypeScript, planned to run on k3s like
-Nexus. The manifests are still open in the [roadmap](../docs/roadmap/crm-integration.md), Task 3.
+applicant a letter with the analyst's decision. Next.js and TypeScript, on k3s at
+`http://k8s-01:30085`, on the LAN and the tailnet.
 
 ## The steps of an application
 
@@ -73,10 +73,31 @@ npm run dev -- --hostname 127.0.0.1
 Then open `http://127.0.0.1:3000`. This is enough to read. Scoring and the letter also need the
 other settings in `.env.example`; without them the page names the one that is missing.
 
+## Deploying
+
+Argo CD syncs [`deploy/k8s`](deploy/k8s). A release is two pull requests: the merge of the change
+builds the image, and a second one sets its tag in `kustomization.yaml`.
+
+The namespace and its one Secret are created by hand before the first sync. On `k8s-01`:
+
+```
+sudo k3s kubectl create namespace credit-desk
+```
+
+Then from the Mac. The two keys come from the Keychain and the SAS URL from the Secret Nexus uses.
+Nothing is printed. The same command updates the Secret after a rotation:
+
+```
+{ security find-generic-password -a credit-desk -s odoo-api-key -w; security find-generic-password -a credit-desk -s bankml-api-key -w; } | ssh k8s-01 'd=$(mktemp -d) && read -r o && read -r b && [ -n "$o" ] && [ ${#b} -eq 64 ] && printf %s "$o" > $d/o && printf %s "$b" > $d/b && sudo k3s kubectl -n nexus get secret bankml-examples -o jsonpath="{.data.BANKML_EXAMPLES_URL_CREDIT}" | base64 -d > $d/s && [ -s $d/s ] && sudo k3s kubectl -n credit-desk create secret generic credit-desk --from-file=ODOO_API_KEY=$d/o --from-file=BANKML_API_KEY=$d/b --from-file=BANKML_EXAMPLES_URL_CREDIT=$d/s --dry-run=client -o yaml | sudo k3s kubectl apply -f - ; rm -rf $d'
+```
+
+After a rotation, restart the app so it reads the new values:
+`sudo k3s kubectl -n credit-desk rollout restart deploy/credit-desk`. The Odoo key lasts one month.
+
 ## Checks
 
 `npm run lint`, `npm run typecheck`, `npm test` and `npm run build`. CI runs them on every pull
 request that touches this directory, then builds the image and starts it without root or a writable
 disk. A push to main publishes the image
-([workflow](../.github/workflows/credit-desk-image.yml)). Dependencies are pinned to exact versions that are at least
-two weeks old.
+([workflow](../.github/workflows/credit-desk-image.yml)). Dependencies are pinned to exact versions
+that are at least two weeks old.
