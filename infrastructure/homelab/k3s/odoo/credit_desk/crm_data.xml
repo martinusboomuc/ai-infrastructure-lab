@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="team_credit_applications" model="crm.team">
+        <field name="name">Credit applications</field>
+        <field name="sequence">1</field>
+        <field name="company_id" eval="False"/>
+        <field name="use_opportunities" eval="True"/>
+    </record>
+
+    <!-- None of these is a won stage: an application that ends in a letter may have been declined. -->
+    <record id="stage_new" model="crm.stage">
+        <field name="name">New</field>
+        <field name="sequence">1</field>
+        <field name="team_ids" eval="[(6, 0, [ref('team_credit_applications')])]"/>
+    </record>
+    <record id="stage_scored" model="crm.stage">
+        <field name="name">Scored</field>
+        <field name="sequence">2</field>
+        <field name="team_ids" eval="[(6, 0, [ref('team_credit_applications')])]"/>
+    </record>
+    <record id="stage_decided" model="crm.stage">
+        <field name="name">Decided</field>
+        <field name="sequence">3</field>
+        <field name="team_ids" eval="[(6, 0, [ref('team_credit_applications')])]"/>
+    </record>
+    <record id="stage_letter_sent" model="crm.stage">
+        <field name="name">Letter sent</field>
+        <field name="sequence">4</field>
+        <field name="team_ids" eval="[(6, 0, [ref('team_credit_applications')])]"/>
+    </record>
+
+    <!-- Odoo's own stages belong to no team, so every team would show them. Applied when the
+         module is installed; Odoo protects these records from later updates. -->
+    <record id="crm.stage_lead1" model="crm.stage">
+        <field name="team_ids" eval="[(4, ref('sales_team.team_sales_department'))]"/>
+    </record>
+    <record id="crm.stage_lead2" model="crm.stage">
+        <field name="team_ids" eval="[(4, ref('sales_team.team_sales_department'))]"/>
+    </record>
+    <record id="crm.stage_lead3" model="crm.stage">
+        <field name="team_ids" eval="[(4, ref('sales_team.team_sales_department'))]"/>
+    </record>
+    <record id="crm.stage_lead4" model="crm.stage">
+        <field name="team_ids" eval="[(4, ref('sales_team.team_sales_department'))]"/>
+    </record>
+</odoo>

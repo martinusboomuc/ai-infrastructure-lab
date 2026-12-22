@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Read-only on the screen: the seed script and the Credit desk write these through the API. -->
+    <record id="crm_lead_view_form" model="ir.ui.view">
+        <field name="name">crm.lead.form.credit.desk</field>
+        <field name="model">crm.lead</field>
+        <field name="inherit_id" ref="crm.crm_lead_view_form"/>
+        <field name="arch" type="xml">
+            <page name="internal_notes" position="before">
+                <page name="credit" string="Credit decision" invisible="not credit_applicant_id">
+                    <group>
+                        <group>
+                            <field name="credit_applicant_id" readonly="1"/>
+                            <field name="credit_decision" readonly="1"/>
+                            <field name="credit_reviewer" readonly="1"/>
+                        </group>
+                        <group>
+                            <field name="credit_model_version" readonly="1"/>
+                            <field name="credit_request_id" readonly="1"/>
+                        </group>
+                    </group>
+                    <field name="credit_explanation" readonly="1" placeholder="Not decided yet"/>
+                </page>
+            </page>
+        </field>
+    </record>
+</odoo>
