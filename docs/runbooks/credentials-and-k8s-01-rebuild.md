@@ -142,7 +142,8 @@ value machine to machine, never on screen: read the current value, swap the one 
 back with `az keyvault secret set --file`.
 
 - `replay`: k3s `bankml/bankml-api-key`, same pattern as the storage Secret above.
-- `crm`: the Mac's Keychain and k3s `credit-desk/credit-desk`, `BANKML_API_KEY`.
+- `crm`: the Mac's Keychain and k3s `credit-desk/credit-desk`, `BANKML_API_KEY`, set together with
+  the Odoo key ([Credit desk README](../../credit-desk/README.md), "Deploying").
 - `prometheus`: `monitoring-01`'s `secrets/bankml-api-key`, owned by uid `65534`, mode `400`
   ([monitoring README](../../infrastructure/homelab/monitoring/README.md)).
 
@@ -212,9 +213,11 @@ syncs the workloads that read them, or those pods start and fail until they do.
    The new cluster signs with a new key. Republish the discovery document and keys as in the
    [k3s README](../../infrastructure/homelab/k3s/README.md), "Workload identity", or the Nexus
    copilot cannot reach Azure.
-5. **Namespaces and Secrets.** Create the `nexus` and `bankml` namespaces, then the four Secrets
-   from the inventory, using the commands in the rotation sections above. Generate new values
-   rather than recovering old ones:
+5. **Namespaces and Secrets.** Create the `nexus`, `bankml`, `odoo` and `credit-desk` namespaces,
+   then their Secrets from the inventory, using the commands in the rotation sections above and in
+   the READMEs of [Odoo](../../infrastructure/homelab/k3s/odoo/README.md) and the
+   [Credit desk](../../credit-desk/README.md). The Credit desk's Secret needs an Odoo API key, so
+   it comes after Odoo runs again. Generate new values rather than recovering old ones:
    - a new `replay` pair in the Key Vault secret `bankml-api-keys`;
    - a new Tailscale client;
    - a new Grafana token.
@@ -227,13 +230,15 @@ syncs the workloads that read them, or those pods start and fail until they do.
 7. **Admin access.** Read the initial password on `k8s-01`, change it in the UI, then delete
    `argocd-initial-admin-secret`.
 8. **Check.**
-   - `sudo k3s kubectl -n argocd get applications` shows all five Synced and Healthy.
+   - `sudo k3s kubectl -n argocd get applications` shows all of them Synced and Healthy.
    - Prometheus targets `node-k8s-01`, `kube-state-metrics` and `argocd` are up.
    - `http://k8s-01/` shows the Nexus room with live presence.
    - A drift job created from the CronJob completes.
 
-No data is lost with the VM. Prediction logs, drift history and the model registry are in Azure
-and on `docker-01`; the cluster only runs jobs and the Nexus frontend.
+The CRM is lost with the VM: Odoo's database and filestore are on its disk and have no backup. The
+demonstration applications come back with the seed script (Odoo README), as new ones without their
+decisions. Nothing else is lost. Prediction logs, drift history and the model registry are in
+Azure and on `docker-01`.
 
 ## History
 
