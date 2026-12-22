@@ -8,13 +8,25 @@ export function isStage(value: unknown): value is Stage {
   return STAGES.includes(value as Stage);
 }
 
+export type ModelDecision = "flag" | "pass";
+export type Outcome = "granted" | "declined";
+
+export function isOutcome(value: unknown): value is Outcome {
+  return value === "granted" || value === "declined";
+}
+
 export interface Application {
   id: number;
   applicantId: string;
   name: string;
+  contactId: number | null;
   stage: Stage;
   receivedAt: string;
-  decision: "flag" | "pass" | null;
+  /** What the model said. A flag refers the case to a person; it is not a refusal. */
+  decision: ModelDecision | null;
+  /** What the analyst decided. The letter carries this one. */
+  outcome: Outcome | null;
+  requestId: string | null;
   modelVersion: string | null;
   explanation: string | null;
   reviewer: string | null;

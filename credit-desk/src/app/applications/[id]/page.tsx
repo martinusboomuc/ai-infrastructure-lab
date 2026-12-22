@@ -9,6 +9,8 @@ import { getCase } from "@/lib/cases";
 import { describeCase } from "@/lib/facts";
 import { getApplication } from "@/lib/odoo";
 
+import { Decision } from "./decision";
+
 export const metadata: Metadata = { title: "Application" };
 
 export default async function ApplicationPage({ params }: PageProps<"/applications/[id]">) {
@@ -40,6 +42,7 @@ export default async function ApplicationPage({ params }: PageProps<"/applicatio
           </li>
         ))}
       </ol>
+      <Decision application={application} />
       <CaseFacts applicantId={application.applicantId} />
     </>
   );

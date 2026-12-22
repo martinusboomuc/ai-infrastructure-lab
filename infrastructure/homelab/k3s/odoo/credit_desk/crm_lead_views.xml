@@ -12,6 +12,7 @@
                         <group>
                             <field name="credit_applicant_id" readonly="1"/>
                             <field name="credit_decision" readonly="1"/>
+                            <field name="credit_outcome" readonly="1"/>
                             <field name="credit_reviewer" readonly="1"/>
                         </group>
                         <group>

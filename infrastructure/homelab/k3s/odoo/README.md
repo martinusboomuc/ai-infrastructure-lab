@@ -68,7 +68,7 @@ A password changed in the UI is overwritten on the next sync.
 
 `credit_desk/` is a small Odoo module with what the Credit desk needs in the CRM: the
 `Credit applications` sales team, its four stages, and the fields on an opportunity for the
-applicant, the decision and the review. The technical user cannot create any of these, and a
+applicant, the model's decision, the analyst's decision and the review. The technical user cannot create any of these, and a
 module keeps them in Git instead of in the UI.
 
 Kustomize turns the directory into a ConfigMap that is mounted in Odoo. A change to the module

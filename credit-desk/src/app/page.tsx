@@ -6,6 +6,8 @@ import { countByStage, listApplications } from "@/lib/odoo";
 import { formatDate } from "./format";
 import { UpstreamNotice } from "./notice";
 
+const OUTCOMES = { granted: "Granted", declined: "Declined" };
+
 export default async function ApplicationsPage({ searchParams }: PageProps<"/">) {
   const requested = (await searchParams).stage;
   const stage = isStage(requested) ? requested : "New";
@@ -48,6 +50,7 @@ export default async function ApplicationsPage({ searchParams }: PageProps<"/">)
                 <th scope="col">Applicant</th>
                 <th scope="col">Application</th>
                 <th scope="col">Received</th>
+                <th scope="col">Decision</th>
                 <th scope="col">Reviewed by</th>
               </tr>
             </thead>
@@ -59,6 +62,7 @@ export default async function ApplicationsPage({ searchParams }: PageProps<"/">)
                   </th>
                   <td className="number">{application.applicantId}</td>
                   <td>{formatDate(application.receivedAt)}</td>
+                  <td>{application.outcome ? OUTCOMES[application.outcome] : "Open"}</td>
                   <td>{application.reviewer ?? "Not reviewed"}</td>
                 </tr>
               ))}

@@ -1,22 +1,33 @@
 # Credit desk
 
 The screen a credit analyst works from ([ADR-0018](../docs/decisions/0018-credit-applications-from-a-crm-through-a-credit-desk.md)).
-It lists the credit applications held in Odoo and shows each applicant's case. Next.js and
-TypeScript, planned to run on k3s like Nexus.
+It lists the credit applications held in Odoo, asks BankML for its view on one, and sends the
+applicant a letter with the analyst's decision. Next.js and TypeScript, planned to run on k3s like
+Nexus. The deployment is still open in the [roadmap](../docs/roadmap/crm-integration.md), Task 3.
 
-## What works today
+## The steps of an application
 
-- The applications of the `Credit applications` team, by stage.
-- One application, with its place in the pipeline and the facts of its case.
+| Stage | What happens |
+| --- | --- |
+| `New` | The analyst reads the case and asks for a score. BankML returns a decision and a draft explanation. |
+| `Scored` | The analyst grants or declines the credit, writes the reasons from the draft, and sees the letter before it goes. Or rejects the draft and scores again. |
+| `Decided` | The review is in BankML and the decision in Odoo. If the letter failed, the page says why and offers to send it again. |
+| `Letter sent` | Azure has handed the letter over. |
 
-Scoring, the review, the letter and the deployment are the open items of Task 3 in the
-[roadmap](../docs/roadmap/crm-integration.md). Until then the app only reads.
+**The model does not decide.** Its `flag` means "refer to a person", not "refuse". The analyst's
+decision is a separate field in the CRM, nothing is selected in advance, and a decision against the
+model needs the analyst's own reasons. The letter is refused while it still uses the model's words.
+
+**The order protects the record.** The review is stored in BankML first. If that fails, the CRM
+gets no decision and no letter goes out.
 
 ## How it reads data
 
 ```
 browser → Credit desk server → Odoo JSON-2 API      the applications
                              → Azure Blob Storage   the applicants' cases (examples.json)
+                             → BankML API           the score, the explanation, the review
+                             → Azure email          the letter
 ```
 
 The browser calls only this server. Modules that hold a credential import `server-only`, which
@@ -25,18 +36,27 @@ fails the build if browser code imports them.
 - **Odoo:** as the `credit-desk` user, limited to the credit team in every query.
 - **Cases:** from the credit examples of the test bench, kept in memory for an hour. The file also
   holds what really happened to each applicant. The server drops it, so the analyst cannot see it.
-- **Failures:** when Odoo or Azure does not answer, the page says which one. Messages never hold
-  an address, a key or a response body.
+- **BankML:** with its own client key, `crm`. Requests are marked as test traffic, so drift does
+  not count them.
+- **Email:** Azure Communication Services, with the server's own identity and no key.
+- **Failures:** when a service does not answer, the page says which one. Messages never hold an
+  address, a key or a response body.
 
 ## What it does not do
 
 - **It has no sign-in.** Like Nexus, it is meant for the LAN and the tailnet only, and everyone
-  who can reach it can use it. A real deployment needs single sign-on.
+  who can reach it can use it. The reviewer types their own name, so it is not proof of who
+  decided. A real deployment needs single sign-on.
+- **It does not keep drafts across a restart.** They are in the server's memory, because the CRM
+  gets a decision only after a review. After a restart the analyst scores again. The app has to run
+  as one replica.
+- **It does not know if a letter arrived.** Azure confirms that it handed the letter over. The
+  managed domain sends at most 5 a minute and 10 an hour, and may land in spam.
 - **It does not show the applicant's gender,** although the model receives it.
 
 ## Running it locally
 
-From this directory, on the owner's Mac and with the homelab up. The key comes from the Keychain
+With Node 24 (`.nvmrc`), from this directory, on the owner's Mac and with the homelab up. The key comes from the Keychain
 and the SAS URL from the Secret that Nexus uses. Neither is printed or written to a file:
 
 ```
@@ -50,7 +70,8 @@ BANKML_EXAMPLES_URL_CREDIT="$(ssh k8s-01 "sudo k3s kubectl -n nexus get secret b
 npm run dev -- --hostname 127.0.0.1
 ```
 
-Then open `http://127.0.0.1:3000`.
+Then open `http://127.0.0.1:3000`. This is enough to read. Scoring and the letter also need the
+other settings in `.env.example`; without them the page names the one that is missing.
 
 ## Checks
 

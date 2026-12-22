@@ -1,6 +1,6 @@
 import "server-only";
 
-import { type Application, isStage, type Stage } from "@/lib/application";
+import { type Application, isOutcome, isStage, type Stage } from "@/lib/application";
 import { setting, UpstreamError } from "@/lib/upstream";
 
 const TEAM = "Credit applications";
@@ -12,6 +12,8 @@ const FIELDS = [
   "create_date",
   "credit_applicant_id",
   "credit_decision",
+  "credit_outcome",
+  "credit_request_id",
   "credit_model_version",
   "credit_explanation",
   "credit_reviewer",
@@ -68,10 +70,13 @@ export function parseApplication(record: Record<string, unknown>): Application |
     id: record.id,
     applicantId,
     name: label(record.partner_id) ?? "Unknown applicant",
+    contactId: Array.isArray(record.partner_id) ? Number(record.partner_id[0]) : null,
     stage,
     // Odoo sends UTC without a zone: "2026-12-22 20:10:00".
     receivedAt: `${created.replace(" ", "T")}Z`,
     decision: decision === "flag" || decision === "pass" ? decision : null,
+    outcome: isOutcome(record.credit_outcome) ? record.credit_outcome : null,
+    requestId: text(record.credit_request_id),
     modelVersion: text(record.credit_model_version),
     explanation: text(record.credit_explanation),
     reviewer: text(record.credit_reviewer),
@@ -99,6 +104,37 @@ export async function listApplications(): Promise<Application[]> {
 export async function getApplication(id: number): Promise<Application | null> {
   const [application] = await search([["id", "=", id]], 1);
   return application ?? null;
+}
+
+export interface DecisionRecord {
+  credit_request_id: string;
+  credit_decision: "flag" | "pass";
+  credit_outcome: "granted" | "declined";
+  credit_model_version: string;
+  credit_explanation: string;
+  credit_reviewer: string;
+}
+
+/** Moves an application to a stage and, with it in the same write, stores the decision. */
+export async function moveTo(id: number, stage: Stage, decision?: DecisionRecord): Promise<void> {
+  const stages = await call("crm.stage/search_read", {
+    domain: [["name", "=", stage], ["team_ids.name", "=", TEAM]],
+    fields: ["id"],
+    limit: 2,
+  });
+  if (!Array.isArray(stages) || stages.length !== 1) {
+    throw new UpstreamError(`The CRM does not have one stage named ${stage} for the credit team.`);
+  }
+  await call("crm.lead/write", { ids: [id], vals: { stage_id: stages[0].id, ...decision } });
+}
+
+export async function getContactEmail(contactId: number): Promise<string | null> {
+  const contacts = await call("res.partner/search_read", {
+    domain: [["id", "=", contactId]],
+    fields: ["email"],
+    limit: 1,
+  });
+  return Array.isArray(contacts) && contacts.length === 1 ? text(contacts[0].email) : null;
 }
 
 export function countByStage(applications: Application[]): Record<Stage, number> {
