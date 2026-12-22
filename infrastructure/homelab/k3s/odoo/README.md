@@ -42,8 +42,9 @@ unset ODOO_ADMIN_PASSWORD
    installs the base modules on that first start. Until the next step has run, the admin user
    has Odoo's default password. The UI is on the LAN and the tailnet only.
 2. **Once the Deployment is healthy, the `odoo-init` Job runs as an Argo CD PostSync hook.** It
-   installs the CRM app and sets the admin password from `odoo-admin`. It runs again on every
-   sync, which is harmless and keeps the password equal to the Secret.
+   installs the CRM app and the `credit_desk` module, and sets the admin password from
+   `odoo-admin`. It runs again on every sync, which is harmless and keeps the password equal to
+   the Secret.
 
 Check it:
 
@@ -62,6 +63,38 @@ Then sign in at `http://k8s-01:30084` as `admin`.
    `sudo k3s kubectl -n argocd patch application odoo --type merge -p '{"operation":{"sync":{}}}'`
 
 A password changed in the UI is overwritten on the next sync.
+
+## The `credit_desk` module
+
+`credit_desk/` is a small Odoo module with what the Credit desk needs in the CRM: the
+`Credit applications` sales team, its four stages, and the fields on an opportunity for the
+applicant, the decision and the review. The technical user cannot create any of these, and a
+module keeps them in Git instead of in the UI.
+
+Kustomize turns the directory into a ConfigMap that is mounted in Odoo. A change to the module
+restarts Odoo, and the `odoo-init` Job then updates the module in the database. A new file has to
+be added to `kustomization.yaml`. Between the restart and the end of the Job, pages that use a new
+field can fail.
+
+Odoo's own stages (`New`, `Qualified`, `Proposition`, `Won`) are limited to the `Sales` team, so
+they do not show in `Credit applications`.
+
+## Demo applications
+
+`seed.py` creates 20 applications in `New`, each with an invented contact. It skips the ones that
+exist, so it can run again. It runs on the owner's Mac, with the API key from the Keychain and the
+SAS URL from the Secret that Nexus uses. Neither is printed:
+
+```
+read -r SEED_EMAIL
+SEED_EMAIL="$SEED_EMAIL" \
+ODOO_API_KEY="$(security find-generic-password -a credit-desk -s odoo-api-key -w)" \
+EXAMPLES_URL="$(ssh k8s-01 "sudo k3s kubectl -n nexus get secret bankml-examples -o jsonpath='{.data.BANKML_EXAMPLES_URL_CREDIT}' | base64 -d")" \
+python3 infrastructure/homelab/k3s/odoo/seed.py
+```
+
+`SEED_EMAIL` is the mailbox that receives the letters. Contact 3, for example, gets
+`name+credit-3@domain`, so the mail provider has to support plus addressing.
 
 ## The `credit-desk` user and its API key
 
@@ -87,4 +120,4 @@ The data is invented and the seed script recreates it.
 2. Delete the namespace: `sudo k3s kubectl delete namespace odoo`. With `local-path`, deleting
    the PVCs deletes their data.
 3. Create the Secrets again and sync.
-4. Create the `credit-desk` user and its API key again.
+4. Create the `credit-desk` user and its API key again, then run `seed.py`.
