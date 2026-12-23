@@ -1,0 +1,9 @@
+# n8n, which reports waiting credit applications to Discord (docs/decisions/0018), synced by the
+# Argo CD Application in ../argocd/apps/.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: n8n
+
+resources:
+  - n8n.yaml
