@@ -1,0 +1,159 @@
+{
+  "id": "creditAppWaiting",
+  "name": "Credit applications waiting",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 9 * * 1-5"
+            }
+          ]
+        }
+      },
+      "id": "a1",
+      "name": "Weekdays at 09:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "a2",
+      "name": "Run by hand",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://odoo.odoo.svc.cluster.local:8069/json/2/crm.lead/search_read",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"domain\": [\n    [\n      \"credit_applicant_id\",\n      \"!=\",\n      false\n    ],\n    [\n      \"stage_id.name\",\n      \"=\",\n      \"New\"\n    ]\n  ],\n  \"fields\": [\n    \"credit_applicant_id\",\n    \"create_date\"\n  ],\n  \"order\": \"create_date, id\"\n}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "a3",
+      "name": "Read applications in New",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        90
+      ],
+      "onError": "continueErrorOutput",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Odoo, n8n user"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "webhook",
+        "operation": "sendLegacy",
+        "content": "={{ $input.all().length === 1 ? '1 credit application is' : $input.all().length + ' credit applications are' }} waiting in New.\nOldest: {{ $input.first().json.credit_applicant_id }}, received {{ DateTime.fromSQL($input.first().json.create_date, { zone: 'utc' }).setZone('Europe/Amsterdam').toFormat('d LLL yyyy, HH:mm') }}.\nhttp://k8s-01:30085",
+        "options": {}
+      },
+      "id": "a4",
+      "name": "Report to Discord",
+      "type": "n8n-nodes-base.discord",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ],
+      "executeOnce": true,
+      "credentials": {
+        "discordWebhookApi": {
+          "id": "",
+          "name": "Discord, credit applications"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "webhook",
+        "operation": "sendLegacy",
+        "content": "The waiting credit applications could not be read from Odoo. The API key of the n8n user may have expired.",
+        "options": {}
+      },
+      "id": "a5",
+      "name": "Report the failure",
+      "type": "n8n-nodes-base.discord",
+      "typeVersion": 2,
+      "position": [
+        480,
+        180
+      ],
+      "executeOnce": true,
+      "credentials": {
+        "discordWebhookApi": {
+          "id": "",
+          "name": "Discord, credit applications"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Weekdays at 09:00": {
+      "main": [
+        [
+          {
+            "node": "Read applications in New",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run by hand": {
+      "main": [
+        [
+          {
+            "node": "Read applications in New",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read applications in New": {
+      "main": [
+        [
+          {
+            "node": "Report to Discord",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Report the failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Amsterdam"
+  }
+}

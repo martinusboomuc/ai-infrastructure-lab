@@ -1,0 +1,196 @@
+# n8n Community on SQLite, for one small workflow (README.md in this directory). On the LAN and the
+# tailnet at NodePort 30086.
+#
+# The Secret `n8n-keys` is created by hand before the first sync. Its encryption key protects the
+# credentials n8n stores, so losing it means entering them again.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: n8n
+automountServiceAccountToken: false
+---
+# The SQLite database: the owner account, the workflow, its credentials and its run history.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: n8n-data
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: n8n
+  labels:
+    app.kubernetes.io/name: n8n
+spec:
+  replicas: 1
+  # The volume, and SQLite, can be used by one pod at a time.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: n8n
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: n8n
+    spec:
+      serviceAccountName: n8n
+      automountServiceAccountToken: false
+      # Without this, Kubernetes adds an N8N_PORT variable for the Service, which n8n reads as its
+      # own setting.
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: n8n
+          image: docker.io/n8nio/n8n:3.5.6@sha256:9a233a6b05e1265c17b6969e4e8514529981cb2b9711c8b8e3d5be2b6b44eb03
+          ports:
+            - name: http
+              containerPort: 5678
+          envFrom:
+            # N8N_ENCRYPTION_KEY and N8N_RUNNERS_AUTH_TOKEN.
+            - secretRef:
+                name: n8n-keys
+          env:
+            # n8n runs code in a separate process, a task runner. In external mode it waits for one
+            # to connect, and none is deployed: the workflow has no code, and it saves 90 MB.
+            - name: N8N_RUNNERS_MODE
+              value: external
+            - name: NODE_OPTIONS
+              value: --max-old-space-size=320
+            # Only the nodes the workflow uses. Most of n8n's security advisories are about nodes
+            # that run code or reach other systems, and none of those can be used here.
+            - name: NODES_INCLUDE
+              value: '["n8n-nodes-base.scheduleTrigger","n8n-nodes-base.manualTrigger","n8n-nodes-base.httpRequest","n8n-nodes-base.discord"]'
+            - name: N8N_COMMUNITY_PACKAGES_ENABLED
+              value: "false"
+            # Requests from a workflow cannot reach private addresses, except Odoo.
+            - name: N8N_SSRF_PROTECTION_ENABLED
+              value: "true"
+            - name: N8N_SSRF_ALLOWED_HOSTNAMES
+              value: odoo.odoo.svc.cluster.local
+            - name: N8N_PUBLIC_API_DISABLED
+              value: "true"
+            # Plain HTTP, like the lab's other applications: on the LAN and the tailnet only. With
+            # the default, the browser would not send the session cookie.
+            - name: N8N_SECURE_COOKIE
+              value: "false"
+            - name: GENERIC_TIMEZONE
+              value: Europe/Amsterdam
+            # Nothing about this instance is sent to n8n's makers.
+            - name: N8N_DIAGNOSTICS_ENABLED
+              value: "false"
+            - name: N8N_VERSION_NOTIFICATIONS_ENABLED
+              value: "false"
+            - name: N8N_TEMPLATES_ENABLED
+              value: "false"
+            - name: N8N_PERSONALIZATION_ENABLED
+              value: "false"
+            # Runs are kept for two weeks.
+            - name: EXECUTIONS_DATA_MAX_AGE
+              value: "336"
+          startupProbe:
+            httpGet:
+              path: /healthz/readiness
+              port: http
+            periodSeconds: 5
+            failureThreshold: 36
+          readinessProbe:
+            httpGet:
+              path: /healthz/readiness
+              port: http
+            periodSeconds: 15
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 30
+            timeoutSeconds: 5
+          resources:
+            requests:
+              cpu: 50m
+              memory: 256Mi
+            limits:
+              memory: 640Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: data
+              mountPath: /home/node/.n8n
+            - name: cache
+              mountPath: /home/node/.cache
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: n8n-data
+        - name: cache
+          emptyDir: {}
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: n8n
+spec:
+  type: NodePort
+  selector:
+    app.kubernetes.io/name: n8n
+  ports:
+    - name: http
+      port: 5678
+      targetPort: http
+      nodePort: 30086
+---
+# What n8n can reach: DNS, Odoo, and HTTPS on the internet for Discord. Nothing else on the LAN,
+# the tailnet or the cluster.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: n8n-egress
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: n8n
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - {protocol: UDP, port: 53}
+        - {protocol: TCP, port: 53}
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: odoo
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: odoo
+      ports:
+        - {protocol: TCP, port: 8069}
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except: [10.0.0.0/8, 100.64.0.0/10, 169.254.0.0/16, 172.16.0.0/12, 192.168.0.0/16]
+      ports:
+        - {protocol: TCP, port: 443}
