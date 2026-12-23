@@ -5,11 +5,12 @@ services worth running myself, and Azure for the managed ones. Everything here i
 running, not mocked. Each design decision is recorded as an architecture decision record (ADR),
 and known limitations are written down rather than left out.
 
-The lab contains four projects. Each one is documented on its own and can be read on its own.
+The lab contains five projects. Each one is documented on its own and can be read on its own.
 
 | Project | What it is | What it demonstrates |
 | --- | --- | --- |
 | [BankML Platform](mlops/) | MLOps platform for banking ML, live on Azure | The full model lifecycle, from point-in-time-correct features to drift-triggered retraining, built so that a second domain plugs in without rewriting the core |
+| [AI layer](ai-layer/) | Decision explanations, documentation search, an MCP server and an incident copilot, on Microsoft Foundry | Language models used with no keys, checked in code and evaluated on fixed cases, with a person approving what is sent |
 | [Homelab](infrastructure/homelab/) | Proxmox host with three VMs, provisioned by Terraform | Infrastructure as code, Kubernetes, observability, and private networking on real hardware |
 | [Nexus](nexus/) | Live command center for the homelab | A full-stack application (FastAPI, React) that reads the same live sources as the monitoring stack |
 | [Credit desk](credit-desk/) | The screen a credit analyst decides from, between a CRM and BankML | A TypeScript and Next.js application that integrates Odoo, a model API, Azure email and n8n, with a person making the decision |
@@ -32,17 +33,24 @@ The lab contains four projects. Each one is documented on its own and can be rea
    │                                                                         │
    │  node_exporter on every host  →  Prometheus  →  Grafana  →  Discord     │
    └────────────────────────────┬────────────────────────────────────────────┘
-                                │ Cloudflare Tunnel + Access (MLflow only)
+                                │ HTTPS, opened from the lab
    ┌────────────────────────────┴────────────────────────────────────────────┐
    │ Azure                                                                   │
    │  Container Apps: BankML serving API (image from GHCR)                   │
-   │  Blob Storage: DVC data remote, MLflow artifacts, prediction log        │
-   │  Communication Services: the Credit desk's decision letters             │
+   │  Foundry: chat and embedding models                                     │
+   │  AI Search: index of this repository's documentation                    │
+   │  Blob Storage: DVC data, MLflow artifacts, the models the API serves,   │
+   │    prediction log                                                       │
+   │  Key Vault: secrets of the API and of the k3s cluster                   │
+   │  Communication Services: the Credit desk's letters                      │
    └─────────────────────────────────────────────────────────────────────────┘
 
-   GitHub Actions: lint and test BankML pull requests · build, push and deploy
-   BankML serving · build and push the Nexus and Credit desk images
+   GitHub Actions: lint and test pull requests · scan for secrets · build, push
+   and deploy BankML serving · build and push the Nexus and Credit desk images
 ```
+
+One homelab address is public: MLflow, through a Cloudflare Tunnel that admits only a service token.
+Nothing in the lab uses it today.
 
 The split between self-hosted and managed services is decided in
 [ADR-0001](docs/decisions/0001-hybrid-infrastructure.md). The hardware and VM layout are in
@@ -52,7 +60,8 @@ what is still undecided, is in [network-topology.md](docs/network/network-topolo
 ## BankML Platform
 
 A Credit Risk model, a WoE scorecard champion with a LightGBM challenger, is served from Azure
-Container Apps. Every decision it returns carries SHAP-derived reason codes. The platform covers:
+Container Apps. Every decision it returns carries SHAP-derived reason codes. The API reads its
+models from Blob Storage and does not depend on the homelab. The platform covers:
 
 - Point-in-time-correct feature construction, enforced by a leakage test
 - Pandera data contracts at every pipeline boundary
@@ -64,7 +73,22 @@ Container Apps. Every decision it returns carries SHAP-derived reason codes. The
 Fraud Detection was added afterwards as the portability test. All fraud-specific logic lives in
 one config file, one feature module and one validation schema. The one change it forced in the
 core, a third model type, is documented in [ROADMAP.md](mlops/ROADMAP.md) rather than hidden.
-Twenty-nine ADRs record the reasoning: [mlops/docs/decisions](mlops/docs/decisions/).
+Thirty ADRs record the reasoning: [mlops/docs/decisions](mlops/docs/decisions/).
+
+## AI layer
+
+Four features use a language model on Microsoft Foundry: plain-language explanations of BankML's
+decisions, answers from this repository's documentation with their sources, an MCP server that gives
+Claude Code tools over the lab, and a copilot that diagnoses a firing alert.
+
+- **No keys.** Every caller signs in with its own Entra ID identity and the roles it needs.
+- **Checked in code.** An answer that cites nothing is rejected, and so is an explanation that names a
+  factor the model was not given.
+- **Approved by a person.** The model cannot send anything.
+- **Evaluated.** 28 fixed cases are scored in code and logged to MLflow, two of them prompt
+  injections. A full run costs about 0.024 USD.
+
+The architecture, the security model and the cost are in [ai-layer/README.md](ai-layer/).
 
 ## Homelab
 
