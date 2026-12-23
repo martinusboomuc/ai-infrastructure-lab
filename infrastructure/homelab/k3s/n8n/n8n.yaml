@@ -68,10 +68,11 @@ spec:
               value: external
             - name: NODE_OPTIONS
               value: --max-old-space-size=320
-            # Only the nodes the workflow uses. Most of n8n's security advisories are about nodes
+            # Only the nodes the workflow uses, and noOp, which does nothing and which n8n needs to test
+            # a credential. Most of n8n's security advisories are about nodes
             # that run code or reach other systems, and none of those can be used here.
             - name: NODES_INCLUDE
-              value: '["n8n-nodes-base.scheduleTrigger","n8n-nodes-base.manualTrigger","n8n-nodes-base.httpRequest","n8n-nodes-base.discord"]'
+              value: '["n8n-nodes-base.scheduleTrigger","n8n-nodes-base.manualTrigger","n8n-nodes-base.httpRequest","n8n-nodes-base.discord","n8n-nodes-base.noOp"]'
             - name: N8N_COMMUNITY_PACKAGES_ENABLED
               value: "false"
             # Requests from a workflow cannot reach private addresses, except Odoo.

@@ -25,7 +25,8 @@ If Discord itself fails, nothing is posted. The failed run is listed in n8n unde
 
 ## What it is limited to
 
-- **Nodes.** Only the four the workflow uses can be loaded. Most of n8n's security advisories are
+- **Nodes.** Only the four the workflow uses can be loaded, and `noOp`, which n8n needs to test a
+  credential. Most of n8n's security advisories are
   about nodes that run code or reach other systems.
 - **Code.** No task runner is deployed, so nothing can run a Code node.
 - **Network.** A NetworkPolicy lets it reach DNS, Odoo, and HTTPS on the internet. Not the rest of
