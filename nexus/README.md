@@ -144,42 +144,21 @@ Nexus runs on k3s, from the Kustomize manifests in `deploy/k8s/`. The reasoning 
    ([ADR-0007](../docs/decisions/0007-argocd-gitops-on-k3s.md)). Its sync and health are at
    `http://k8s-01/argocd`. Nothing is applied by hand.
 
-Before the first apply, the Tailscale OAuth client is created once in the Tailscale admin console
-(Settings, Trust credentials) with only the `devices:core:read` scope. Its secret goes into the
-cluster by hand and is never committed. `read -s` keeps it out of the shell history:
+The backend's five Secrets are created from Key Vault `boomlab-k3s-kv` by the External Secrets
+Operator, as `deploy/k8s/external-secrets.yaml` describes
+([ADR-0019](../docs/decisions/0019-k3s-secrets-from-key-vault-with-external-secrets.md)). Three of
+them hold values created in another system's console:
 
-```bash
-sudo k3s kubectl create namespace nexus
-read -s TS_ID; read -s TS_SECRET
-sudo k3s kubectl -n nexus create secret generic tailscale-oauth \
-  --from-literal=TS_OAUTH_CLIENT_ID="$TS_ID" --from-literal=TS_OAUTH_CLIENT_SECRET="$TS_SECRET"
-unset TS_ID TS_SECRET
-```
+- **`tailscale-oauth`:** an OAuth client from the Tailscale admin console (Settings, Trust
+  credentials) with only the `devices:core:read` scope.
+- **`grafana-token`:** a token of a Grafana service account with the Viewer role (Administration,
+  Users and access, Service accounts). The alerts view reads active alerts with it.
+- **`discord-copilot-webhook`:** a webhook of the copilot's own, separate from Grafana's, so
+  revoking one leaves the other working. In Discord, `#homelab-alerts`, Edit Channel,
+  Integrations, Webhooks, New Webhook, named `Nexus copilot`.
 
-The alerts view reads active alerts from Grafana with a service account token. In Grafana, create
-a service account with the Viewer role (Administration, Users and access, Service accounts), add a
-token, and store it the same way:
-
-```bash
-read -s GRAFANA_TOKEN
-sudo k3s kubectl -n nexus create secret generic grafana-token \
-  --from-literal=GRAFANA_TOKEN="$GRAFANA_TOKEN"
-unset GRAFANA_TOKEN
-sudo k3s kubectl -n nexus rollout restart deploy/backend
-```
-
-The incident copilot posts approved messages through a webhook of its own, separate from
-Grafana's, so revoking one leaves the other working. In Discord, `#homelab-alerts`, Edit Channel,
-Integrations, Webhooks, New Webhook, named `Nexus copilot`; copy its URL, then store it the same
-way:
-
-```bash
-read -s WEBHOOK
-sudo k3s kubectl -n nexus create secret generic discord-copilot-webhook \
-  --from-literal=DISCORD_COPILOT_WEBHOOK_URL="$WEBHOOK"
-unset WEBHOOK
-sudo k3s kubectl -n nexus rollout restart deploy/backend
-```
+How to store or change a value is in
+[the credentials runbook](../docs/runbooks/credentials-and-k8s-01-rebuild.md).
 
 The Discord channel links in the same view are set in `deploy/k8s/kustomization.yaml`
 (`DISCORD_HOMELAB_CHANNEL_URL`, `DISCORD_BANKML_CHANNEL_URL`). A channel URL only opens the

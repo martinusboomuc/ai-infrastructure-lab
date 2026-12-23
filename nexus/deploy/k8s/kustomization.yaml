@@ -5,6 +5,7 @@ namespace: nexus
 
 resources:
   - namespace.yaml
+  - external-secrets.yaml
   - backend.yaml
   - frontend.yaml
   - ingress.yaml

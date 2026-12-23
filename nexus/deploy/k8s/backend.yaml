@@ -40,7 +40,7 @@ spec:
           envFrom:
             - configMapRef:
                 name: backend-config
-            # Created by hand, never committed: see nexus/README.md, "Deploying".
+            # This Secret and the four below are created from Key Vault: see external-secrets.yaml.
             - secretRef:
                 name: tailscale-oauth
             # Grafana Viewer token for the alerts view. Optional: without it the view reports
