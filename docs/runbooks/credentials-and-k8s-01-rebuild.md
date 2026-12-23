@@ -41,8 +41,8 @@ These apply to every command below.
 | Discord webhook for waiting credit applications | n8n's credential store, `Discord, credit applications` | Discord, `#homelab-alerts`, Integrations, Webhooks, `Credit applications` |
 | n8n encryption key and runner token | Key Vault `boomlab-k3s-kv`, `n8n-encryption-key` and `n8n-runners-auth-token`, which create k3s `n8n/n8n-keys` | Generated, `openssl rand -hex 32` (n8n README). A new encryption key means entering n8n's credentials again |
 | n8n owner password | The owner's password manager | Typed in n8n's UI |
-| Odoo admin password | k3s `odoo/odoo-admin`; the owner's password manager | Typed, applied by the `odoo-init` Job (Odoo README) |
-| Odoo database and master passwords | k3s `odoo/odoo-db` and `odoo/odoo-conf` | Generated, `openssl rand -hex 32` (Odoo README) |
+| Odoo admin password | Key Vault `boomlab-k3s-kv`, `odoo-admin-password`, which creates k3s `odoo/odoo-admin`; the owner's password manager | Typed, applied by the `odoo-init` Job (Odoo README) |
+| Odoo database and master passwords | Key Vault `boomlab-k3s-kv`, `odoo-db-password` and `odoo-conf`, which create k3s `odoo/odoo-db` and `odoo/odoo-conf` | Generated, `openssl rand -hex 32` (Odoo README) |
 
 Not credentials, and so not in the table: the Nexus backend, the metrics exporter and the Credit
 desk reach Azure as `nexus-copilot`, `azure-metrics-exporter` and `credit-desk` through workload
@@ -209,8 +209,9 @@ The admin password is changed in the UI, under User Info.
 
 ## Rebuilding k8s-01
 
-For when the VM is lost or replaced. Order matters: the Secrets have to exist before Argo CD
-syncs the workloads that read them, or those pods start and fail until they do.
+For when the VM is lost or replaced. Order matters: the cluster's signing keys have to be
+published before Argo CD runs, or the operator cannot read Key Vault and the pods wait for their
+Secrets.
 
 1. **The VM.** Run `terraform apply` in `infrastructure/homelab/`
    ([README](../../infrastructure/homelab/README.md)). It creates `k8s-01` (VM 8001) if it is
@@ -235,19 +236,21 @@ syncs the workloads that read them, or those pods start and fail until they do.
    The new cluster signs with a new key. Republish the discovery document and keys as in the
    [k3s README](../../infrastructure/homelab/k3s/README.md), "Workload identity", or the Nexus
    copilot cannot reach Azure and the External Secrets Operator cannot read Key Vault.
-5. **Namespaces and Secrets.** The Secrets of `bankml`, `nexus`, `credit-desk` and `n8n` come back
-   from Key Vault by themselves after step 6, provided the signing keys were republished in step 4
-   ([ADR-0019](../decisions/0019-k3s-secrets-from-key-vault-with-external-secrets.md)). For Odoo,
-   create the `odoo` namespace and its Secrets with the commands in the
-   [Odoo README](../../infrastructure/homelab/k3s/odoo/README.md). It starts with an empty
-   database, so the key in `credit-desk-odoo-api-key` no longer works: create a new one once Odoo
-   runs, and store it as in the [Credit desk README](../../credit-desk/README.md), "Deploying".
+5. **Namespaces and Secrets.** Nothing to create. After step 6, Argo CD creates the namespaces and
+   the External Secrets Operator creates every Secret from Key Vault
+   ([ADR-0019](../decisions/0019-k3s-secrets-from-key-vault-with-external-secrets.md)). This has
+   been tested with a single new Secret, not with a rebuilt cluster.
 6. **Argo CD.** Bootstrap it with the three commands in the
    [k3s README](../../infrastructure/homelab/k3s/README.md), "Argo CD". It then syncs Nexus,
    BankML, kube-state-metrics, its own metrics NodePort and the NetworkPolicy Prometheus needs.
-7. **Admin access.** Read the initial password on `k8s-01`, change it in the UI, then delete
+7. **Odoo and n8n** start empty. Create Odoo's two users and their API keys
+   ([Odoo README](../../infrastructure/homelab/k3s/odoo/README.md)). Store the first key in the
+   vault as in the [Credit desk README](../../credit-desk/README.md), "Deploying", and set n8n up
+   again ([n8n README](../../infrastructure/homelab/k3s/n8n/README.md)).
+8. **Admin access.** Read the initial password on `k8s-01`, change it in the UI, then delete
    `argocd-initial-admin-secret`.
-8. **Check.**
+9. **Check.**
+   - `sudo k3s kubectl get externalsecrets -A` shows 12 with `SecretSynced`.
    - `sudo k3s kubectl -n argocd get applications` shows all of them Synced and Healthy.
    - Prometheus targets `node-k8s-01`, `kube-state-metrics` and `argocd` are up.
    - `http://k8s-01/` shows the Nexus room with live presence.

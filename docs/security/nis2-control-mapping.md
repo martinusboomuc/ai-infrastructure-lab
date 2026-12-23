@@ -98,8 +98,11 @@ is the Cyberbeveiligingswet.
     ([runbook](../runbooks/mlflow-backup-restore.md)).
 - **Terraform state** is kept in a dedicated, versioned storage account
   ([ADR-0005](../decisions/0005-terraform-state-in-azure.md)).
-- **Data stores:** the storage account and the Key Vault carry `prevent_destroy`, and the Key
-  Vault keeps deleted secrets for 90 days.
+- **Data stores:** the storage account and both Key Vaults carry `prevent_destroy`, and the vaults
+  keep deleted secrets for 90 days.
+- **The k3s Secrets** are created from a second Key Vault by the External Secrets Operator, so
+  losing the cluster does not lose them
+  ([ADR-0019](../decisions/0019-k3s-secrets-from-key-vault-with-external-secrets.md)).
 - **k3s workloads** are synced from Git by Argo CD
   ([ADR-0007](../decisions/0007-argocd-gitops-on-k3s.md)). A rebuilt cluster returns to the
   state recorded in the repository, and there is a
@@ -127,7 +130,9 @@ is the Cyberbeveiligingswet.
   Credit desk, are pinned by digest
   ([azure-metrics-exporter.yaml](../../infrastructure/homelab/k3s/azure-metrics-exporter/azure-metrics-exporter.yaml),
   [odoo](../../infrastructure/homelab/k3s/odoo), [n8n](../../infrastructure/homelab/k3s/n8n),
-  [Dockerfile](../../credit-desk/Dockerfile)).
+  [Dockerfile](../../credit-desk/Dockerfile)). So is the External Secrets Operator, whose chart is
+  pinned by version
+  ([external-secrets.yaml](../../infrastructure/homelab/k3s/argocd/apps/external-secrets.yaml)).
 - **New dependency versions** are adopted only once they are at least two weeks old, so that a
   compromised or broken release has time to be noticed and pulled. [ADR-0007](../decisions/0007-argocd-gitops-on-k3s.md)
   records the rule in use for Argo CD.
@@ -227,6 +232,8 @@ is the Cyberbeveiligingswet.
     ([ADR-0015](../decisions/0015-k3s-workloads-reach-azure-with-workload-identity.md)).
 - **Least privilege:**
   - the metrics exporter has `Monitoring Reader` on the Foundry account only;
+  - the External Secrets Operator can read the k3s vault, not write to it, and cannot read the
+    BankML one;
   - the Tailscale OAuth client has `devices:core:read` only;
   - the Grafana token Nexus uses has the Viewer role;
   - n8n reads the CRM with a read-only role and a read-only key, and a NetworkPolicy limits what it
@@ -241,9 +248,11 @@ is the Cyberbeveiligingswet.
 **Missing.**
 - The Credit desk has no sign-in. The reviewer types their own name, so the record does not prove
   who decided.
-- Long-lived keys remain: the storage account key on `docker-01` and the API keys in k3s Secrets.
-- The k3s Secrets are not yet sourced from Key Vault. This is an open item of Task 2 in the
-  [AI layer roadmap](../roadmap/ai-layer.md).
+- Long-lived keys remain: the storage account key on `docker-01`, and the keys in Key Vault that
+  the k3s Secrets are created from. They are replaced by hand.
+- The External Secrets Operator can read and change every Secret in the cluster, which makes it the
+  most privileged workload after Argo CD.
+- The two credentials entered in n8n are in its own encrypted store and have no copy.
 - Human resources security does not apply to a one-person lab.
 
 ## (j) Multi-factor authentication and secured communications
@@ -263,10 +272,8 @@ is the Cyberbeveiligingswet.
 ## Gaps, in the order they will be addressed
 
 1. Make the BankML API cold-start with the homelab off (Task 8).
-2. Source the k3s Secrets from Key Vault (Task 2), which also removes long-lived keys from the
-   cluster.
-3. Write the dependency policy down and add automated vulnerability scanning for dependencies
+2. Write the dependency policy down and add automated vulnerability scanning for dependencies
    and images.
-4. Add a `SECURITY.md` and an incident classification and reporting procedure with the Article
+3. Add a `SECURITY.md` and an incident classification and reporting procedure with the Article
    23 deadlines.
-5. Add an external watchdog for the monitoring stack (backlog).
+4. Add an external watchdog for the monitoring stack (backlog).

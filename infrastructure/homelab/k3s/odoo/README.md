@@ -11,30 +11,18 @@ Argo CD syncs this directory through `../argocd/apps/odoo.yaml`.
 | Data | PVCs `data-odoo-db-0` (2 GiB) and `odoo-data` (1 GiB) on `local-path`, not backed up |
 | Memory | Odoo up to 768 MiB, PostgreSQL up to 256 MiB |
 
-## Secrets, created before the first sync
+## Secrets
 
-On `k8s-01`. No value is printed: each one goes from the command that makes it straight into
-the Secret.
+The External Secrets Operator creates three Secrets from Key Vault `boomlab-k3s-kv`
+([`external-secrets.yaml`](external-secrets.yaml),
+[ADR-0019](../../../../docs/decisions/0019-k3s-secrets-from-key-vault-with-external-secrets.md)):
 
-```
-sudo k3s kubectl create namespace odoo
-openssl rand -hex 32 | tr -d '\n' | sudo k3s kubectl -n odoo create secret generic odoo-db --from-file=password=/dev/stdin
-printf '[options]\nadmin_passwd = %s\n' "$(openssl rand -hex 32)" | sudo k3s kubectl -n odoo create secret generic odoo-conf --from-file=odoo.conf=/dev/stdin
-```
-
-- `odoo-db` holds the database password. PostgreSQL sets it on its first start, and Odoo reads
-  the same Secret.
-- `odoo-conf` holds a master password that nobody keeps. It replaces the default `admin`, and
-  with the database manager disabled nothing needs it.
-
-The admin user's password is the one that is kept, in the owner's password manager. It is typed
-without being shown:
-
-```
-read -rs ODOO_ADMIN_PASSWORD
-printf '%s' "$ODOO_ADMIN_PASSWORD" | sudo k3s kubectl -n odoo create secret generic odoo-admin --from-file=password=/dev/stdin
-unset ODOO_ADMIN_PASSWORD
-```
+- **`odoo-db`** holds the database password. PostgreSQL sets it on its first start, and Odoo reads
+  the same Secret. **Do not change it in the vault alone:** PostgreSQL would keep the old one, and
+  Odoo could not connect after a restart.
+- **`odoo-conf`** holds an `odoo.conf` with a master password that nobody keeps. It replaces the
+  default `admin`, and with the database manager disabled nothing needs it.
+- **`odoo-admin`** holds the password of Odoo's admin user. The owner's password manager has it too.
 
 ## First sync
 
@@ -58,9 +46,19 @@ Then sign in at `http://k8s-01:30084` as `admin`.
 
 ## Changing the admin password
 
-1. Delete the `odoo-admin` Secret and create it again as above.
-2. Sync the application, so the Job runs again:
-   `sudo k3s kubectl -n argocd patch application odoo --type merge -p '{"operation":{"sync":{}}}'`
+1. Type the new password on the Mac, with `az login` done. Run `read -rs P` on its own: it waits
+   silently for the password and Enter.
+
+   ```
+   read -rs P
+   printf %s "$P" | az keyvault secret set --vault-name boomlab-k3s-kv --name odoo-admin-password --file /dev/stdin --encoding utf-8 -o none; unset P
+   ```
+
+2. Refresh the Secret, then sync the application, so the Job runs again:
+
+   ```
+   ssh k8s-01 'sudo k3s kubectl -n odoo annotate externalsecret odoo-admin force-sync=$(date +%s) --overwrite && sleep 10 && sudo k3s kubectl -n argocd patch application odoo --type merge -p "{\"operation\":{\"sync\":{}}}"'
+   ```
 
 A password changed in the UI is overwritten on the next sync.
 
@@ -138,5 +136,5 @@ The data is invented and the seed script recreates it.
 1. Delete the Application in Argo CD.
 2. Delete the namespace: `sudo k3s kubectl delete namespace odoo`. With `local-path`, deleting
    the PVCs deletes their data.
-3. Create the Secrets again and sync.
+3. Argo CD creates the Application, the namespace and the Secrets again.
 4. Create the `credit-desk` and `n8n` users and their API keys again, then run `seed.py`.

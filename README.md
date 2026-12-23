@@ -124,8 +124,9 @@ and the demo is described in [credit-desk/README.md](credit-desk/README.md).
   daily ([ADR-0004](docs/decisions/0004-mlflow-registry-backups.md)). Terraform state is in a
   versioned Azure account ([ADR-0005](docs/decisions/0005-terraform-state-in-azure.md)).
   Grafana's alerting is provisioned from files, so its database holds nothing that cannot be
-  rebuilt ([ADR-0006](docs/decisions/0006-grafana-notifications-as-code.md)). The cluster's
-  hand-made Secrets are not backed up yet.
+  rebuilt ([ADR-0006](docs/decisions/0006-grafana-notifications-as-code.md)). The values
+  of the cluster's Secrets are in Azure Key Vault
+  ([ADR-0019](docs/decisions/0019-k3s-secrets-from-key-vault-with-external-secrets.md)).
 - The CRM is not backed up. It holds invented applications, which a script creates again.
 - The KVM boot-parameter fix reduces the guest panic rate rather than eliminating it. An
   occasional VM still needs one restart after a fresh host boot.
