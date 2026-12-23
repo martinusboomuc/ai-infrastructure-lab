@@ -71,7 +71,7 @@ created none.
       (scoring only moves the stage), and a failed send leaves the opportunity in `Decided` with
       the error shown
 - [x] Tests for the server-side calls, and CI on pull requests
-- [ ] An image built in CI, and manifests for k3s synced by Argo CD, with the same container
+- [x] An image built in CI, and manifests for k3s synced by Argo CD, with the same container
       hardening as Nexus
 
 On 2026-12-22 the first application went from `New` to `Letter sent` with the real services, from
@@ -79,14 +79,18 @@ the app on the owner's Mac. The letter arrived, in Gmail's spam folder. The run 
 the check for the model's words let "a pass decision" through, which is fixed. The failure paths
 are covered by tests with fake services only.
 
+On 2026-12-23 a second application, declined this time, went the same way through the app on k3s.
+Its letter was sent with the app's own identity and reached the inbox. That meets the exit
+criteria of this task and of Task 4.
+
 **Exit criteria:** one application goes from `New` to `Letter sent` through the deployed app. The
 letter arrives, and the opportunity holds the decision, the model version, the explanation and the
 reviewer.
 
 ## Task 4: Credentials
 
-- [ ] A `crm` client key for the BankML API, in Key Vault `bankml-kv` and in a k3s Secret
-- [ ] The Odoo API key, and a read-only SAS URL for the credit `examples.json`, in k3s Secrets
+- [x] A `crm` client key for the BankML API, in Key Vault `bankml-kv` and in a k3s Secret
+- [x] The Odoo API key, and a read-only SAS URL for the credit `examples.json`, in k3s Secrets
 - [x] A `credit-desk` identity, federated with the app's service account, with a role scoped to
       sending email through the one Communication Services resource
 - [x] Every new credential added to the
