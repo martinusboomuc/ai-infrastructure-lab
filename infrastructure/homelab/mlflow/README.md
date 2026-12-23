@@ -6,13 +6,12 @@ Docker Compose stack for BankML's MLflow tracking server, per
 
 ## Current state
 
-The full reachability chain is live and verified working end-to-end, including real production
-traffic: the deployed Azure Container App reaches this server through the Cloudflare Tunnel,
-authenticates via Access using the `bankml-container-app` Service Token (sent automatically by
-`src/bankml/tracking_auth.py`'s MLflow request header provider), and loads a real
-`credit-champion@production` model registered and promoted against it. `GET /health` and
-`POST /predict/credit` on the live Azure endpoint both return genuine responses — a real score,
-decision, threshold and SHAP-derived reason codes — see mlops' own ROADMAP.md, Phase 4.
+The server is reached on the LAN by training, the drift and performance jobs, and Nexus, and from
+outside through the Cloudflare Tunnel, with an Access Service Token that
+`src/bankml/tracking_auth.py` sends. The serving API on Azure used the tunnel until 2026-12-23. It
+now reads the production models from Blob and has no access to this server
+([mlops ADR-0030](../../../mlops/docs/decisions/0030-serve-models-published-to-blob.md)), so the
+API keeps working while this server is down.
 
 Artifacts live on Azure Blob (`bankml-data-rg/bankmldvcstore/mlflow-artifacts`), not a local
 Docker volume, matching ADR-0013's decided design in full. Migrated the existing
@@ -84,8 +83,7 @@ From the LAN (e.g. local training runs), point directly at the container:
 export MLFLOW_TRACKING_URI=http://<docker-01's IP>:5000
 ```
 
-From outside the LAN — the path the deployed Azure Container App needs — go through the tunnel
-instead:
+From outside the LAN, go through the tunnel instead:
 
 ```bash
 export MLFLOW_TRACKING_URI=https://mlflow.homelab-boom.com
