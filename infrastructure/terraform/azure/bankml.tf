@@ -157,6 +157,14 @@ resource "azurerm_role_assignment" "serving_writes_explanations" {
   principal_id         = azurerm_container_app.bankml_credit_serving.identity[0].principal_id
 }
 
+# The production models, copied there at each promotion (mlops ADR-0030). Read only: the API never
+# writes a model.
+resource "azurerm_role_assignment" "serving_reads_models" {
+  scope                = azurerm_storage_container.bankml["serving-models"].id
+  role_definition_name = "Storage Blob Data Reader"
+  principal_id         = azurerm_container_app.bankml_credit_serving.identity[0].principal_id
+}
+
 # Inference on the Foundry deployments, with no key (lab ADR-0008). The role allows calling a
 # deployment, not creating or changing one.
 resource "azurerm_role_assignment" "serving_calls_foundry" {

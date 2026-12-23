@@ -15,7 +15,10 @@ silent: `--run-id <id> --reason "<why>"` registers that run with `gate=failed`, 
 reasons and the written reason as tags, and makes it production (ADR-0024).
 
 Uses MLflow's alias API, not the deprecated stages API. When `production` moves, the version it
-leaves is kept as `previous-production`, so a rollback is one alias change.
+leaves is kept as `previous-production`, so a rollback is `--version` with that number.
+
+Moving `production` also publishes the version to Blob, where the serving API reads it (ADR-0030).
+An alias changed in MLflow's UI does not: run `python -m bankml.registry.publish` after it.
 """
 
 from __future__ import annotations
@@ -26,6 +29,8 @@ from dataclasses import dataclass
 import mlflow
 from mlflow import MlflowClient
 from mlflow.exceptions import MlflowException
+
+from bankml.registry.publish import point_production, publishing_container, upload_version
 
 PRODUCTION = "production"
 CANDIDATE = "candidate"
@@ -80,7 +85,15 @@ def _production_test_pr_auc(client: MlflowClient, name: str) -> tuple[str | None
 
 
 def set_production(client: MlflowClient, name: str, version: str) -> None:
-    """Point `production` at `version`, keeping the version it leaves as `previous-production`."""
+    """Point `production` at `version`, keeping the version it leaves as `previous-production`, and
+    publish it for the serving API. The files go first, so a failed upload changes nothing. The
+    API is told last: if only that step fails, it keeps the version it had, and running the same
+    command again repairs it.
+    """
+    domain = name.removesuffix("-champion")
+    container = publishing_container()
+    if container is not None:
+        upload_version(client, container, domain, str(version))
     try:
         current = client.get_model_version_by_alias(name, PRODUCTION)
     except MlflowException:
@@ -88,6 +101,8 @@ def set_production(client: MlflowClient, name: str, version: str) -> None:
     if current is not None and str(current.version) != str(version):
         client.set_registered_model_alias(name, PREVIOUS_PRODUCTION, str(current.version))
     client.set_registered_model_alias(name, PRODUCTION, str(version))
+    if container is not None:
+        point_production(container, domain, str(version))
 
 
 def register_and_promote(
