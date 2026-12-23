@@ -69,8 +69,8 @@ sudo k3s kubectl get clustersecretstore key-vault
 The store shows `Ready` as `True`.
 
 Each application's `external-secrets.yaml` has one `ExternalSecret` per Secret, which names the
-vault entries it is made from. `bankml`, `nexus` and `credit-desk` have moved; `n8n` and `odoo`
-still use Secrets created by hand. This shows whether each one could be read, without showing any value:
+vault entries it is made from. `bankml`, `nexus`, `credit-desk` and `n8n` have moved; `odoo`
+still uses Secrets created by hand. This shows whether each one could be read, without showing any value:
 
 ```bash
 sudo k3s kubectl get externalsecrets -A
