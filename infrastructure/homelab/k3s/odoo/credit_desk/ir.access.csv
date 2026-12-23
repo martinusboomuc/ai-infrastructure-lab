@@ -1,0 +1,2 @@
+id,name,model_id,group_id/id,operation,domain
+access_credit_application_reader,Credit applications: read only,crm.lead,credit_desk.group_credit_reader,r,"[('credit_applicant_id', '!=', False)]"
