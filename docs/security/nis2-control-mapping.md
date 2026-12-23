@@ -1,6 +1,6 @@
 # NIS2 control mapping
 
-**Last reviewed:** 2026-12-21
+**Last reviewed:** 2026-12-23
 
 This document maps the lab's security controls to the risk-management measures of the NIS2
 Directive, (EU) 2022/2555. Each measure gets two parts: what is in place, with a link to where
@@ -111,19 +111,23 @@ is the Cyberbeveiligingswet.
 - Nothing watches the monitoring stack from outside, so an outage of `monitoring-01` alerts
   nobody. This is in the backlog.
 - No restore drill is on a schedule.
+- Odoo's database and n8n's data are not backed up. They hold demonstration data only.
 
 ## (d) Supply chain security
 
 **In place.**
 - **Lock files are committed:**
   - `uv.lock` for the Python projects;
-  - `package-lock.json` for the Nexus frontend;
+  - `package-lock.json` for the Nexus frontend and the Credit desk;
   - `.terraform.lock.hcl` for the Terraform providers.
 - **The secret scanner** is downloaded from the gitleaks release and checked against the
   release's published SHA-256, instead of running through a third-party action
   ([secret-scan.yml](../../.github/workflows/secret-scan.yml)).
-- **The metrics exporter image** is pinned by digest
-  ([azure-metrics-exporter.yaml](../../infrastructure/homelab/k3s/azure-metrics-exporter/azure-metrics-exporter.yaml)).
+- **The images of the metrics exporter, Odoo, its PostgreSQL and n8n,** and the base image of the
+  Credit desk, are pinned by digest
+  ([azure-metrics-exporter.yaml](../../infrastructure/homelab/k3s/azure-metrics-exporter/azure-metrics-exporter.yaml),
+  [odoo](../../infrastructure/homelab/k3s/odoo), [n8n](../../infrastructure/homelab/k3s/n8n),
+  [Dockerfile](../../credit-desk/Dockerfile)).
 - **New dependency versions** are adopted only once they are at least two weeks old, so that a
   compromised or broken release has time to be noticed and pulled. [ADR-0007](../decisions/0007-argocd-gitops-on-k3s.md)
   records the rule in use for Argo CD.
@@ -131,6 +135,11 @@ is the Cyberbeveiligingswet.
   - Azure, GitHub, Tailscale, Cloudflare and Discord appear in the
     [credentials inventory](../runbooks/credentials-and-k8s-01-rebuild.md#inventory);
   - the ADRs record each service's role.
+- **Azure Communication Services** sends the Credit desk's letters
+  ([ADR-0018](../decisions/0018-credit-applications-from-a-crm-through-a-credit-desk.md)). It
+  receives the mailbox address and the text of the letter, which names an invented applicant and
+  the reasons for the decision. Its data location is set to Europe. Microsoft retires the service
+  on 2028-09-30, so a system in production would need another supplier before then.
 
 **Missing.**
 - The two-week rule is practised but not written down as a policy.
@@ -156,7 +165,7 @@ is the Cyberbeveiligingswet.
   - The evaluation plants a prompt injection in the indexed documentation and checks that it is
     not followed ([ADR-0016](../decisions/0016-evaluate-the-ai-layer-with-checked-cases-in-mlflow.md),
     [fixture](../evaluation/injection-canary.md)).
-- **Hardened containers.** The Nexus and metrics exporter pods run as non-root, with a
+- **Hardened containers.** The Nexus, metrics exporter, Credit desk, Odoo and n8n pods run as non-root, with a
   read-only root filesystem, all capabilities dropped and the RuntimeDefault seccomp profile.
 
 **Missing.**
@@ -220,6 +229,8 @@ is the Cyberbeveiligingswet.
   - the metrics exporter has `Monitoring Reader` on the Foundry account only;
   - the Tailscale OAuth client has `devices:core:read` only;
   - the Grafana token Nexus uses has the Viewer role;
+  - n8n reads the CRM with a read-only role and a read-only key, and a NetworkPolicy limits what it
+    can reach;
   - each BankML client has its own API key
     ([mlops ADR-0017](../../mlops/docs/decisions/0017-per-client-api-keys.md)).
 - **Asset inventory.** Terraform describes the Azure footprint
@@ -228,6 +239,8 @@ is the Cyberbeveiligingswet.
   credential with where it is stored and where it comes from.
 
 **Missing.**
+- The Credit desk has no sign-in. The reviewer types their own name, so the record does not prove
+  who decided.
 - Long-lived keys remain: the storage account key on `docker-01` and the API keys in k3s Secrets.
 - The k3s Secrets are not yet sourced from Key Vault. This is an open item of Task 2 in the
   [AI layer roadmap](../roadmap/ai-layer.md).
@@ -236,8 +249,8 @@ is the Cyberbeveiligingswet.
 ## (j) Multi-factor authentication and secured communications
 
 **In place.**
-- **Management interfaces are never exposed to the internet.** Proxmox, SSH, Grafana, Argo CD
-  and Nexus are reached on the LAN or through the tailnet, where access is tied to an identity
+- **Management interfaces are never exposed to the internet.** Proxmox, SSH, Grafana, Argo CD,
+  Nexus, Odoo, n8n and the Credit desk are reached on the LAN or through the tailnet, where access is tied to an identity
   ([network topology](../network/network-topology.md)).
 - **Alerts and the copilot's messages** go to a private Discord channel through webhooks stored
   as Secrets.
