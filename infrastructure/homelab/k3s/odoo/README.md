@@ -67,9 +67,10 @@ A password changed in the UI is overwritten on the next sync.
 ## The `credit_desk` module
 
 `credit_desk/` is a small Odoo module with what the Credit desk needs in the CRM: the
-`Credit applications` sales team, its four stages, and the fields on an opportunity for the
-applicant, the model's decision, the analyst's decision and the review. The technical user cannot create any of these, and a
-module keeps them in Git instead of in the UI.
+`Credit applications` sales team, its four stages, the fields on an opportunity for the
+applicant, the model's decision, the analyst's decision and the review, and a read-only role. The
+`credit-desk` user cannot create any of these, and a module keeps them in Git instead of in the
+UI.
 
 Kustomize turns the directory into a ConfigMap that is mounted in Odoo. A change to the module
 restarts Odoo, and the `odoo-init` Job then updates the module in the database. A new file has to
@@ -112,6 +113,24 @@ from the admin's session has full rights, even on the page of another user. If t
 The longest duration for this user is one month. The current key expires on 2027-01-21. To
 replace it, create a new key the same way, store it, then delete the old one.
 
+## The `n8n` user
+
+n8n reports how many applications are waiting and changes nothing, so it has a user of its own.
+Two things keep it from writing, and each one is enough:
+
+- **Its role.** Odoo's own sales roles all allow writing. The module adds `Read only` under
+  `Credit applications`, which reads the opportunities that have an applicant ID and no others.
+- **Its key.** `Create Read-only API Key` makes a key whose calls run in a read-only database
+  transaction.
+
+The user is created by hand like `credit-desk`, with these rights:
+
+- **Role:** `User`.
+- **Credit applications:** `Read only`.
+- **Sales:** empty. A sales role would give the write access back.
+
+Like every internal user, it can also read the contacts.
+
 ## Starting again from nothing
 
 The data is invented and the seed script recreates it.
@@ -120,4 +139,4 @@ The data is invented and the seed script recreates it.
 2. Delete the namespace: `sudo k3s kubectl delete namespace odoo`. With `local-path`, deleting
    the PVCs deletes their data.
 3. Create the Secrets again and sync.
-4. Create the `credit-desk` user and its API key again, then run `seed.py`.
+4. Create the `credit-desk` and `n8n` users and their API keys again, then run `seed.py`.

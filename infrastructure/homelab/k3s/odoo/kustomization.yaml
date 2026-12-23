@@ -17,5 +17,7 @@ configMapGenerator:
       - credit_desk/__init__.py
       - credit_desk/__manifest__.py
       - credit_desk/crm_data.xml
+      - credit_desk/crm_groups.xml
       - credit_desk/crm_lead.py
       - credit_desk/crm_lead_views.xml
+      - credit_desk/ir.access.csv
