@@ -1,6 +1,6 @@
 # ADR-0002: Proxmox VM layout — three VMs split by role
 
-**Status:** Accepted
+**Status:** Accepted. The memory of `k8s-01` superseded by [ADR-0020](0020-more-memory-for-k8s-01.md): 5 GB, not 4 GB.
 **Date:** 2026-09-20
 
 ## Context

@@ -13,7 +13,7 @@ locals {
       vm_id       = 8001
       description = "Single-node k3s control-plane + worker (docs/decisions/0002-proxmox-vm-layout.md)"
       cpu_cores   = 2
-      memory_mb   = 4096
+      memory_mb   = 5120 # docs/decisions/0020-more-memory-for-k8s-01.md
       disk_gb     = 60
       extra_disks = []
     }
