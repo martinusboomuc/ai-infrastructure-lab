@@ -16,6 +16,7 @@ uv run ai-layer index                       # embed new or changed chunks, delet
 uv run ai-layer ask "Where is Terraform state kept?"
 uv run ai-layer ask --json "..."            # the full record, with tokens and latency
 uv run ai-layer eval                        # the evaluation set, logged to MLflow on docker-01
+uv run ai-layer check                       # the state of everything the demo uses
 uv run pytest                               # no Azure call: the tests use a fake backend
 ```
 
@@ -140,6 +141,31 @@ the explanation cases. The run waits whenever the last minute's tokens approach 
   `eval-`.
 - The copilot's own `search_docs` calls are not counted in its tokens.
 - The cost uses the retail price of 2026-12-21 (`USD_PER_INPUT_TOKEN`, `USD_PER_OUTPUT_TOKEN`).
+
+## Checking everything before a demo
+
+`ai-layer check` prints one line per component and exits 1 if any of them fails. The checks run at
+the same time and do not depend on each other: with the homelab off, its lines fail and the Azure
+ones still report.
+
+| Line | Passes when |
+|---|---|
+| Homelab | every Prometheus target is up |
+| Alerts | no alert is firing, apart from silenced ones |
+| Nexus | it answers, and no service in its catalog is down |
+| Credit desk, Odoo, n8n | their health endpoints answer |
+| AI Search | the documentation index has chunks in it |
+| Foundry | it lists its models for this identity |
+| MCP server | it starts over stdio and offers its six tools |
+| BankML API | it serves a model for both domains; the time shown includes a cold start |
+| Production models | the version MLflow has in production is the one the API serves |
+
+By default it writes nothing and calls no model. `--end-to-end` adds a decision with its
+explanation, through Nexus, and an answer from the documentation. That stores one test prediction
+and one draft, and costs well under a cent.
+
+Needs `az login` and Tailscale. It does not check that a letter can be sent, or that Discord
+receives a message.
 
 ## Known limits
 

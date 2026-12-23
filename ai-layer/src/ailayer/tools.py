@@ -97,6 +97,11 @@ def get_model_metrics(domain: Domain | None = None) -> dict[str, Any]:
     return {"models": models}
 
 
+def get_examples(domain: Domain) -> list[dict[str, Any]]:
+    """Recorded requests for a domain, each ready for `predict`. Not offered over MCP."""
+    return _nexus("GET", f"/api/bankml/examples/{domain}", _READ_TIMEOUT_S)["examples"]
+
+
 def predict(domain: Domain, request: dict[str, Any]) -> dict[str, Any]:
     """Score one request with the production model as test traffic. The response carries the
     decision, score, threshold and reason codes, and is what `explain_decision` takes."""

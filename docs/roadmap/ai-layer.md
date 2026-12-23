@@ -219,11 +219,15 @@ injection test passes.
 - [ ] README: architecture diagram with the AI layer, the features, their cost, the security
       model
 - [ ] ADRs for every decision with a real alternative made in this roadmap
-- [ ] Pre-demo health check script: homelab, Nexus, BankML API, AI Search, Foundry, MCP server
-- [ ] The BankML API answers with the homelab down. Today it loads its models from MLflow on
-      `docker-01` at every cold start, so a cold start with the homelab off fails. Options for an
-      ADR: package the production models with the image or in Blob, or keep one replica warm
-      on the demo day.
+- [x] Pre-demo health check: `ai-layer check` covers the homelab, Nexus, the Credit desk, Odoo,
+      n8n, the BankML API, AI Search, Foundry and the MCP server, and compares the production
+      models in MLflow with the ones the API serves. `--end-to-end` adds a decision with its
+      explanation and a documentation answer
+- [x] The BankML API answers with the homelab down (mlops
+      [ADR-0030](../../mlops/docs/decisions/0030-serve-models-published-to-blob.md)). It reads its
+      models from Blob and holds no address or credential for the homelab. A cold start took 45 to
+      58 s in three measurements on 2026-12-23, against 56 and 68 s before
+- [ ] One replica of the BankML API kept running on the demo day only, about 0.52 USD
 
 **Exit criteria:** with the homelab powered off, a cold BankML API returns a decision with an
 explanation, and the health check reports every component's state.
@@ -237,5 +241,9 @@ explanation, and the health check reports every component's state.
 - The gate's promotion text says "within 0.005 of production's 0.7079" for a candidate far above
   production. The rule is "at most 0.005 lower"; the wording should say that
 - External watchdog for the monitoring stack
+- Close the public MLflow address: the BankML API was the only client of the Cloudflare Tunnel, and
+  no longer uses it. The three values it needed are still in `bankml-kv`
+- A smaller image for the BankML API, without the training and drift libraries. Downloading the
+  image is more than half of a cold start
 - `nexus.homelab-boom.com` through the Cloudflare Tunnel (Nexus stays Tailscale-only for now)
 - Feature view in Nexus

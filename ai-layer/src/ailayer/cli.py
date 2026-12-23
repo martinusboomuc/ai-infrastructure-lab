@@ -1,5 +1,6 @@
 """`ai-layer index` refreshes the documentation index; `ai-layer ask` answers a question from it;
-`ai-layer eval` runs the evaluation set and logs it to MLflow (docs/decisions/0016)."""
+`ai-layer eval` runs the evaluation set and logs it to MLflow (docs/decisions/0016); `ai-layer
+check` reports the state of everything the demo uses."""
 
 from __future__ import annotations
 
@@ -37,7 +38,16 @@ def main(argv: list[str] | None = None) -> None:
     )
     eval_parser.add_argument("--no-mlflow", action="store_true", help="print only, log nothing")
     eval_parser.add_argument("--output", type=Path, help="also write every case to this JSON file")
+    check_parser = commands.add_parser("check", help="report the state of what the demo uses")
+    check_parser.add_argument(
+        "--end-to-end",
+        action="store_true",
+        help="also ask for a decision with its explanation and a documentation answer",
+    )
     args = parser.parse_args(argv)
+
+    if args.command == "check":
+        sys.exit(_check(args.end_to_end))
 
     if args.command == "eval":
         sys.exit(_evaluate(args.suite, not args.no_mlflow, args.output))
@@ -65,6 +75,17 @@ def main(argv: list[str] | None = None) -> None:
             f"  {llm['model']}, {llm['prompt_tokens']} in, {llm['completion_tokens']} out, "
             f"{llm['latency_ms']} ms"
         )
+
+
+def _check(end_to_end: bool) -> int:
+    from ailayer import check
+    from ailayer.azure import Backend
+
+    def show(result: check.Result) -> None:
+        mark = "ok  " if result.ok else "FAIL"
+        print(f"{mark}  {result.name:<18} {result.seconds:5.1f} s  {result.detail}", flush=True)
+
+    return 0 if check.run(check.checks(Backend(), end_to_end), show) else 1
 
 
 def _evaluate(suites: list[str] | None, mlflow: bool, output: Path | None) -> int:
