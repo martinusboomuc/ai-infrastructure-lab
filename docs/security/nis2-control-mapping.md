@@ -103,14 +103,15 @@ is the Cyberbeveiligingswet.
 - **The k3s Secrets** are created from a second Key Vault by the External Secrets Operator, so
   losing the cluster does not lose them
   ([ADR-0019](../decisions/0019-k3s-secrets-from-key-vault-with-external-secrets.md)).
+- **The BankML API** reads its models from Azure Blob and has no access to the homelab, so it
+  starts and answers while the homelab is off
+  ([mlops ADR-0030](../../mlops/docs/decisions/0030-serve-models-published-to-blob.md)).
 - **k3s workloads** are synced from Git by Argo CD
   ([ADR-0007](../decisions/0007-argocd-gitops-on-k3s.md)). A rebuilt cluster returns to the
   state recorded in the repository, and there is a
   [runbook for rebuilding k8s-01](../runbooks/credentials-and-k8s-01-rebuild.md#rebuilding-k8s-01).
 
 **Missing.**
-- The BankML API loads its models from MLflow on `docker-01`, so it cannot cold-start while the
-  homelab is off. This is Task 8 of the [AI layer roadmap](../roadmap/ai-layer.md).
 - Nothing watches the monitoring stack from outside, so an outage of `monitoring-01` alerts
   nobody. This is in the backlog.
 - No restore drill is on a schedule.

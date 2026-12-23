@@ -7,9 +7,6 @@ locals {
   # A `value` is not secret. The list is in the order the API returns it, so the plan shows no
   # reordering.
   serving_env = [
-    { name = "MLFLOW_TRACKING_URI", secret = "mlflow-tracking-uri" },
-    { name = "CF_ACCESS_CLIENT_ID", secret = "cf-access-client-id" },
-    { name = "CF_ACCESS_CLIENT_SECRET", secret = "cf-access-client-secret" },
     { name = "BANKML_API_KEYS", secret = "bankml-api-keys" },
     # Blob access through the app's identity, not the account key (docs/decisions/0011).
     { name = "AZURE_STORAGE_ACCOUNT_URL", value = azurerm_storage_account.bankml.primary_blob_endpoint },
@@ -17,12 +14,8 @@ locals {
     { name = "FOUNDRY_OPENAI_ENDPOINT", value = "https://${azurerm_cognitive_account.foundry.custom_subdomain_name}.openai.azure.com" },
     { name = "FOUNDRY_CHAT_DEPLOYMENT", value = azurerm_cognitive_deployment.chat.name },
   ]
-  serving_secrets = [
-    "mlflow-tracking-uri",
-    "bankml-api-keys",
-    "cf-access-client-id",
-    "cf-access-client-secret",
-  ]
+  # The API has no access to MLflow: it reads its models from Blob (mlops ADR-0030).
+  serving_secrets = ["bankml-api-keys"]
 }
 
 resource "azurerm_resource_group" "bankml" {
