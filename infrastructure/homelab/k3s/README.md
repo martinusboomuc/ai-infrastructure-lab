@@ -51,6 +51,23 @@ sudo k3s kubectl -n kube-system rollout restart deploy/coredns
 Pods cannot resolve tailnet names (`*.ts.net`) as a result. Nothing in the cluster needs them:
 Nexus reads presence through the Tailscale API and reaches the other VMs by LAN address.
 
+## External Secrets
+
+The operator reads Key Vault `boomlab-k3s-kv` and creates k3s Secrets from it
+([ADR-0019](../../../docs/decisions/0019-k3s-secrets-from-key-vault-with-external-secrets.md)).
+Argo CD installs the chart and `external-secrets/` together, from
+`argocd/apps/external-secrets.yaml`. It signs in as the Entra ID identity `k3s-external-secrets`,
+which can read that vault and nothing else.
+
+Check that it runs and can sign in:
+
+```bash
+sudo k3s kubectl -n external-secrets get pods
+sudo k3s kubectl get clustersecretstore key-vault
+```
+
+The store shows `Ready` as `True`.
+
 ## Workload identity
 
 The Nexus backend reaches Foundry, AI Search and Blob as the Entra ID identity `nexus-copilot`,

@@ -1,0 +1,7 @@
+# What the External Secrets Operator reads and with which identity (docs/decisions/0019). The
+# operator itself is the chart in ../argocd/apps/external-secrets.yaml.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - store.yaml

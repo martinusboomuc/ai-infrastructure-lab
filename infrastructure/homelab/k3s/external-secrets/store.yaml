@@ -1,0 +1,57 @@
+# The identity that reads Key Vault. The Entra ID federated credential trusts exactly this subject,
+# system:serviceaccount:external-secrets:key-vault-reader
+# (infrastructure/terraform/azure/k3s-secrets.tf). Identifiers, not secrets.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: key-vault-reader
+  namespace: external-secrets
+  annotations:
+    azure.workload.identity/client-id: 0763ac25-1c3e-46ce-8348-ef290d9e53aa
+    azure.workload.identity/tenant-id: c9322745-be57-4284-97d2-b52fe9f6ba4e
+automountServiceAccountToken: false
+---
+# The operator may request a token for that service account, and for no other.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: key-vault-reader-token
+  namespace: external-secrets
+rules:
+  - apiGroups: [""]
+    resources: [serviceaccounts/token]
+    resourceNames: [key-vault-reader]
+    verbs: [create]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: key-vault-reader-token
+  namespace: external-secrets
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: key-vault-reader-token
+subjects:
+  - kind: ServiceAccount
+    name: external-secrets
+    namespace: external-secrets
+---
+apiVersion: external-secrets.io/v1
+kind: ClusterSecretStore
+metadata:
+  name: key-vault
+  annotations:
+    # On the first sync its definition is installed in the same operation.
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  # An ExternalSecret in any other namespace is refused.
+  conditions:
+    - namespaces: [bankml, credit-desk, n8n, nexus, odoo]
+  provider:
+    azurekv:
+      authType: WorkloadIdentity
+      vaultUrl: https://boomlab-k3s-kv.vault.azure.net
+      serviceAccountRef:
+        name: key-vault-reader
+        namespace: external-secrets
