@@ -3,35 +3,16 @@
 from __future__ import annotations
 
 import hashlib
-import json
 
 import mlflow
 import pytest
 from mlflow import MlflowClient
+from tests.fixtures.blob import FakeContainer
 
 from bankml.registry import promote, publish
 from bankml.registry.promote import PRODUCTION, set_production
 
 NAME = "credit-champion"
-
-
-class FakeContainer:
-    """A Blob container in a dict, which can fail on a chosen blob."""
-
-    def __init__(self, fail_on: str | None = None):
-        self.blobs: dict[str, bytes] = {}
-        self.order: list[str] = []
-        self.fail_on = fail_on
-
-    def upload_blob(self, name, data, overwrite=False):
-        if self.fail_on and self.fail_on in name:
-            raise ConnectionError(name)
-        assert overwrite
-        self.blobs[name] = data
-        self.order.append(name)
-
-    def json(self, name):
-        return json.loads(self.blobs[name])
 
 
 class _Constant(mlflow.pyfunc.PythonModel):
