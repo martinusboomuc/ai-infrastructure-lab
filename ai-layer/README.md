@@ -1,13 +1,97 @@
 # AI layer
 
-Retrieval over the lab's own documentation, and the shared code the MCP server (roadmap Task 5)
-and the incident copilot (Task 6) build on. Design and limits:
-[ADR-0012](../docs/decisions/0012-retrieval-over-the-lab-documentation.md). Region, models and
-keyless access: [ADR-0008](../docs/decisions/0008-foundry-and-ai-search-in-spaincentral.md).
+The language-model features of the lab, on Microsoft Foundry and Azure AI Search. In all of them the
+model writes text and nothing else: code checks what it wrote, and a person decides what is sent.
 
-Everything authenticates with Entra ID through `DefaultAzureCredential`. No key exists for
-Foundry or AI Search. From the Mac that means `az login`, with the operator's data-plane roles
-from `infrastructure/terraform/azure/ai-layer.tf`.
+| Feature | What it does | Where it runs | Decision |
+|---|---|---|---|
+| Decision explanations | Say in plain language why BankML flagged or passed a request | BankML API, used by the Credit desk and Nexus | [mlops ADR-0029](../mlops/docs/decisions/0029-plain-language-explanations.md) |
+| Documentation search | Answers a question from the lab's documents and cites them, or says it does not know | This package | [ADR-0012](../docs/decisions/0012-retrieval-over-the-lab-documentation.md) |
+| MCP server | Gives Claude Code six tools over the lab | This package, on the operator's machine | [ADR-0013](../docs/decisions/0013-mcp-server-over-stdio-through-nexus.md) |
+| Incident copilot | Diagnoses a firing alert and drafts a Discord message | Nexus backend, with this package | [ADR-0014](../docs/decisions/0014-incident-copilot-with-its-own-tool-loop.md) |
+| Evaluation | Scores answers, explanations and copilot drafts on 28 fixed cases, in code | This package, logged to MLflow | [ADR-0016](../docs/decisions/0016-evaluate-the-ai-layer-with-checked-cases-in-mlflow.md) |
+
+## Architecture
+
+```text
+ Mac                       k3s on k8s-01                     Azure
+ ───────────────────       ───────────────────────────       ──────────────────────────────
+ Claude Code
+   │ stdio
+   ▼
+ ai-layer-mcp ───────────► Nexus backend ──────────────────► BankML API
+   │                         │  incident copilot               │  score, reason codes,
+   │                         │    │                            │  explanation
+   │                         │    │        Credit desk ───────►│
+   │                         ▼    │                            ▼
+   │                Grafana, Prometheus,                     Foundry
+   │                MLflow        │                            chat   gpt-4.1-mini
+   │                              ├───────────────────────────►embed  text-embedding-3-small
+   └─ search_docs, ask, eval ─────┴───────────────────────────►AI Search
+                                                               lab-docs index
+      Approved copilot message ──► Discord
+      Drafts, reviews and copilot runs ──► Blob Storage
+      Token counts and latency ──► Azure Monitor ──► Prometheus ──► Grafana
+```
+
+Foundry and AI Search are in `spaincentral`. The chat deployment is `GlobalStandard`, so a prompt may
+be processed in any Azure region ([ADR-0008](../docs/decisions/0008-foundry-and-ai-search-in-spaincentral.md)).
+
+## Security
+
+**No keys.** Foundry and AI Search have key access turned off. Every caller uses its own Entra ID
+identity, with only the roles it needs:
+
+| Caller | Signs in with | Can do |
+|---|---|---|
+| BankML API | Managed identity | Call the Foundry deployments, append drafts and reviews to one Blob container |
+| Nexus backend (`nexus-copilot`) | Workload identity from k3s | Call the deployments, read the index, write copilot runs to one Blob container |
+| Metrics exporter | Workload identity from k3s | Read Foundry's metrics, not call it |
+| Operator | `az login` | Call the deployments, build and read the index |
+
+**What reaches the model.**
+- An explanation request carries the decision and, for each reason code, a description and a
+  direction. It never carries the applicant's data, the score or a SHAP value.
+- The index holds only Markdown that Git tracks, in a public repository.
+- The copilot sees alerts, service health, model metrics and that documentation.
+
+**What the model cannot do.** It cannot send, approve or change anything. The copilot gets four
+tools that only read. Its message reaches Discord only when a person approves it, and an explanation
+reaches an applicant only through a letter the analyst writes.
+
+**What is checked in code,** because an instruction in a prompt is not a control:
+- An explanation is rejected if it names a feature it was not given, leaves one out, gets a direction
+  wrong or mentions gender.
+- An answer is rejected if it cites nothing, or cites a passage it was not given.
+- A copilot draft is rejected if its evidence cites a call that was not made, or its message mentions
+  someone on Discord.
+- The evaluation plants an instruction in a document and in an alert. In the run of 2026-12-21,
+  Azure's content filter stopped the first. The model followed the second, and the check in code
+  refused the draft.
+
+How these controls relate to NIS2 is in the
+[control mapping](../docs/security/nis2-control-mapping.md).
+
+## Cost
+
+| Item | Cost |
+|---|---|
+| AI Search, Free tier | 0 |
+| One explanation, about 500 tokens in and 200 out | 0.0005 USD |
+| One full evaluation, 28 cases | 0.024 USD |
+| `chat`, per million tokens | 0.40 USD in, 1.60 USD out |
+| `embed`, per million tokens | 0.02 USD |
+
+The whole subscription, BankML included, cost 0.80 EUR from 1 to 23 December 2026, against a budget
+of 10 EUR a month. Azure reports costs with some delay, so the last day or two may be missing. The
+budget sends alerts at 80% and 100%, an anomaly alert runs daily, and the "LLM usage and cost"
+dashboard in Grafana shows tokens and cost by the hour
+([ADR-0017](../docs/decisions/0017-llm-usage-from-azure-monitor-through-an-exporter-on-k3s.md)).
+
+## Commands
+
+From the Mac these need `az login`, with the operator's roles from
+`infrastructure/terraform/azure/ai-layer.tf`.
 
 ```bash
 cd ai-layer
@@ -23,7 +107,7 @@ uv run pytest                               # no Azure call: the tests use a fak
 ## What is indexed
 
 Markdown that Git tracks, from `git ls-files`, minus the `CLAUDE.md` files and the ADR index
-pages: about 425 chunks from 63 files, 8.9 MB of the Free tier's 50 MB. A file Git ignores is
+pages: 512 chunks on 2026-12-23. The Free tier allows 50 MB, and 425 chunks took 8.9 MB. A file Git ignores is
 never read. Each H2 or H3 section is a chunk, split at paragraphs (or lines, for long lists)
 above 1,800 characters, and starts with its document title and heading.
 

@@ -216,9 +216,10 @@ injection test passes.
 
 ### Task 8 — Documentation and resilience
 
-- [ ] README: architecture diagram with the AI layer, the features, their cost, the security
-      model
-- [ ] ADRs for every decision with a real alternative made in this roadmap
+- [x] README: architecture diagram with the AI layer, the features, their cost, the security
+      model: in `ai-layer/README.md`, with a summary in the main README
+- [x] ADRs for every decision with a real alternative made in this roadmap: lab ADR-0008 to 0017,
+      0019 and 0020, and mlops ADR-0029 and 0030
 - [x] Pre-demo health check: `ai-layer check` covers the homelab, Nexus, the Credit desk, Odoo,
       n8n, the BankML API, AI Search, Foundry and the MCP server, and compares the production
       models in MLflow with the ones the API serves. `--end-to-end` adds a decision with its
@@ -231,6 +232,11 @@ injection test passes.
 
 **Exit criteria:** with the homelab powered off, a cold BankML API returns a decision with an
 explanation, and the health check reports every component's state.
+
+Checked on 2026-12-23 without powering the homelab off. The API started cold after its MLflow URL and
+Cloudflare Access values were removed, so it had no way to reach the homelab, and it returned a
+decision with its explanation. The request itself came through Nexus. The health check ran against
+unreachable homelab addresses: those lines failed and the Azure ones reported.
 
 ---
 
