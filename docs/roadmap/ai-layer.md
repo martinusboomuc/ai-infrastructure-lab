@@ -89,8 +89,12 @@ Azure resource the lab uses appears in the state.
       v8.30.1, checksum-verified, in `.github/workflows/secret-scan.yml` (full history on every
       push) and as `gitleaks-system` in pre-commit for the whole repository. The first full scan
       found nothing in 227 commits
-- [ ] Key Vault is the source of truth for the k3s Secrets, so they can be recreated from it
-      (replaces the open "back up the cluster's Secrets" item from Session 024)
+- [x] Key Vault is the source of truth for the k3s Secrets, so they can be recreated from it
+      (replaces the open "back up the cluster's Secrets" item from Session 024): done 2026-12-23
+      (ADR-0019). The External Secrets Operator creates twelve Secrets with 17 values from
+      `boomlab-k3s-kv`, moved one namespace at a time and compared by hash before and after.
+      `k8s-01` went from 4 GB to 5 GB for it (ADR-0020): 1,189 MB was the lowest available while
+      `drift-fraud`, the largest job, ran. Not yet tested on a rebuilt cluster
 - [x] The Nexus frontend runs as non-root (an unprivileged nginx on a high port,
       `runAsNonRoot`), before Task 6 adds to that container: done 2026-12-20 on
       `nginxinc/nginx-unprivileged:1.30-alpine`, port 8080, uid 101, read-only root filesystem,
