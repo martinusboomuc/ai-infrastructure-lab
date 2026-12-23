@@ -39,3 +39,13 @@ output "credit_desk_sender_domain" {
 output "credit_desk_client_id" {
   value = azurerm_user_assigned_identity.credit_desk.client_id
 }
+
+# Identifiers, not secrets: what the External Secrets Operator on k3s signs in as, and the vault it
+# reads.
+output "k3s_external_secrets_client_id" {
+  value = azurerm_user_assigned_identity.k3s_external_secrets.client_id
+}
+
+output "k3s_key_vault_uri" {
+  value = azurerm_key_vault.k3s.vault_uri
+}
