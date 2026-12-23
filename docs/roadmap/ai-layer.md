@@ -82,9 +82,11 @@ Azure resource the lab uses appears in the state.
 - [x] GitHub Actions authenticates with OIDC through a federated credential on the user-assigned
       identity, scoped to `bankml-rg`; the `AZURE_CREDENTIALS` client secret deleted: done
       2026-12-20 (ADR-0010). The old service principal's role and app registration deleted too
-- [ ] Foundry and AI Search accessed by managed identity where the service supports it, with
+- [x] Foundry and AI Search accessed by managed identity where the service supports it, with
       least-privilege roles. Foundry done with Task 3: the API's identity holds `Cognitive
-      Services OpenAI User` on the account. AI Search follows with Task 4
+      Services OpenAI User` on the account. AI Search done with Task 6: the Nexus backend reads
+      the index as `nexus-copilot`, with `Search Index Data Reader`. Both services refuse API
+      keys, checked on 2026-12-23
 - [x] gitleaks in CI and in pre-commit, plus one scan of the full history: done 2026-12-20.
       v8.30.1, checksum-verified, in `.github/workflows/secret-scan.yml` (full history on every
       push) and as `gitleaks-system` in pre-commit for the whole repository. The first full scan
