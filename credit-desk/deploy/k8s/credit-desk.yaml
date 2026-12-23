@@ -42,8 +42,8 @@ spec:
             - name: http
               containerPort: 3000
           envFrom:
-            # ODOO_API_KEY, BANKML_API_KEY and BANKML_EXAMPLES_URL_CREDIT. Created by hand, never
-            # committed: see credit-desk/README.md, "Deploying".
+            # ODOO_API_KEY, BANKML_API_KEY and BANKML_EXAMPLES_URL_CREDIT, created from Key Vault:
+            # see external-secrets.yaml.
             - secretRef:
                 name: credit-desk
           env:
