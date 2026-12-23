@@ -6,8 +6,8 @@ object training fit. See ADR-0009 for why a request carries its own history rath
 features up from an online store (ADR-0006 defers that store).
 
 One process serves both domains (ADR-0023): the libraries are most of the memory, and they are
-loaded once. Each domain loads its own `<domain>-champion@production` at startup. Credit Risk is
-required; a domain without a production version yet answers 503 instead of stopping the API.
+loaded once. Each domain loads its own production model from Blob at startup (ADR-0030). Credit
+Risk is required; a domain whose model does not load answers 503 instead of stopping the API.
 """
 
 from __future__ import annotations
@@ -21,14 +21,10 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Annotated, Any, Literal
 
-import mlflow.artifacts
-import mlflow.pyfunc
 import pandas as pd
 import pandera.errors
 from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.responses import Response
-from mlflow import MlflowClient
-from mlflow.exceptions import MlflowException
 from pydantic import BaseModel, Field, NaiveDatetime
 
 from bankml.evaluation.explain import compute_reason_codes
@@ -36,10 +32,12 @@ from bankml.features.credit import prepare as credit_prepare
 from bankml.features.credit.pipeline import assemble_features
 from bankml.features.fraud import pipeline as fraud_pipeline
 from bankml.features.fraud import prepare as fraud_prepare
+from bankml.registry.publish import registered_model_name
 from bankml.serving import explanations
 from bankml.serving.auth import ApiKeyAuth, load_api_keys
 from bankml.serving.metrics import PREDICTIONS, metrics_middleware, render_metrics
 from bankml.serving.prediction_log import write_prediction_record
+from bankml.serving.published_model import load_published_model
 from bankml.validation.credit.bureau import BureauSchema
 from bankml.validation.credit.bureau_balance import BureauBalanceSchema
 from bankml.validation.credit.credit_card_balance import CreditCardBalanceSchema
@@ -51,7 +49,6 @@ from bankml.validation.fraud.request import TransactionRequestSchema
 
 logger = logging.getLogger("bankml.serving")
 
-MODEL_ALIAS = "production"
 TrafficSource = Literal["live", "replay", "test"]
 Domain = Literal["credit", "fraud"]
 DOMAINS = ("credit", "fraud")
@@ -164,37 +161,23 @@ models: dict[str, DomainModel] = {}
 require_client = ApiKeyAuth()
 
 
-def registered_model_name(domain: str) -> str:
-    return f"{domain}-champion"
-
-
 def load_production_model(domain: str) -> DomainModel:
-    """Load a domain's production model and the threshold the gate actually evaluated
-    (`test_alert_threshold`, computed in `evaluation/metrics.py` and logged by `tracking.py`) —
-    never recomputed here, it must be the exact number the promoted run was gated on.
+    """Load a domain's production model with what its run was gated on: the threshold is the one
+    the gate evaluated, never recomputed here, and the category levels are the ones the model was
+    fit on, which a tree model needs to encode a request the same way
+    (`features/credit/prepare.py::capture_categories`).
     """
-    name = registered_model_name(domain)
-    client = MlflowClient()
-    version = client.get_model_version_by_alias(name, MODEL_ALIAS)
-    run = client.get_run(version.run_id)
-
-    loaded = mlflow.pyfunc.load_model(f"models:/{name}@{MODEL_ALIAS}")
-    # unwrap_python_model() reaches past pyfunc's uniform predict(X) to the actual
-    # ScorecardModel/LGBMClassifier (see registry/pyfunc_model.py) — reason codes need the real
-    # object's own SHAP explainer, not just a probability.
+    model, serving = load_published_model(domain)
     loaded_model = DomainModel(
-        model=loaded.unwrap_python_model().model,
-        model_type=run.data.params["model_type"],
-        model_version=version.version,
-        threshold=run.data.metrics["test_alert_threshold"],
-        # Same category levels this run was fit on (tracking.py logs this alongside the model) —
-        # required for a tree model's categorical encoding to match at predict time; see
-        # features/credit/prepare.py::capture_categories's docstring.
-        categories=mlflow.artifacts.load_dict(f"runs:/{version.run_id}/categorical_levels.json"),
+        model=model,
+        model_type=serving["model_type"],
+        model_version=serving["model_version"],
+        threshold=serving["threshold"],
+        categories=serving["categories"],
     )
     _log_event(
         "model_loaded",
-        model_name=name,
+        model_name=serving["model_name"],
         model_version=loaded_model.model_version,
         model_type=loaded_model.model_type,
         threshold=loaded_model.threshold,
@@ -207,11 +190,15 @@ def load_models() -> None:
     for domain in DOMAINS:
         try:
             models[domain] = load_production_model(domain)
-        except MlflowException as exc:
+        except Exception as exc:
             if domain in REQUIRED_DOMAINS:
                 raise
-            # No registered model or no production alias yet: the endpoint answers 503.
-            _log_event("model_not_loaded", model_name=registered_model_name(domain), error=str(exc))
+            # Whatever went wrong with an optional domain, Credit Risk still has to be served.
+            _log_event(
+                "model_not_loaded",
+                model_name=registered_model_name(domain),
+                error=f"{type(exc).__name__}: {exc}",
+            )
 
 
 @asynccontextmanager

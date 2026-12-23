@@ -116,8 +116,10 @@ URL=https://bankml-credit-serving.delightfulgrass-66b6c9e3.spaincentral.azurecon
 curl -s --max-time 180 -o /dev/null -w "health %{http_code}\n" $URL/health
 ```
 
-- **`000` after 180 s:** a cold start loads the models from MLflow on `docker-01`. Check that
-  `docker-01` and the MLflow container are up.
+- **`000` after 180 s:** the API stops at startup when it cannot load the Credit Risk model, which
+  it reads from the `serving-models` Blob container (mlops ADR-0030). The Container App's console
+  log names the blob or the hash that failed. To publish the production models again, run
+  `python -m bankml.registry.publish` from `mlops/` on `docker-01`.
 - **`200` on `/health` but the scrape fails:** the scrape authenticates with the `prometheus` API
   key in `monitoring-01`'s `secrets/bankml-api-key`. A `401` means that key was rotated without
   updating the file; see the API key section of `docs/runbooks/credentials-and-k8s-01-rebuild.md`.

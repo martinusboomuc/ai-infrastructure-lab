@@ -1,5 +1,5 @@
-"""FastAPI serving tests (Phase 4). The MLflow model load is mocked — these exercise the request
-validation, feature-assembly and scoring wiring, not the registry itself.
+"""FastAPI serving tests (Phase 4). The model load is mocked — these exercise the request
+validation, feature-assembly and scoring wiring. `test_published_model.py` covers the load.
 """
 
 from __future__ import annotations
@@ -7,6 +7,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 import pytest
+from azure.core.exceptions import ResourceNotFoundError
 from fastapi.testclient import TestClient
 
 import bankml.serving.app as app_module
@@ -320,11 +321,9 @@ def test_a_domain_without_a_production_model_answers_503(client):
 
 
 def test_an_optional_domain_without_a_model_does_not_stop_the_api(monkeypatch):
-    from mlflow.exceptions import MlflowException
-
     def _load(domain):
         if domain == "fraud":
-            raise MlflowException("Registered model alias production not found.")
+            raise ResourceNotFoundError("The specified blob does not exist.")
         return _fake_models()[domain]
 
     monkeypatch.setattr(app_module, "load_production_model", _load)
@@ -334,12 +333,10 @@ def test_an_optional_domain_without_a_model_does_not_stop_the_api(monkeypatch):
 
 
 def test_the_api_does_not_start_without_a_credit_model(monkeypatch):
-    from mlflow.exceptions import MlflowException
-
     def _load(domain):
-        raise MlflowException("Registered model alias production not found.")
+        raise ResourceNotFoundError("The specified blob does not exist.")
 
     monkeypatch.setattr(app_module, "load_production_model", _load)
 
-    with pytest.raises(MlflowException):
+    with pytest.raises(ResourceNotFoundError):
         app_module.load_models()
