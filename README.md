@@ -5,13 +5,14 @@ services worth running myself, and Azure for the managed ones. Everything here i
 running, not mocked. Each design decision is recorded as an architecture decision record (ADR),
 and known limitations are written down rather than left out.
 
-The lab contains three projects. Each one is documented on its own and can be read on its own.
+The lab contains four projects. Each one is documented on its own and can be read on its own.
 
 | Project | What it is | What it demonstrates |
 | --- | --- | --- |
 | [BankML Platform](mlops/) | MLOps platform for banking ML, live on Azure | The full model lifecycle, from point-in-time-correct features to drift-triggered retraining, built so that a second domain plugs in without rewriting the core |
 | [Homelab](infrastructure/homelab/) | Proxmox host with three VMs, provisioned by Terraform | Infrastructure as code, Kubernetes, observability, and private networking on real hardware |
 | [Nexus](nexus/) | Live command center for the homelab | A full-stack application (FastAPI, React) that reads the same live sources as the monitoring stack |
+| [Credit desk](credit-desk/) | The screen a credit analyst decides from, between a CRM and BankML | A TypeScript and Next.js application that integrates Odoo, a model API, Azure email and n8n, with a person making the decision |
 
 ## Architecture
 
@@ -25,8 +26,9 @@ The lab contains three projects. Each one is documented on its own and can be re
    │  k8s-01             docker-01                     monitoring-01         │
    │  k3s                MLflow + Postgres             Prometheus            │
    │  Nexus              BankML training               Grafana               │
-   │  kube-state-        cAdvisor                      Pushgateway           │
-   │  metrics                                                                │
+   │  Credit desk        cAdvisor                      Pushgateway           │
+   │  Odoo (CRM), n8n                                                        │
+   │  kube-state-metrics                                                     │
    │                                                                         │
    │  node_exporter on every host  →  Prometheus  →  Grafana  →  Discord     │
    └────────────────────────────┬────────────────────────────────────────────┘
@@ -35,10 +37,11 @@ The lab contains three projects. Each one is documented on its own and can be re
    │ Azure                                                                   │
    │  Container Apps: BankML serving API (image from GHCR)                   │
    │  Blob Storage: DVC data remote, MLflow artifacts, prediction log        │
+   │  Communication Services: the Credit desk's decision letters             │
    └─────────────────────────────────────────────────────────────────────────┘
 
    GitHub Actions: lint and test BankML pull requests · build, push and deploy
-   BankML serving · build and push Nexus images
+   BankML serving · build and push the Nexus and Credit desk images
 ```
 
 The split between self-hosted and managed services is decided in
@@ -61,7 +64,7 @@ Container Apps. Every decision it returns carries SHAP-derived reason codes. The
 Fraud Detection was added afterwards as the portability test. All fraud-specific logic lives in
 one config file, one feature module and one validation schema. The one change it forced in the
 core, a third model type, is documented in [ROADMAP.md](mlops/ROADMAP.md) rather than hidden.
-Twenty-eight ADRs record the reasoning: [mlops/docs/decisions](mlops/docs/decisions/).
+Twenty-nine ADRs record the reasoning: [mlops/docs/decisions](mlops/docs/decisions/).
 
 ## Homelab
 
@@ -92,13 +95,23 @@ cluster in sync with `main`, so a release is a single commit
 ([ADR-0007](docs/decisions/0007-argocd-gitops-on-k3s.md)).
 The roadmap ends with a local LLM copilot on the host's unused GPU: [nexus/README.md](nexus/).
 
+## Credit desk
+
+Credit applications wait in Odoo, a self-hosted CRM. The analyst opens one in the Credit desk, gets
+BankML's risk estimate with the reasons behind it, and grants or declines the credit. The decision
+goes back to the CRM and the applicant gets a letter by email. The model never decides, and every
+decision is stored with the model version and the name of the reviewer. n8n tells the analysts on
+Discord when applications are waiting. The applicants are invented, on anonymised cases.
+The design is [ADR-0018](docs/decisions/0018-credit-applications-from-a-crm-through-a-credit-desk.md),
+and the demo is described in [credit-desk/README.md](credit-desk/README.md).
+
 ## How the work is done
 
-- **Decisions:** 35 ADRs across the lab and BankML, each written before or alongside the change
+- **Decisions:** 47 ADRs across the lab and BankML, each written before or alongside the change
   it justifies.
 - **CI/CD:** GitHub Actions lints and tests every pull request that touches BankML (30 pytest
-  modules), and builds, pushes and deploys the serving image. A second workflow builds the Nexus
-  images.
+  modules), and builds, pushes and deploys the serving image. Others test the
+  Credit desk on every pull request, and build the Nexus and Credit desk images.
 - **Commits:** small, one logical change each, with plain imperative messages.
 - **Learning log:** every working session is recorded with the problems hit, the exact error
   messages, and why each fix worked. A one-way sync (`scripts/sync_notion.py`) publishes project
@@ -113,6 +126,7 @@ The roadmap ends with a local LLM copilot on the host's unused GPU: [nexus/READM
   Grafana's alerting is provisioned from files, so its database holds nothing that cannot be
   rebuilt ([ADR-0006](docs/decisions/0006-grafana-notifications-as-code.md)). The cluster's
   hand-made Secrets are not backed up yet.
+- The CRM is not backed up. It holds invented applications, which a script creates again.
 - The KVM boot-parameter fix reduces the guest panic rate rather than eliminating it. An
   occasional VM still needs one restart after a fresh host boot.
 - The LAN has no static addressing plan, no firewall rules beyond "nothing exposed publicly", and

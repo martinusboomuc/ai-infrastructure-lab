@@ -5,6 +5,26 @@ It lists the credit applications held in Odoo, asks BankML for its view on one, 
 applicant a letter with the analyst's decision. Next.js and TypeScript, on k3s at
 `http://k8s-01:30085`, on the LAN and the tailnet.
 
+## The demo
+
+It needs the homelab on, and a device on the LAN or the tailnet. It takes about five minutes.
+
+1. **The notice.** n8n posts to Discord how many applications wait in `New`, on weekdays at 09:00.
+   To show it at another time, open the workflow at `http://k8s-01:30086` and run it by hand.
+2. **The application.** Open `http://k8s-01:30085` and choose someone in `New`.
+3. **The score.** Choose **Score application**. The first one can take a minute, because the BankML
+   API scales to zero when nobody uses it.
+4. **The decision.** Read what raised and lowered the risk, then grant or decline the credit. Write
+   the reasons in the applicant's terms. The letter is shown below as it will be sent.
+5. **The letter.** Choose **Save decision and send letter**. It goes to the owner's mailbox,
+   whichever applicant it is. It may land in spam.
+6. **The record.** At `http://k8s-01:30084`, the opportunity is in `Letter sent`, with the model's
+   decision, the analyst's decision, the model version, the reasons and the reviewer.
+
+An application can be used once. When none are left in `New`, delete some in Odoo as `admin` and run
+the [seed script](../infrastructure/homelab/k3s/odoo/README.md#demo-applications), which creates the
+missing ones again.
+
 ## The steps of an application
 
 | Stage | What happens |
@@ -41,6 +61,25 @@ fails the build if browser code imports them.
 - **Email:** Azure Communication Services, with the server's own identity and no key.
 - **Failures:** when a service does not answer, the page says which one. Messages never hold an
   address, a key or a response body.
+
+## Credentials
+
+| For | What it uses | What that allows |
+| --- | --- | --- |
+| Odoo | API key of the `credit-desk` user, one month | Read and change the CRM's opportunities and contacts, no settings |
+| BankML | Client key `crm` | Call the prediction, explanation and review endpoints, and read the metrics |
+| Cases | A read-only SAS URL | Read one file, `examples.json` |
+| Azure email | No key: workload identity as `credit-desk` | Send through one Communication Services resource, and change its settings |
+
+Where each is stored and how it is replaced is in the
+[credentials inventory](../docs/runbooks/credentials-and-k8s-01-rebuild.md#inventory). n8n has its
+own Odoo user, which can only read.
+
+## What it costs
+
+Under one euro cent for a few dozen letters: Azure charges 0.00025 USD per email and 0.00012 USD
+per MB. Odoo, n8n and the app run on the homelab and have no licence fee. The BankML API runs on
+Container Apps only while it is used. Each explanation is one call to a small Azure OpenAI model.
 
 ## What it does not do
 

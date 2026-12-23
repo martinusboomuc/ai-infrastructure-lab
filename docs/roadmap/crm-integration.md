@@ -1,9 +1,9 @@
 # Roadmap: CRM integration
 
-Credit applications held in Odoo, a CRM and ERP self-hosted on k3s, are decided through a Credit desk app. The app calls the
-BankML API for the decision and its explanation, a credit analyst reviews and approves it, the
-decision is written back to the CRM, and the applicant receives a letter by email through Azure
-Communication Services. A small n8n workflow tells analysts when applications are waiting. The
+Credit applications held in Odoo, a CRM and ERP self-hosted on k3s, are decided through a Credit
+desk app. The app calls the BankML API for a risk estimate and its explanation, a credit analyst
+makes the decision, it is written back to the CRM, and the applicant receives a letter by email
+through Azure Communication Services. A small n8n workflow tells analysts when applications are waiting. The
 design is [ADR-0018](../decisions/0018-credit-applications-from-a-crm-through-a-credit-desk.md).
 
 Each task has **exit criteria**: a condition that can be checked. A task is done when its
@@ -102,18 +102,21 @@ inventory lists each of them.
 
 ## Task 5: n8n notification
 
-- [ ] n8n on k3s, with persistent storage and its encryption key in a k3s Secret
-- [ ] A second Odoo technical user with read access to the CRM only, and its API key, for n8n
-- [ ] A scheduled workflow that posts to Discord the number of applications in `New` and the
+- [x] n8n on k3s, with persistent storage and its encryption key in a k3s Secret
+- [x] A second Odoo technical user with read access to the CRM only, and its API key, for n8n
+- [x] A scheduled workflow that posts to Discord the number of applications in `New` and the
       oldest one. It is exported to the repository without credentials
+
+On 2026-12-23 the workflow, run by hand, posted the 18 applications left in `New`. It had been
+imported from the repository into a clean n8n. Its schedule was tested in a temporary n8n.
 
 **Exit criteria:** a seeded application waiting in `New` produces a Discord message, and the
 exported workflow in the repository can be imported into a clean n8n.
 
 ## Task 6: Documentation
 
-- [ ] A README for the Credit desk: the flow, the credentials, the cost and what it does not do
-- [ ] Communication Services added to the supply chain section of the
+- [x] A README for the Credit desk: the flow, the credentials, the cost and what it does not do
+- [x] Communication Services added to the supply chain section of the
       [NIS2 mapping](../security/nis2-control-mapping.md)
 - [x] ADR-0018 set to Accepted once Task 1 has passed, with any change of course recorded in a
       new ADR
