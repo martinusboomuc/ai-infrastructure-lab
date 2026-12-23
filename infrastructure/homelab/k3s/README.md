@@ -69,8 +69,8 @@ sudo k3s kubectl get clustersecretstore key-vault
 The store shows `Ready` as `True`.
 
 Each application's `external-secrets.yaml` has one `ExternalSecret` per Secret, which names the
-vault entries it is made from. `bankml`, `nexus`, `credit-desk` and `n8n` have moved; `odoo`
-still uses Secrets created by hand. This shows whether each one could be read, without showing any value:
+vault entries it is made from. This shows whether each one could be read, without showing any
+value:
 
 ```bash
 sudo k3s kubectl get externalsecrets -A
@@ -165,7 +165,7 @@ sudo k3s kubectl apply --server-side --force-conflicts -k argocd
 ```
 
 After that, every change, including an Argo CD upgrade, is a commit. Only the k3s node
-configuration in `node/` and the hand-made Secrets stay outside Git.
+configuration in `node/` and the values in Key Vault stay outside Git.
 
 Prometheus on `monitoring-01` scrapes the application controller on NodePort `30082`
 (`argocd/metrics-nodeport.yaml`, job `argocd`). The upstream install's NetworkPolicy only admits
@@ -173,6 +173,6 @@ pods on that port, so `argocd/metrics-network-policy.yaml` also admits `192.168.
 (`monitoring/grafana/provisioning/alerting/argocd.yaml`) alerts on Discord when an Application has
 not been both Synced and Healthy for 15 minutes, which is what a failed release looks like.
 
-Where the cluster's hand-made Secrets come from, how to rotate them, and how to rebuild `k8s-01`
+Where the values of the Secrets come from, how to rotate them, and how to rebuild `k8s-01`
 from nothing are in
 [the credentials and rebuild runbook](../../../docs/runbooks/credentials-and-k8s-01-rebuild.md).

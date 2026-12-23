@@ -51,10 +51,10 @@ crashed, for `CrashLoopBackOff`.
 - Fix: correct the tag in Git, or rebuild, then let Argo CD sync.
 
 **`CreateContainerConfigError`.** The pod references a Secret or ConfigMap that does not exist,
-or a key missing from it. The Secrets are not in Git. All but Odoo's are created from Key Vault:
+or a key missing from it. The Secrets are created from Key Vault, not kept in Git:
 `sudo k3s kubectl -n $NS get externalsecrets` shows which one failed, and `describe` says why.
-Odoo's are created by hand; recreate the missing one with
-`docs/runbooks/credentials-and-k8s-01-rebuild.md`. List keys by name only:
+Where each value comes from is in `docs/runbooks/credentials-and-k8s-01-rebuild.md`. List keys by
+name only:
 
 ```bash
 sudo k3s kubectl -n $NS get secret <name> -o go-template='{{range $k,$v := .data}}{{$k}} {{end}}'

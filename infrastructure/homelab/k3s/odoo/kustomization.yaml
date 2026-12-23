@@ -6,6 +6,7 @@ kind: Kustomization
 namespace: odoo
 
 resources:
+  - external-secrets.yaml
   - postgres.yaml
   - odoo.yaml
 
