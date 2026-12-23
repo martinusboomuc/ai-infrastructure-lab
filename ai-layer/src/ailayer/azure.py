@@ -115,6 +115,10 @@ class Backend:
 
         return SearchClient(SEARCH_ENDPOINT, INDEX_NAME, self._credential)
 
+    def list_models(self) -> None:
+        """Ask Foundry something that needs the identity and its role, and runs no model."""
+        self._openai.models.list()
+
     def embed(self, texts: list[str]) -> list[list[float]]:
         vectors: list[list[float]] = []
         for start in range(0, len(texts), EMBED_BATCH):
