@@ -169,7 +169,7 @@ groups:
         annotations:
           summary: >-
             {{ $labels.role }} has been above 90% memory usage for over 10 minutes. docker-01 and
-            k8s-01 run with 4GB and no swap headroom to spare (see ADR-0014) — this is exactly the
+            k8s-01 have little memory to spare (see ADR-0014 and ADR-0020) — this is exactly the
             precursor to an OOM kill there, not just a number to note. Check the "Container memory
             usage" panel if it's docker-01, or `sudo k3s kubectl top pods -A` if it's k8s-01.
 

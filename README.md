@@ -107,7 +107,7 @@ and the demo is described in [credit-desk/README.md](credit-desk/README.md).
 
 ## How the work is done
 
-- **Decisions:** 47 ADRs across the lab and BankML, each written before or alongside the change
+- **Decisions:** 49 ADRs across the lab and BankML, each written before or alongside the change
   it justifies.
 - **CI/CD:** GitHub Actions lints and tests every pull request that touches BankML (30 pytest
   modules), and builds, pushes and deploys the serving image. Others test the
