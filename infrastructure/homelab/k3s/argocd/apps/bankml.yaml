@@ -1,5 +1,5 @@
-# The drift and replay CronJobs. The Secrets they read (azure-storage, bankml-api-key) are created
-# by hand and are not in this source, so Argo CD neither tracks nor prunes them.
+# The BankML CronJobs, and the ExternalSecrets that create the Secrets they read from Key Vault
+# (docs/decisions/0019). Argo CD tracks the ExternalSecrets, never the Secrets or their values.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -18,3 +18,10 @@ spec:
     automated:
       prune: true
       selfHeal: true
+    # On a rebuilt cluster the operator may not have installed its definitions yet.
+    retry:
+      limit: 10
+      backoff:
+        duration: 30s
+        factor: 2
+        maxDuration: 5m

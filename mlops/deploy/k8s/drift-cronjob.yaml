@@ -41,7 +41,7 @@ spec:
               envFrom:
                 - configMapRef:
                     name: bankml-config
-                # Created by hand, never committed: see mlops/deploy/k8s/README.md.
+                # Created from Key Vault: see external-secrets.yaml.
                 - secretRef:
                     name: azure-storage
               resources:

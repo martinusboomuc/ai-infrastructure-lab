@@ -50,7 +50,7 @@ spec:
                 - secretRef:
                     name: azure-storage
               env:
-                # The `replay` client key (ADR-0017). Created by hand, never committed.
+                # The `replay` client key (ADR-0017), from Key Vault: see external-secrets.yaml.
                 - name: BANKML_API_KEY
                   valueFrom:
                     secretKeyRef:
