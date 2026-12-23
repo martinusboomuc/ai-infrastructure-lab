@@ -36,15 +36,13 @@ If Discord itself fails, nothing is posted. The failed run is listed in n8n unde
 
 ## Setting it up
 
-1. The namespace and the Secret, on `k8s-01`, before the first sync. Neither value is printed:
-
-   ```
-   sudo k3s kubectl create namespace n8n
-   printf 'N8N_ENCRYPTION_KEY=%s\nN8N_RUNNERS_AUTH_TOKEN=%s\n' "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" | sudo k3s kubectl -n n8n create secret generic n8n-keys --from-env-file=/dev/stdin
-   ```
-
-   The first key encrypts the credentials n8n stores. n8n will not start without the second one,
-   which a task runner would use.
+1. **The Secret `n8n-keys`.** The External Secrets Operator creates it from Key Vault
+   `boomlab-k3s-kv` ([`external-secrets.yaml`](external-secrets.yaml),
+   [ADR-0019](../../../../docs/decisions/0019-k3s-secrets-from-key-vault-with-external-secrets.md)).
+   Both values are 32 random bytes in hexadecimal, from `openssl rand -hex 32`:
+   - `n8n-encryption-key` encrypts the credentials n8n stores. **Do not change it while n8n has
+     data:** n8n refuses to start with a key that is not the one in its volume.
+   - `n8n-runners-auth-token` is the one a task runner would use. n8n will not start without it.
 2. **The owner account.** The first person to open the UI creates it, so do this as soon as the
    pod runs.
 3. **The Odoo key.** Signed in to Odoo as `n8n`, under **Preferences → Security → Create Read-only

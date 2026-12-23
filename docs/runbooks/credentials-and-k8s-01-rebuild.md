@@ -39,7 +39,7 @@ These apply to every command below.
 | Odoo API key of `credit-desk` | Key Vault `boomlab-k3s-kv`, `credit-desk-odoo-api-key`, which creates `ODOO_API_KEY` in k3s `credit-desk/credit-desk`; the Mac's Keychain, service `odoo-api-key`. **Expires on 2027-01-21** | Created in Odoo, signed in as that user, one month at most ([Odoo README](../../infrastructure/homelab/k3s/odoo/README.md)) |
 | Odoo API key of `n8n`, read-only | n8n's credential store, `Odoo, n8n user`. Lasts one month | Created in Odoo, signed in as that user ([n8n README](../../infrastructure/homelab/k3s/n8n/README.md)) |
 | Discord webhook for waiting credit applications | n8n's credential store, `Discord, credit applications` | Discord, `#homelab-alerts`, Integrations, Webhooks, `Credit applications` |
-| n8n encryption key and runner token | k3s `n8n/n8n-keys` | Generated, `openssl rand -hex 32` (n8n README). A new encryption key means entering n8n's credentials again |
+| n8n encryption key and runner token | Key Vault `boomlab-k3s-kv`, `n8n-encryption-key` and `n8n-runners-auth-token`, which create k3s `n8n/n8n-keys` | Generated, `openssl rand -hex 32` (n8n README). A new encryption key means entering n8n's credentials again |
 | n8n owner password | The owner's password manager | Typed in n8n's UI |
 | Odoo admin password | k3s `odoo/odoo-admin`; the owner's password manager | Typed, applied by the `odoo-init` Job (Odoo README) |
 | Odoo database and master passwords | k3s `odoo/odoo-db` and `odoo/odoo-conf` | Generated, `openssl rand -hex 32` (Odoo README) |
@@ -235,14 +235,13 @@ syncs the workloads that read them, or those pods start and fail until they do.
    The new cluster signs with a new key. Republish the discovery document and keys as in the
    [k3s README](../../infrastructure/homelab/k3s/README.md), "Workload identity", or the Nexus
    copilot cannot reach Azure and the External Secrets Operator cannot read Key Vault.
-5. **Namespaces and Secrets.** The Secrets of `bankml`, `nexus` and `credit-desk` come back from
-   Key Vault by themselves after step 6, provided the signing keys were republished in step 4
-   ([ADR-0019](../decisions/0019-k3s-secrets-from-key-vault-with-external-secrets.md)). For the
-   others, create the `odoo` and `n8n` namespaces, then their Secrets with the commands in the
-   READMEs of [Odoo](../../infrastructure/homelab/k3s/odoo/README.md) and
-   [n8n](../../infrastructure/homelab/k3s/n8n/README.md). Odoo starts with an empty database, so
-   the key in `credit-desk-odoo-api-key` no longer works: create a new one once Odoo runs, and
-   store it as in the [Credit desk README](../../credit-desk/README.md), "Deploying".
+5. **Namespaces and Secrets.** The Secrets of `bankml`, `nexus`, `credit-desk` and `n8n` come back
+   from Key Vault by themselves after step 6, provided the signing keys were republished in step 4
+   ([ADR-0019](../decisions/0019-k3s-secrets-from-key-vault-with-external-secrets.md)). For Odoo,
+   create the `odoo` namespace and its Secrets with the commands in the
+   [Odoo README](../../infrastructure/homelab/k3s/odoo/README.md). It starts with an empty
+   database, so the key in `credit-desk-odoo-api-key` no longer works: create a new one once Odoo
+   runs, and store it as in the [Credit desk README](../../credit-desk/README.md), "Deploying".
 6. **Argo CD.** Bootstrap it with the three commands in the
    [k3s README](../../infrastructure/homelab/k3s/README.md), "Argo CD". It then syncs Nexus,
    BankML, kube-state-metrics, its own metrics NodePort and the NetworkPolicy Prometheus needs.

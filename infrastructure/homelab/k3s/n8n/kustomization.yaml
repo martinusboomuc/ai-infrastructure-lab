@@ -6,4 +6,5 @@ kind: Kustomization
 namespace: n8n
 
 resources:
+  - external-secrets.yaml
   - n8n.yaml

@@ -1,8 +1,8 @@
 # n8n Community on SQLite, for one small workflow (README.md in this directory). On the LAN and the
 # tailnet at NodePort 30086.
 #
-# The Secret `n8n-keys` is created by hand before the first sync. Its encryption key protects the
-# credentials n8n stores, so losing it means entering them again.
+# The Secret `n8n-keys` is created from Key Vault (external-secrets.yaml). Its encryption key protects
+# the credentials n8n stores, so losing it means entering them again.
 apiVersion: v1
 kind: ServiceAccount
 metadata:
