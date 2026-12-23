@@ -117,21 +117,24 @@ other settings in `.env.example`; without them the page names the one that is mi
 Argo CD syncs [`deploy/k8s`](deploy/k8s). A release is two pull requests: the merge of the change
 builds the image, and a second one sets its tag in `kustomization.yaml`.
 
-The namespace and its one Secret are created by hand before the first sync. On `k8s-01`:
+The app's one Secret is created from Key Vault `boomlab-k3s-kv` by the External Secrets Operator
+([`external-secrets.yaml`](deploy/k8s/external-secrets.yaml),
+[ADR-0019](../docs/decisions/0019-k3s-secrets-from-key-vault-with-external-secrets.md)). The Odoo
+key lasts one month. After a new one is in the Keychain, copy it to the vault from the Mac, with
+`az login` done. Nothing is printed:
 
 ```
-sudo k3s kubectl create namespace credit-desk
+security find-generic-password -a credit-desk -s odoo-api-key -w | tr -d '\n' | az keyvault secret set --vault-name boomlab-k3s-kv --name credit-desk-odoo-api-key --file /dev/stdin --encoding utf-8 -o none
 ```
 
-Then from the Mac. The two keys come from the Keychain and the SAS URL from the Secret Nexus uses.
-Nothing is printed. The same command updates the Secret after a rotation:
+Then refresh the Secret and restart the app, which reads it only when it starts:
 
 ```
-{ security find-generic-password -a credit-desk -s odoo-api-key -w; security find-generic-password -a credit-desk -s bankml-api-key -w; } | ssh k8s-01 'd=$(mktemp -d) && read -r o && read -r b && [ -n "$o" ] && [ ${#b} -eq 64 ] && printf %s "$o" > $d/o && printf %s "$b" > $d/b && sudo k3s kubectl -n nexus get secret bankml-examples -o jsonpath="{.data.BANKML_EXAMPLES_URL_CREDIT}" | base64 -d > $d/s && [ -s $d/s ] && sudo k3s kubectl -n credit-desk create secret generic credit-desk --from-file=ODOO_API_KEY=$d/o --from-file=BANKML_API_KEY=$d/b --from-file=BANKML_EXAMPLES_URL_CREDIT=$d/s --dry-run=client -o yaml | sudo k3s kubectl apply -f - ; rm -rf $d'
+ssh k8s-01 'sudo k3s kubectl -n credit-desk annotate externalsecret credit-desk force-sync=$(date +%s) --overwrite && sleep 10 && sudo k3s kubectl -n credit-desk rollout restart deploy/credit-desk'
 ```
 
-After a rotation, restart the app so it reads the new values:
-`sudo k3s kubectl -n credit-desk rollout restart deploy/credit-desk`. The Odoo key lasts one month.
+The `crm` key is copied the same way, from the Keychain's `bankml-api-key` to the entry
+`credit-desk-bankml-api-key`.
 
 ## Checks
 
