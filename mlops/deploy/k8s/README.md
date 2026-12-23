@@ -71,27 +71,14 @@ uv run python -m bankml.monitoring.outcomes --domain fraud
 
 ## Deploying
 
-The Azure Storage connection string is created once by hand and never committed. `read -s` keeps
-it out of the shell history:
-
-```bash
-sudo k3s kubectl create namespace bankml
-read -s AZ
-sudo k3s kubectl -n bankml create secret generic azure-storage \
-  --from-literal=AZURE_STORAGE_CONNECTION_STRING="$AZ"
-unset AZ
-```
-
-The replay job authenticates to the API with the `replay` client key
-([ADR-0017](../../docs/decisions/0017-per-client-api-keys.md)). The same key must be one of the
-pairs in the Container App's `BANKML_API_KEYS` secret:
-
-```bash
-read -s KEY
-sudo k3s kubectl -n bankml create secret generic bankml-api-key \
-  --from-literal=BANKML_API_KEY="$KEY"
-unset KEY
-```
+The jobs read two Secrets, `azure-storage` (the Azure Storage connection string) and
+`bankml-api-key` (the replay job's `replay` client key,
+[ADR-0017](../../docs/decisions/0017-per-client-api-keys.md)). The External Secrets Operator
+creates both from Key Vault `boomlab-k3s-kv`, as `external-secrets.yaml` describes
+([ADR-0019](../../../docs/decisions/0019-k3s-secrets-from-key-vault-with-external-secrets.md)).
+The `replay` key must also be one of the pairs in `bankml-api-keys`, in the API's own vault. To
+change either value, see
+[the credentials runbook](../../../docs/runbooks/credentials-and-k8s-01-rebuild.md).
 
 A release is a commit that sets the image tag in `kustomization.yaml`; the tag is the first 12
 characters of the commit `.github/workflows/mlops-deploy.yml` built. Argo CD's `bankml`

@@ -51,8 +51,10 @@ crashed, for `CrashLoopBackOff`.
 - Fix: correct the tag in Git, or rebuild, then let Argo CD sync.
 
 **`CreateContainerConfigError`.** The pod references a Secret or ConfigMap that does not exist,
-or a key missing from it. The Secrets are created by hand and are not in Git; recreate the missing
-one with `docs/runbooks/credentials-and-k8s-01-rebuild.md`. List keys by name only:
+or a key missing from it. The Secrets are not in Git. Those of `bankml` are created from
+Key Vault: `sudo k3s kubectl -n $NS get externalsecrets` shows which one failed, and `describe`
+says why. The others are created by hand; recreate the missing one with
+`docs/runbooks/credentials-and-k8s-01-rebuild.md`. List keys by name only:
 
 ```bash
 sudo k3s kubectl -n $NS get secret <name> -o go-template='{{range $k,$v := .data}}{{$k}} {{end}}'

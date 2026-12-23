@@ -68,6 +68,33 @@ sudo k3s kubectl get clustersecretstore key-vault
 
 The store shows `Ready` as `True`.
 
+Each application's `external-secrets.yaml` has one `ExternalSecret` per Secret, which names the
+vault entries it is made from. `bankml` has moved; the other four namespaces still use Secrets
+created by hand. This shows whether each one could be read, without showing any value:
+
+```bash
+sudo k3s kubectl get externalsecrets -A
+```
+
+`SecretSynced` means the Secret matches the vault. A failed read shows as `SecretSyncedError`, and
+Argo CD reports the application as `Degraded`.
+
+To change a value, write it to the vault from the Mac, with `az login` done. The value comes from
+the command that produces it, never from the command line:
+
+```bash
+<command that prints the value> | tr -d '\n' | az keyvault secret set --vault-name boomlab-k3s-kv --name <entry> --file /dev/stdin --encoding utf-8 -o none
+```
+
+The Secret follows within an hour, or at once with the command below. Running pods keep the old
+value until they restart.
+
+```bash
+sudo k3s kubectl -n <namespace> annotate externalsecret <name> force-sync=$(date +%s) --overwrite
+```
+
+A Secret changed with `kubectl` is set back to the vault's value at the next refresh.
+
 ## Workload identity
 
 The Nexus backend reaches Foundry, AI Search and Blob as the Entra ID identity `nexus-copilot`,

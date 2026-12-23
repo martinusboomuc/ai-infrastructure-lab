@@ -5,6 +5,7 @@ namespace: bankml
 
 resources:
   - namespace.yaml
+  - external-secrets.yaml
   - drift-cronjob.yaml
   - drift-fraud-cronjob.yaml
   - replay-cronjob.yaml

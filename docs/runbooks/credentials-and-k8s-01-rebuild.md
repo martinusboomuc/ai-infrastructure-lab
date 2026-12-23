@@ -28,9 +28,9 @@ These apply to every command below.
 
 | Credential | Where it is stored | Where it comes from |
 | --- | --- | --- |
-| `bankmldvcstore` account key | k3s `bankml/azure-storage`; on `docker-01`, `infrastructure/homelab/mlflow/.env`, `mlops/.env` and `mlops/.dvc/config.local`; on the Mac, `mlops/.dvc/config.local` | Azure, `az storage account keys list -g bankml-data-rg -n bankmldvcstore`. The Container App no longer holds it: it writes with its managed identity ([ADR-0011](../decisions/0011-serving-writes-blob-with-its-managed-identity.md)) |
+| `bankmldvcstore` account key | Key Vault `boomlab-k3s-kv`, `bankml-storage-connection-string`, which creates k3s `bankml/azure-storage`; on `docker-01`, `infrastructure/homelab/mlflow/.env`, `mlops/.env` and `mlops/.dvc/config.local`; on the Mac, `mlops/.dvc/config.local` | Azure, `az storage account keys list -g bankml-data-rg -n bankmldvcstore`. The Container App no longer holds it: it writes with its managed identity ([ADR-0011](../decisions/0011-serving-writes-blob-with-its-managed-identity.md)) |
 | Backup SAS token | `docker-01` `infrastructure/homelab/mlflow/.env`, `BACKUP_SAS_TOKEN` | Generated from the account key against the stored access policy `backup-writer` ([MLflow README](../../infrastructure/homelab/mlflow/README.md)) |
-| BankML API keys | Key Vault `bankml-kv`, secret `bankml-api-keys` (all pairs, read by the Container App by reference); k3s `bankml/bankml-api-key` (the `replay` key); k3s `nexus/bankml-api-key` (the `nexus` key); k3s `credit-desk/credit-desk`, `BANKML_API_KEY`, and the Mac's Keychain, service `bankml-api-key` (the `crm` key); `monitoring-01` `infrastructure/homelab/monitoring/secrets/bankml-api-key` (the `prometheus` key) | Generated, `openssl rand -hex 32` ([mlops ADR-0017](../../mlops/docs/decisions/0017-per-client-api-keys.md)) |
+| BankML API keys | Key Vault `bankml-kv`, secret `bankml-api-keys` (all pairs, read by the Container App by reference); Key Vault `boomlab-k3s-kv`, `bankml-replay-api-key`, which creates k3s `bankml/bankml-api-key` (the `replay` key); k3s `nexus/bankml-api-key` (the `nexus` key); k3s `credit-desk/credit-desk`, `BANKML_API_KEY`, and the Mac's Keychain, service `bankml-api-key` (the `crm` key); `monitoring-01` `infrastructure/homelab/monitoring/secrets/bankml-api-key` (the `prometheus` key) | Generated, `openssl rand -hex 32` ([mlops ADR-0017](../../mlops/docs/decisions/0017-per-client-api-keys.md)) |
 | Test bench SAS URLs | k3s `nexus/bankml-examples`, `BANKML_EXAMPLES_URL_CREDIT` and `BANKML_EXAMPLES_URL_FRAUD`, each read-only on one `examples.json` blob; k3s `credit-desk/credit-desk`, `BANKML_EXAMPLES_URL_CREDIT` (the same credit URL) | Generated from the account key, `az storage blob generate-sas` ([mlops ADR-0025](../../mlops/docs/decisions/0025-nexus-test-bench.md)); regenerate after rotating the key |
 | Tailscale OAuth client | k3s `nexus/tailscale-oauth` | Tailscale admin console, Settings, Trust credentials, scope `devices:core:read` only |
 | Grafana service account token | k3s `nexus/grafana-token` | Grafana, Administration, Users and access, Service accounts, the Nexus account (Viewer) |
@@ -72,10 +72,12 @@ CS() { az storage account show-connection-string -g bankml-data-rg -n bankmldvcs
 KEY() { az storage account keys list -g bankml-data-rg -n bankmldvcstore --query "[?keyName=='$NEW'].value" -o tsv; }
 ```
 
-1. The k3s Secret:
+1. The vault entry that the k3s Secret is created from, then the Secret itself without waiting for
+   the hourly refresh:
 
    ```bash
-   CS | tr -d '\n' | ssh k8s-01 'sudo k3s kubectl -n bankml create secret generic azure-storage --from-file=AZURE_STORAGE_CONNECTION_STRING=/dev/stdin --dry-run=client -o yaml | sudo k3s kubectl apply -f -'
+   CS | tr -d '\n' | az keyvault secret set --vault-name boomlab-k3s-kv --name bankml-storage-connection-string --file /dev/stdin --encoding utf-8 -o none
+   ssh k8s-01 'sudo k3s kubectl -n bankml annotate externalsecret azure-storage force-sync=$(date +%s) --overwrite'
    ```
 
 2. The two dotenv files on `docker-01`. Each replaces one line and keeps the file at `600`:
@@ -145,7 +147,8 @@ a revision starts, so restart the active revision; the old key stops working the
 value machine to machine, never on screen: read the current value, swap the one pair, and write it
 back with `az keyvault secret set --file`.
 
-- `replay`: k3s `bankml/bankml-api-key`, same pattern as the storage Secret above.
+- `replay`: entry `bankml-replay-api-key` in Key Vault `boomlab-k3s-kv`, then the ExternalSecret
+  `bankml/bankml-api-key`, with the two commands in step 1 above.
 - `crm`: the Mac's Keychain and k3s `credit-desk/credit-desk`, `BANKML_API_KEY`, set together with
   the Odoo key ([Credit desk README](../../credit-desk/README.md), "Deploying").
 - `prometheus`: `monitoring-01`'s `secrets/bankml-api-key`, owned by uid `65534`, mode `400`
@@ -216,19 +219,20 @@ syncs the workloads that read them, or those pods start and fail until they do.
 
    The new cluster signs with a new key. Republish the discovery document and keys as in the
    [k3s README](../../infrastructure/homelab/k3s/README.md), "Workload identity", or the Nexus
-   copilot cannot reach Azure.
-5. **Namespaces and Secrets.** Create the `nexus`, `bankml`, `odoo`, `credit-desk` and `n8n` namespaces,
-   then their Secrets from the inventory, using the commands in the rotation sections above and in
-   the READMEs of [Odoo](../../infrastructure/homelab/k3s/odoo/README.md),
+   copilot cannot reach Azure and the External Secrets Operator cannot read Key Vault.
+5. **Namespaces and Secrets.** The two Secrets of `bankml` come back from Key Vault by themselves
+   after step 6, provided the signing keys were republished in step 4
+   ([ADR-0019](../decisions/0019-k3s-secrets-from-key-vault-with-external-secrets.md)). For the
+   others, create the `nexus`, `odoo`, `credit-desk` and `n8n` namespaces, then their Secrets from
+   the inventory, using the commands in the rotation sections above and in the READMEs of
+   [Odoo](../../infrastructure/homelab/k3s/odoo/README.md),
    [n8n](../../infrastructure/homelab/k3s/n8n/README.md) and the
    [Credit desk](../../credit-desk/README.md). The Credit desk's Secret needs an Odoo API key, so
    it comes after Odoo runs again. Generate new values rather than recovering old ones:
-   - a new `replay` pair in the Key Vault secret `bankml-api-keys`;
    - a new Tailscale client;
    - a new Grafana token.
 
-   The storage connection string comes from Azure. The copilot's Discord webhook can be kept:
-   it does not depend on the cluster.
+   The copilot's Discord webhook can be kept: it does not depend on the cluster.
 6. **Argo CD.** Bootstrap it with the three commands in the
    [k3s README](../../infrastructure/homelab/k3s/README.md), "Argo CD". It then syncs Nexus,
    BankML, kube-state-metrics, its own metrics NodePort and the NetworkPolicy Prometheus needs.
