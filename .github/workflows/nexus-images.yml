@@ -58,11 +58,12 @@ jobs:
           node-version: '20'
 
       # The type check and production build run inside the image build below.
-      - name: Lint frontend
+      - name: Lint and test frontend
         if: matrix.service == 'frontend'
         run: |
           npm ci
           npm run lint
+          npm test
 
       - name: Compute image name and tag
         id: image

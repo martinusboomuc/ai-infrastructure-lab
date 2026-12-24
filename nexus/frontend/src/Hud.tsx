@@ -11,7 +11,7 @@ export function Hud({
   alertsOpen,
   onToggleAlerts,
   onOverview,
-  onListView,
+  onLeave,
 }: {
   nodes: TopologyNode[];
   services: Service[];
@@ -21,7 +21,7 @@ export function Hud({
   alertsOpen: boolean;
   onToggleAlerts: () => void;
   onOverview: () => void;
-  onListView: () => void;
+  onLeave: () => void;
 }) {
   const online = nodes.filter((node) => node.online).length;
   const up = services.filter((service) => service.status === "up").length;
@@ -60,8 +60,8 @@ export function Hud({
         >
           Alerts{firing > 0 && ` (${firing})`}
         </button>
-        <button className="hud-button" onClick={onListView}>
-          List view
+        <button className="hud-button" onClick={onLeave}>
+          Globe
         </button>
       </nav>
 
