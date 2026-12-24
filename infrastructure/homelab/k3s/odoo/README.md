@@ -6,7 +6,7 @@ Argo CD syncs this directory through `../argocd/apps/odoo.yaml`.
 
 | What | Where |
 | --- | --- |
-| Web UI and JSON-2 API | `http://k8s-01:30084`, LAN and tailnet only |
+| Web UI and JSON-2 API | `http://k8s-01:30084`, tailnet only |
 | Database | `credit`, the only one Odoo serves; the database manager is disabled |
 | Data | PVCs `data-odoo-db-0` (2 GiB) and `odoo-data` (1 GiB) on `local-path`, not backed up |
 | Memory | Odoo up to 768 MiB, PostgreSQL up to 256 MiB |
@@ -28,7 +28,7 @@ The External Secrets Operator creates three Secrets from Key Vault `boomlab-k3s-
 
 1. **The Deployment starts Odoo with `--database=credit`.** Odoo creates the database and
    installs the base modules on that first start. Until the next step has run, the admin user
-   has Odoo's default password. The UI is on the LAN and the tailnet only.
+   has Odoo's default password. The UI is on the tailnet only.
 2. **Once the Deployment is healthy, the `odoo-init` Job runs as an Argo CD PostSync hook.** It
    installs the CRM app and the `credit_desk` module, and sets the admin password from
    `odoo-admin`. It runs again on every sync, which is harmless and keeps the password equal to

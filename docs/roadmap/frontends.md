@@ -23,18 +23,18 @@ least two weeks old and pinned.
 Reaching a service should not be enough to use it. Today some applications rely on the private
 network alone, and the Credit desk records a reviewer's name that the reviewer typed.
 
-- [ ] A firewall around the three VMs on Proxmox, in Terraform, that admits the VPN and the traffic
+- [x] A firewall around the three VMs on Proxmox, in Terraform, that admits the VPN and the traffic
       the VMs need between themselves. Nothing changes on the router, which is not the lab's
-- [ ] An ADR for sign-in: one identity provider for the lab's own applications, HTTPS on the private
+- [x] An ADR for sign-in: one identity provider for the lab's own applications, HTTPS on the private
       network, and which services sit behind it. Entra ID is the first candidate, because the lab
       already uses it for every workload
-- [ ] Sign-in on Nexus and the Credit desk, and on the tools that have none of their own
-- [ ] Two roles, analyst and administrator, checked on the server. An analyst decides cases. Only an
+- [x] Sign-in on Nexus and the Credit desk, and on the tools that have none of their own
+- [x] Two roles, analyst and administrator, checked on the server. An analyst decides cases. Only an
       administrator starts a diagnosis or approves its message
-- [ ] The reviewer of a decision comes from the session and can no longer be typed
+- [x] The reviewer of a decision comes from the session and can no longer be typed
 - [ ] Machine traffic keeps working without a person: Prometheus, the scheduled jobs, n8n and the
       MCP server
-- [ ] The [NIS2 mapping](../security/nis2-control-mapping.md) updated with the result
+- [x] The [NIS2 mapping](../security/nis2-control-mapping.md) updated with the result
 
 **Exit criteria:** without a session, each protected application answers with a redirect to the
 sign-in or a 401. From a device on the local network and outside the VPN, no application on the VMs
