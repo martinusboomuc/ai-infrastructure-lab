@@ -1,30 +1,29 @@
 # Nexus
 
-> A live, visual command center for the homelab — infrastructure topology today, MLflow model and
-> feature browsing next, a local-LLM copilot last.
+> One page for the whole lab: where it runs, what runs on it, whether it is up, and the way into
+> each service.
 
 Grafana already answers "is anything broken." Nexus answers a different question: "what does my
-system actually look like, and what's running where" — a designed, explorable view over the same
-underlying data (Tailscale presence, Prometheus health, eventually MLflow's model registry and
-BankML's feature metadata), not another set of generic metric panels.
+system actually look like, and what's running where". It reads the same sources: Tailscale for
+presence, Prometheus for health, MLflow for the models.
 
-**Status:** Phase 1 (topology + presence), running on the k3s cluster on `k8s-01` and reachable
-at `https://k8s-01.tailfb8c1f.ts.net/` over the tailnet, behind a sign-in. See
-`infrastructure/homelab/monitoring/` for the Grafana/Prometheus stack this reads from.
+**Status:** running on the k3s cluster on `k8s-01` and reachable at
+`https://k8s-01.tailfb8c1f.ts.net/` over the tailnet, behind a sign-in. The globe, the homelab, Azure
+and the services have their final design. The Models and Alerts pages still have their first one
+([roadmap](../docs/roadmap/frontends.md)).
 
 ## Why a separate app, not another Grafana dashboard
 
-Grafana is built around metrics and panels. This is built around homelab *objects* — a VM, a
-model, a feature — as first-class, clickable things, with room to grow into an AI-assisted
-exploration tool (ask a locally-hosted LLM about a specific feature or model, grounded in that
-model's real MLflow metadata) that a generic dashboarding tool has no natural place for.
+Grafana is built around metrics and panels. Nexus is built around the lab's objects: a machine, a
+service, a model. It is also where a person acts, by testing a model or reviewing the copilot's
+message, which a dashboard has no place for.
 
 ## Architecture
 
 ```text
 nexus/
 ├── backend/    FastAPI — aggregates live Tailscale presence + Prometheus health into one API
-└── frontend/   React + Vite + three.js — renders it as a live globe, with pages for models, alerts and services
+└── frontend/   React + Vite + three.js: the globe, and pages for the services, models and alerts
 ```
 
 The first page is a globe (`frontend/src/globe/`, three.js) that shows where the lab runs: the
@@ -36,25 +35,38 @@ choice. A click on the homelab or Azure goes down to it.
   The backend asks Tailscale at most every 2 seconds, however many pages are open, and rests for a
   minute if Tailscale says it was asked too often.
 - **The city of a device is an estimate.** Tailscale tells which of its relays a device is nearest
-  to, and the backend has one city for each (`backend/app/topology.py`). The device's public
-  address stays in the backend.
+  to, and the backend has one city for each (`backend/app/topology.py`). A phone on mobile data can
+  reach the internet through another country, so while the laptop is connected the phone is shown
+  where the laptop is. The device's public address stays in the backend.
 - **The labels are HTML over the drawing,** so they can be reached with the keyboard and read aloud.
   A browser without WebGL 2 gets the same places and links as a plain page, and a person who asks
   for less motion gets none.
 - **The images are NASA's,** in the public domain
   ([sources](frontend/src/globe/textures/README.md)). The page loads nothing from outside the lab.
 
-Behind the homelab is still the earlier 3D room (`frontend/src/world/`, react-three-fiber), until
-the machines and services have their pages in the new design
-([roadmap](../docs/roadmap/frontends.md)). The hypervisor is the rack and each VM is a chassis
-mounted in it, with CPU, memory and disk on its front display. Every tool in the service catalog
-stands on a plinth as its logo extruded into a solid, with its live status as the band of light
-under it. A firing alert pulses the object it names red and lights a beacon in the room.
+The homelab opens as a rack (`frontend/src/pages/HomelabPage.tsx`): the physical server with its
+three machines, each with its live CPU and memory on the front. A machine slides out and shows the
+services it runs. Azure has a page of the same kind.
 
-The BankML API's card also shows the model it serves: the production version, its test ROC-AUC,
-and its live ROC-AUC on replayed applicants with known outcomes, or how many of the 500 needed
-have arrived (mlops ADR-0021). The backend reads them from the gauges the performance job pushes,
-and links to the "BankML Model Performance" Grafana dashboard.
+The **Services** page lists the 25 services the lab runs or depends on, by where they run. They come
+from one catalog, `backend/app/services.py`. For each service it has the page, the README, a live
+status, and the alternative it was chosen over where an ADR records one.
+
+- **A service with a page of its own offers that page or its README.** One without goes to the
+  README.
+- **cAdvisor and Pushgateway have a page, but the catalog does not link it,** because neither has a
+  sign-in.
+- **A status is measured or it is "not measured".** It comes from Prometheus, from Argo CD's health
+  of the application, or from asking the service itself. Foundry, AI Search, Blob Storage, Key
+  Vault, email, GitHub and Discord have no check.
+- **The objects are drawn on one canvas behind the page** (`frontend/src/stage/`). The page lays out
+  empty boxes and the canvas draws a model over each box on screen. The text and the links are HTML,
+  so without WebGL 2 the page loses the objects and nothing else.
+
+The catalog also carries facts about the model the BankML API serves, for the copilot: the
+production version, its test ROC-AUC, and its live ROC-AUC on replayed applicants with known
+outcomes, or how many of the 500 needed have arrived (mlops ADR-0021). The backend reads them from the gauges the performance job pushes.
+The Models page shows the same gauges.
 
 The **Models** page shows each model the bank runs, Credit Risk and Fraud
 Detection. For each one it shows:
@@ -127,10 +139,9 @@ What it costs and does not do:
 - A run started or reviewed before Nexus had a sign-in does not say by whom.
 - three.js adds about 220 kB gzipped, and the globe's images 0.9 MB on a phone or 2.5 MB on a large
   screen. Both load after the page shows its text.
-- An alert is matched to an object by finding the object's id or name in the alert's target and
-  name. An alert that matches nothing is still listed and still lights the beacon.
-- Logos come from the `simple-icons` package and remain their owners' trademarks. Tools with no
-  mark there (cAdvisor, Azure Blob Storage, the BankML API) get a small modelled object instead.
+- Logos come from the `simple-icons` package and remain their owners' trademarks. Services with no
+  mark there, such as cAdvisor, the Azure services and the BankML API, get a small modelled object
+  instead (`frontend/src/models/`).
 
 Apart from the copilot's runs, which are stored in Blob as they finish, the backend holds no
 state of its own. Every other response is computed fresh from the same sources Grafana already
@@ -208,28 +219,6 @@ port 80 there.
 
 ## Roadmap
 
-1. **Topology + presence** (done) — live node graph: the Proxmox host, its three VMs, and
-   personal devices (MacBook, iPhone) shown only while actually connected to the tailnet.
-2. **Deployment** (done) — containerized, first on `docker-01` under Compose, now on k3s with
-   images built by CI (ADR-0003). Not yet reachable at its own subdomain through the existing
-   Cloudflare Tunnel.
-3. **Quick-launch per node** (done) — click a node, get a detail panel with its live status,
-   health, and direct links out to the real tool it represents: Grafana's dashboard and a
-   Prometheus query scoped to that node's `role` for every monitored host, plus the Proxmox web
-   UI on `pve01` and MLflow on `docker-01`. The Discord alert channels are deliberately not
-   linked — the webhook URL is a credential and isn't in this repository (see
-   `infrastructure/homelab/monitoring/README.md`), and no separate, safely-linkable channel URL
-   is documented anywhere else.
-4. **Service catalog and alerts** (done) — a Services view with every tool the lab runs or
-   depends on, grouped by layer, each with a live status, links out to it, and the alternative it
-   was chosen over where an ADR records one. An Alerts view lists what Grafana is currently
-   firing and links to the Discord channels those alerts land in. Not yet: GitHub Actions run
-   status, which needs a GitHub token.
-5. **MLflow and feature browsing** — select a registered model, see its real metrics, model card,
-   and the features it was trained on, grounded in the same data the training pipeline itself
-   produces (`features.parquet`, Evidently drift reports, SHAP reason codes).
-6. **Local LLM copilot** — deliberately last. A real NVIDIA GTX 1650 Super (4GB VRAM) sits unused
-   on the Proxmox host, enough for a real local model (a 7-8B model at 4-bit quantization, or
-   smaller comfortably) once GPU passthrough is set up — a separate hardware decision, not a
-   software one, which is why it's sequenced after everything the chat feature would need to be
-   useful already exists.
+What comes next is in the [frontends roadmap](../docs/roadmap/frontends.md): read-only pages for
+Docker, PostgreSQL and k3s, then the Models and Alerts pages in the new design and a page that
+follows a decision from the application to the letter.

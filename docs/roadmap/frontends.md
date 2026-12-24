@@ -43,18 +43,18 @@ following night succeed, and no Prometheus target is down.
 
 ## Task 2: Nexus, the globe and the services
 
-- [ ] The globe with day, night and automatic light, stars and clouds, and the homelab, Azure and
+- [x] The globe with day, night and automatic light, stars and clouds, and the homelab, Azure and
       the connected devices on it. The textures are NASA images in the public domain
-- [ ] A device appears and disappears within a few seconds of joining or leaving the VPN, without
+- [x] A device appears and disappears within a few seconds of joining or leaving the VPN, without
       more calls to Tailscale's API than it allows
-- [ ] The homelab opens into its three machines, and each machine into its own services
-- [ ] The service catalog lists all 25 services, each with its page, where it has one, and its README
+- [x] The homelab opens into its three machines, and each machine into its own services
+- [x] The service catalog lists all 25 services, each with its page, where it has one, and its README
 - [ ] Docker, PostgreSQL and k3s get a read-only page inside Nexus with their live state from
       Prometheus. PostgreSQL needs an exporter with a user that can only read statistics
-- [ ] The old 3D room and its code removed
+- [x] The old 3D room and its code removed
 - [ ] A plain page with the same links when the browser cannot draw 3D, keyboard access to
       everything, and no movement for people who ask for less of it
-- [ ] Self-hosted fonts and textures: the page loads nothing from outside the lab
+- [x] Self-hosted fonts and textures: the page loads nothing from outside the lab
 
 **Exit criteria:** every link in the catalog opens. The page is usable on the owner's phone and with
 the keyboard alone. A phone that joins the VPN appears within five seconds.
