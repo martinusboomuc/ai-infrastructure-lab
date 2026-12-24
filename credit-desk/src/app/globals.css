@@ -386,6 +386,7 @@ input[type="text"] {
 }
 
 .buttons {
+  margin-top: 1rem;
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;

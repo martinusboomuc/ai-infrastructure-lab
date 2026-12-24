@@ -181,7 +181,6 @@ test("rejecting the draft records it and leaves the application in Scored", asyn
 });
 
 test.each([
-  ["no name", { reviewer: "  " }, /your name/],
   ["no outcome", { outcome: "" }, /grant or decline/],
   ["an invented outcome", { outcome: "maybe" }, /grant or decline/],
   ["no reasons", { reason: " \n" }, /reasons/],

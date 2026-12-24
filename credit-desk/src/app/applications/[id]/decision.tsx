@@ -1,4 +1,5 @@
 import type { Application, ModelDecision, Outcome } from "@/lib/application";
+import type { Person } from "@/lib/auth";
 import { type Draft, memory } from "@/lib/memory";
 
 import { ReviewForm } from "./review-form";
@@ -13,7 +14,7 @@ const OUTCOMES: Record<Outcome, string> = { granted: "Credit granted", declined:
 const percent = new Intl.NumberFormat("en-GB", { style: "percent", maximumFractionDigits: 0 });
 
 /** What the analyst can do next, or what was decided. */
-export function Decision({ application }: { application: Application }) {
+export function Decision({ application, person }: { application: Application; person: Person }) {
   const { id, stage } = application;
   if (stage === "New") {
     return (
@@ -45,6 +46,7 @@ export function Decision({ application }: { application: Application }) {
           applicantId={application.applicantId}
           explanationId={draft.explanationId}
           draftReason={draft.reason}
+          reviewer={person.name}
         />
       </section>
     );

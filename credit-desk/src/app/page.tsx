@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { type Application, isStage, STAGES } from "@/lib/application";
+import { signedIn } from "@/lib/auth";
 import { countByStage, listApplications } from "@/lib/odoo";
 
 import { formatDate } from "./format";
@@ -9,6 +10,7 @@ import { UpstreamNotice } from "./notice";
 const OUTCOMES = { granted: "Granted", declined: "Declined" };
 
 export default async function ApplicationsPage({ searchParams }: PageProps<"/">) {
+  await signedIn();
   const requested = (await searchParams).stage;
   const stage = isStage(requested) ? requested : "New";
 

@@ -3,7 +3,7 @@
 import { type FormEvent, startTransition, useActionState, useState } from "react";
 
 import type { Outcome } from "@/lib/application";
-import { MAX_REASON, MAX_REVIEWER, writeLetter } from "@/lib/letter";
+import { MAX_REASON, writeLetter } from "@/lib/letter";
 
 import { reviewAction } from "./actions";
 
@@ -18,9 +18,10 @@ interface Props {
   applicantId: string;
   explanationId: string;
   draftReason: string;
+  reviewer: string;
 }
 
-export function ReviewForm({ id, name, applicantId, explanationId, draftReason }: Props) {
+export function ReviewForm({ id, name, applicantId, explanationId, draftReason, reviewer }: Props) {
   const [state, formAction, pending] = useActionState(reviewAction, { error: null });
   // Nothing is chosen in advance: the model's answer must not become the decision by default.
   const [outcome, setOutcome] = useState<Outcome | null>(null);
@@ -71,15 +72,7 @@ export function ReviewForm({ id, name, applicantId, explanationId, draftReason }
           onChange={(event) => setReason(event.target.value)}
         />
 
-        <label htmlFor="reviewer">Your name</label>
-        <input
-          id="reviewer"
-          name="reviewer"
-          type="text"
-          autoComplete="name"
-          maxLength={MAX_REVIEWER}
-          required
-        />
+        <p className="help">The decision is recorded as made by {reviewer}.</p>
 
         {outcome ? (
           <section className="letter" aria-label="Letter preview">
@@ -107,7 +100,7 @@ export function ReviewForm({ id, name, applicantId, explanationId, draftReason }
   );
 }
 
-/** Needs a name but no decision, so the browser's required checks are skipped and the server's
+/** Needs no decision, so the browser's required checks are skipped and the server's
  * apply. */
 function RejectButton() {
   return (
