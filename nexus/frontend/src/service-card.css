@@ -1,0 +1,61 @@
+.service-choice {
+  position: fixed;
+  z-index: 5;
+  width: max-content;
+  max-width: min(420px, calc(100vw - 32px));
+  padding: 22px 24px 24px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--ground);
+  box-shadow: 0 18px 60px #04081a66;
+  color: var(--ink);
+  font: 18px/1.5 var(--nexus-font);
+}
+
+.service-choice h2 {
+  margin: 0;
+  font-size: 25px;
+  font-weight: 400;
+}
+
+.service-choice p {
+  margin: 4px 0 0;
+  color: var(--soft);
+}
+
+.service-choice .chosen {
+  margin-top: 20px;
+  font-size: 16px;
+}
+
+.service-choice .chosen a {
+  color: var(--ink);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+.doors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.doors a {
+  padding: 8px 18px;
+  border: 1px solid var(--ink);
+  border-radius: 99px;
+  color: var(--ink);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.doors a:first-child {
+  background: var(--ink);
+  color: var(--ground);
+}
+
+:is(.service-choice, .doors) a:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}

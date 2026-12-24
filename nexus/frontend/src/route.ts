@@ -1,17 +1,28 @@
 import { useEffect, useState } from "react";
 
 // The page is in the address after the #, so the browser's back button and a shared link work.
-// `room` is the 3D room this design replaces, one machine and tool at a time.
-export const ROUTES = ["globe", "models", "alerts", "services", "room"] as const;
-export type Route = (typeof ROUTES)[number];
+export const PAGES = ["globe", "homelab", "azure", "models", "alerts", "services"] as const;
+export type Page = (typeof PAGES)[number];
 
-export function parseRoute(hash: string): Route {
-  const name = hash.replace(/^#\/?/, "");
-  return ROUTES.find((route) => route === name) ?? "globe";
+export interface Route {
+  page: Page;
+  // Under homelab, the machine that is open.
+  machine: string | null;
 }
 
-export function navigate(route: Route) {
-  location.hash = route === "globe" ? "/" : `/${route}`;
+export function parseRoute(hash: string): Route {
+  const [name, machine] = hash.replace(/^#\/?/, "").split("/");
+  const page = PAGES.find((known) => known === name) ?? "globe";
+  return { page, machine: (page === "homelab" && machine) || null };
+}
+
+export function hrefTo(page: Page, machine?: string): string {
+  if (page === "globe") return "#/";
+  return machine ? `#/${page}/${machine}` : `#/${page}`;
+}
+
+export function navigate(page: Page, machine?: string) {
+  location.hash = hrefTo(page, machine);
 }
 
 export function useRoute(): Route {

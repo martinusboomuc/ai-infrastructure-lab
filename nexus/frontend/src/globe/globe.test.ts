@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { frame, isNarrow, OUTSIDE, outsideSpot, radiusOnScreen, type View } from "./framing";
 import { onGlobe } from "./geo";
-import { OUTSIDE_SERVICES } from "./outside";
 import { HOMELAB } from "./places";
 import { isNight, subsolarPoint } from "./sun";
 
@@ -71,10 +70,6 @@ describe("the outside services", () => {
     ["small phone on its side", 640, 360],
     ["small window", 1100, 520],
   ];
-
-  it("each have a logo on the arc", () => {
-    expect(OUTSIDE_SERVICES.map((service) => service.id).sort()).toEqual([...OUTSIDE].sort());
-  });
 
   it.each(pages)("stand at one distance from the globe, inside a %s", (_, width, height) => {
     const { distance, shiftX, shiftY } = frame({ ...rest, narrow: isNarrow(width, height) });

@@ -25,7 +25,6 @@ export interface TopologyNode {
   online: boolean;
   tailscale_ip: string | null;
   health: HostHealth | null;
-  links: QuickLink[];
   place: Place | null;
 }
 
@@ -71,9 +70,12 @@ export interface Fact {
 export interface Service {
   id: string;
   name: string;
-  layer: string;
+  // A machine's id, "azure" or "outside".
+  place: string;
   description: string;
-  links: QuickLink[];
+  readme: string;
+  // The service's own page. Null when it has none, or none a person should open.
+  page: string | null;
   decision: Decision | null;
   status: "up" | "down" | "unknown";
   facts: Fact[];

@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
-import { clamp } from "./motion";
-import type { OutsideService } from "./outside";
+import type { Service } from "./api";
+import { clamp } from "./globe/motion";
+import "./service-card.css";
 
 // The choice a service offers: its own page, or how the lab uses it. Opens beside what was
 // clicked and gives the focus back when it closes.
@@ -9,7 +10,7 @@ export function ServiceCard({
   anchor,
   onClose,
 }: {
-  service: OutsideService;
+  service: Service;
   anchor: HTMLElement;
   onClose: () => void;
 }) {
@@ -46,17 +47,27 @@ export function ServiceCard({
   }, [anchor, onClose]);
 
   return (
-    <div ref={card} className="globe-card" role="dialog" aria-label={service.name}>
+    <div ref={card} className="service-choice" role="dialog" aria-label={service.name}>
       <h2>{service.name}</h2>
-      <p>{service.does}</p>
+      <p>{service.description}</p>
       <div className="doors">
-        <a href={service.page} target="_blank" rel="noopener" onClick={onClose}>
-          Open {service.name}
-        </a>
+        {service.page && (
+          <a href={service.page} target="_blank" rel="noopener" onClick={onClose}>
+            Open {service.name}
+          </a>
+        )}
         <a href={service.readme} target="_blank" rel="noopener" onClick={onClose}>
           README
         </a>
       </div>
+      {service.decision && (
+        <p className="chosen">
+          Chosen over: {service.decision.alternative}. {service.decision.reason}{" "}
+          <a href={service.decision.adr.url} target="_blank" rel="noopener" onClick={onClose}>
+            {service.decision.adr.label}
+          </a>
+        </p>
+      )}
     </div>
   );
 }

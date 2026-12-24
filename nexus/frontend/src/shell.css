@@ -6,6 +6,7 @@
   --soft: #b9c3e6;
   --line: #eef2fd3d;
   --focus: #25a6a8;
+  --bad: #ff8fab;
   --nexus-font: "Libertinus Sans", Optima, "Gill Sans", sans-serif;
   --edge: clamp(20px, 4vw, 56px);
 }
@@ -15,6 +16,7 @@
   --ink: #1a2147;
   --soft: #2c3765;
   --line: #1a214733;
+  --bad: #c22f58;
 }
 
 body {
@@ -106,7 +108,7 @@ body {
   outline-offset: 1px;
 }
 
-/* The pages that keep their first design start under the header. */
+/* Models and Alerts keep their first design for now. They start under the header. */
 .shell-header ~ .app {
   padding-top: 88px;
 }
