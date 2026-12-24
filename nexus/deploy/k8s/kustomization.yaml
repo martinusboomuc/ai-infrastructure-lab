@@ -23,6 +23,9 @@ configMapGenerator:
       # The incident copilot (docs/decisions/0014): its tools read this backend from inside the
       # pod, and its runs are stored in the `copilot` container with the workload identity.
       - NEXUS_URL=http://localhost:8000
+      # The sign-in whose tokens the backend accepts (docs/decisions/0022). Identifiers, not secrets.
+      - SIGN_IN_CLIENT_ID=751a7189-f0e4-4759-bde8-fa5bb70eee51
+      - SIGN_IN_TENANT_ID=c9322745-be57-4284-97d2-b52fe9f6ba4e
       - AZURE_STORAGE_ACCOUNT_URL=https://bankmldvcstore.blob.core.windows.net
 
 # Pinned to the commit the images were built from (.github/workflows/nexus-images.yml). A new

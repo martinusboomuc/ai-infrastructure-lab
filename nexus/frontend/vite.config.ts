@@ -9,10 +9,18 @@ export default defineConfig({
     // call a plain relative `/api/...` path in both environments — dev talks straight to the
     // uvicorn dev server here, production goes through nginx to the backend container.
     // NEXUS_API_TARGET points the dev server at another backend, for example the deployed one
-    // (`NEXUS_API_TARGET=http://k8s-01 npm run dev`), to work on the frontend against live data
-    // without running the backend and its Tailscale credentials locally.
+    // to work on the frontend against live data without running the backend and its Tailscale
+    // credentials locally. The backend answers signed-in people only, so NEXUS_TOKEN carries a
+    // token of whoever ran `az login` (nexus/README.md). It stays in this process: the browser
+    // never gets it.
     proxy: {
-      '/api': process.env.NEXUS_API_TARGET ?? 'http://localhost:8000',
+      '/api': {
+        target: process.env.NEXUS_API_TARGET ?? 'http://localhost:8000',
+        changeOrigin: true,
+        headers: process.env.NEXUS_TOKEN
+          ? { Authorization: `Bearer ${process.env.NEXUS_TOKEN}` }
+          : undefined,
+      },
     },
   },
 })

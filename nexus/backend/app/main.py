@@ -10,11 +10,13 @@ import logging
 from dataclasses import asdict
 from typing import Any, Literal
 
-from fastapi import FastAPI, HTTPException
+from ailayer import tools
+from fastapi import APIRouter, Depends, FastAPI, HTTPException
 from pydantic import BaseModel
 
 from app import copilot
 from app.alerts import discord_channels, get_alerts
+from app.auth import COPILOT_TOKEN, Administrator, SignedIn, signed_in
 from app.bankml import TestBenchError, explain, get_examples, get_models, predict
 from app.services import get_services
 from app.topology import get_topology
@@ -26,30 +28,41 @@ logging.basicConfig(format="%(levelname)s:     %(name)s: %(message)s")
 logging.getLogger("nexus").setLevel(logging.INFO)
 
 app = FastAPI(title="Nexus")
+# Everything under /api needs a signed-in person with a role (docs/decisions/0022). What only an
+# administrator may do says so in its own signature.
+api = APIRouter(prefix="/api", dependencies=[Depends(signed_in)])
+
+# The copilot's tools read this same API, from inside the pod.
+tools.token = lambda: COPILOT_TOKEN
 
 
-@app.get("/api/topology")
+@api.get("/me")
+def me(person: SignedIn):
+    return {"name": person.name, "roles": sorted(person.roles)}
+
+
+@api.get("/topology")
 async def topology():
     nodes = await get_topology()
     return {"nodes": [asdict(n) for n in nodes]}
 
 
-@app.get("/api/services")
+@api.get("/services")
 async def services():
     return {"services": [asdict(s) for s in await get_services(discord_channels())]}
 
 
-@app.get("/api/alerts")
+@api.get("/alerts")
 async def alerts():
     return asdict(await get_alerts())
 
 
-@app.get("/api/bankml/models")
+@api.get("/bankml/models")
 async def bankml_models():
     return {"models": [asdict(m) for m in await get_models()]}
 
 
-@app.get("/api/bankml/examples/{domain}")
+@api.get("/bankml/examples/{domain}")
 async def bankml_examples(domain: str):
     try:
         return await get_examples(domain)
@@ -57,7 +70,7 @@ async def bankml_examples(domain: str):
         raise HTTPException(exc.status, exc.detail) from exc
 
 
-@app.post("/api/bankml/predict/{domain}")
+@api.post("/bankml/predict/{domain}")
 async def bankml_predict(domain: str, request: dict[str, Any]):
     try:
         return await predict(domain, request)
@@ -65,7 +78,7 @@ async def bankml_predict(domain: str, request: dict[str, Any]):
         raise HTTPException(exc.status, exc.detail) from exc
 
 
-@app.post("/api/bankml/explain/{domain}")
+@api.post("/bankml/explain/{domain}")
 async def bankml_explain(domain: str, prediction: dict[str, Any]):
     try:
         return await explain(domain, prediction)
@@ -87,20 +100,20 @@ class Review(BaseModel):
     message: str | None = None
 
 
-@app.get("/api/copilot/runs")
+@api.get("/copilot/runs")
 async def copilot_runs():
     return await copilot.list_runs()
 
 
-@app.post("/api/copilot/runs", status_code=202)
-async def copilot_start(alert: AlertRef):
+@api.post("/copilot/runs", status_code=202)
+async def copilot_start(alert: AlertRef, person: Administrator):
     try:
-        return await copilot.start_run(alert.model_dump())
+        return await copilot.start_run(alert.model_dump(), person.name)
     except copilot.CopilotError as exc:
         raise HTTPException(exc.status, exc.detail) from exc
 
 
-@app.get("/api/copilot/runs/{run_id}")
+@api.get("/copilot/runs/{run_id}")
 async def copilot_run(run_id: str):
     try:
         return await copilot.get_run(run_id)
@@ -108,10 +121,10 @@ async def copilot_run(run_id: str):
         raise HTTPException(exc.status, exc.detail) from exc
 
 
-@app.post("/api/copilot/runs/{run_id}/review")
-async def copilot_review(run_id: str, review: Review):
+@api.post("/copilot/runs/{run_id}/review")
+async def copilot_review(run_id: str, review: Review, person: Administrator):
     try:
-        return await copilot.review(run_id, review.decision, review.message)
+        return await copilot.review(run_id, review.decision, review.message, person.name)
     except copilot.CopilotError as exc:
         raise HTTPException(exc.status, exc.detail) from exc
 
@@ -119,3 +132,6 @@ async def copilot_review(run_id: str, review: Review):
 @app.get("/health")
 async def health():
     return {"status": "ok"}
+
+
+app.include_router(api)

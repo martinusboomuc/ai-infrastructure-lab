@@ -64,6 +64,22 @@ decision and the reason codes.
 - **The examples are read through a read-only SAS URL per domain,** from the Secret
   `bankml-examples`. Both Secrets are optional: without them the bench says what is missing.
 
+## Who may do what
+
+Nexus answers signed-in people only
+([ADR-0022](../docs/decisions/0022-sign-in-with-entra-id.md)). The gateway in front of it handles
+the sign-in and passes on the person's Entra ID token. The backend verifies that token on every
+request: signature, audience, issuer, expiry and role (`backend/app/auth.py`). A request that
+reaches the backend some other way gets a 401.
+
+- **Analyst and administrator:** every page, and the test bench.
+- **Administrator only:** starting the copilot, and approving or rejecting its message. The run
+  records the names, taken from the token and never from the request.
+- **The copilot's tools** read as an analyst, with a token the backend makes for itself at every
+  start. The copilot cannot approve its own message.
+
+## The incident copilot
+
 The **Alerts** tab also holds the incident copilot
 ([ADR-0014](../docs/decisions/0014-incident-copilot-with-its-own-tool-loop.md)). `Diagnose` on
 a firing alert starts a run:
@@ -91,7 +107,7 @@ and the review. The backend reaches Foundry, AI Search and Blob as the Entra ID 
 What it costs and does not do:
 
 - A copilot run costs four model calls or so on `gpt-4.1-mini`; the run records show the tokens.
-  Nexus has no user identity, so a review says what was decided, not by whom.
+- A run started or reviewed before Nexus had a sign-in does not say by whom.
 - three.js adds about 330 kB gzipped. It is a separate chunk, loaded only for the room.
 - It needs WebGL 2. A browser without it gets the list view (`List view` in the room), which
   shows the same services and alerts as cards.
@@ -117,8 +133,14 @@ cd frontend && npm install && npm run dev
 To work on the frontend against the deployed backend instead of a local one:
 
 ```bash
-cd frontend && NEXUS_API_TARGET=http://k8s-01 npm run dev
+cd frontend && NEXUS_API_TARGET=https://k8s-01.tailfb8c1f.ts.net \
+  NEXUS_TOKEN="$(az account get-access-token --scope 751a7189-f0e4-4759-bde8-fa5bb70eee51/.default --query accessToken -o tsv)" \
+  npm run dev
 ```
+
+The token is yours, from `az login`, with your role in the lab, and lasts about an hour. A local
+backend needs one too, and `SIGN_IN_CLIENT_ID` and `SIGN_IN_TENANT_ID` as set in
+`deploy/k8s/kustomization.yaml`. Without them it refuses every request.
 
 The frontend's own code only ever calls a relative `/api/...` path — Vite's dev server proxies
 that to the backend on `:8000` (`vite.config.ts`), the same way nginx does in production

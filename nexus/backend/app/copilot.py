@@ -155,7 +155,7 @@ def _key(alert: dict[str, Any]) -> tuple[str, str, str]:
     return (alert.get("name", ""), alert.get("target", ""), alert.get("starts_at", ""))
 
 
-async def start_run(alert_ref: dict[str, str]) -> dict[str, Any]:
+async def start_run(alert_ref: dict[str, str], started_by: str) -> dict[str, Any]:
     """Starts a run for an alert that is firing now. The alert is read again from Grafana, not
     taken from the request, so a run only ever sees what Grafana says."""
     global _running
@@ -171,20 +171,30 @@ async def start_run(alert_ref: dict[str, str]) -> dict[str, Any]:
 
     run_id = copilot.new_run_id()
     started_at = datetime.now(UTC).isoformat(timespec="seconds")
-    _runs[run_id] = {"id": run_id, "started_at": started_at, "alert": alert, "status": "running"}
+    _runs[run_id] = {
+        "id": run_id,
+        "started_at": started_at,
+        "started_by": started_by,
+        "alert": alert,
+        "status": "running",
+    }
     _running = run_id
-    task = asyncio.create_task(_execute(run_id, alert))
+    task = asyncio.create_task(_execute(run_id, alert, started_by))
     _tasks.add(task)
     task.add_done_callback(_tasks.discard)
     return {"id": run_id, "status": "running"}
 
 
-async def _execute(run_id: str, alert: dict[str, Any]) -> None:
+async def _execute(run_id: str, alert: dict[str, Any], started_by: str) -> None:
     global _running
     try:
         result = await asyncio.to_thread(copilot.run, alert, run_id=run_id)
         # Set before writing, so the stored copy, which is what the panel reads back, says so too.
-        record = result.to_dict() | {"review": None, "stored": bool(STORAGE_ACCOUNT_URL)}
+        record = result.to_dict() | {
+            "started_by": started_by,
+            "review": None,
+            "stored": bool(STORAGE_ACCOUNT_URL),
+        }
         try:
             await asyncio.to_thread(_store, record)
         # The run still happened: keep it in memory and say it was not stored.
@@ -228,7 +238,7 @@ async def _send(message: str) -> tuple[bool, str]:
 
 
 async def review(
-    run_id: str, decision: Literal["approve", "reject"], message: str | None
+    run_id: str, decision: Literal["approve", "reject"], message: str | None, reviewed_by: str
 ) -> dict[str, Any]:
     """Records a person's decision on a draft. An approval sends the message as shown, edited or
     not, after the same checks the draft passed. A run is reviewed once."""
@@ -249,6 +259,7 @@ async def review(
 
         record["review"] = {
             "decision": decision,
+            "reviewed_by": reviewed_by,
             "reviewed_at": datetime.now(UTC).isoformat(timespec="seconds"),
             "message": final if decision == "approve" else None,
             "edited": decision == "approve" and final != drafted,

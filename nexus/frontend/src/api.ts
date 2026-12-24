@@ -24,10 +24,25 @@ export interface TopologyNode {
 // Always relative: in production nginx reverse-proxies /api/ to the backend container by its
 // Compose service name (see nginx.conf); in dev, Vite's own server.proxy does the equivalent
 // (see vite.config.ts). The frontend's own code never needs to know the backend's real address.
+// Who is signed in (docs/decisions/0022). It only decides which buttons to show; the backend checks
+// the role again on every action.
+export interface Me {
+  name: string;
+  roles: string[];
+}
+
+export async function fetchMe(): Promise<Me> {
+  const response = await fetch("/api/me");
+  if (!response.ok) {
+    throw new Error(await detailOf(response));
+  }
+  return response.json();
+}
+
 export async function fetchTopology(): Promise<TopologyNode[]> {
   const response = await fetch("/api/topology");
   if (!response.ok) {
-    throw new Error(`topology fetch failed: ${response.status}`);
+    throw new Error(await detailOf(response));
   }
   const data = await response.json();
   return data.nodes;
@@ -59,7 +74,7 @@ export interface Service {
 export async function fetchServices(): Promise<Service[]> {
   const response = await fetch("/api/services");
   if (!response.ok) {
-    throw new Error(`services fetch failed: ${response.status}`);
+    throw new Error(await detailOf(response));
   }
   const data = await response.json();
   return data.services;
@@ -88,7 +103,7 @@ export interface AlertsResponse {
 export async function fetchAlerts(): Promise<AlertsResponse> {
   const response = await fetch("/api/alerts");
   if (!response.ok) {
-    throw new Error(`alerts fetch failed: ${response.status}`);
+    throw new Error(await detailOf(response));
   }
   return response.json();
 }
@@ -132,7 +147,7 @@ export interface BankmlModel {
 export async function fetchBankmlModels(): Promise<BankmlModel[]> {
   const response = await fetch("/api/bankml/models");
   if (!response.ok) {
-    throw new Error(`models fetch failed: ${response.status}`);
+    throw new Error(await detailOf(response));
   }
   const data = await response.json();
   return data.models;
@@ -162,6 +177,9 @@ export interface Prediction {
 }
 
 async function detailOf(response: Response): Promise<string> {
+  if (response.status === 401) {
+    return "your session has ended. Reload the page to sign in again";
+  }
   try {
     const body = await response.json();
     return typeof body.detail === "string" ? body.detail : JSON.stringify(body.detail);
@@ -236,6 +254,8 @@ export interface ToolCallRecord {
 
 export interface RunReview {
   decision: "approve" | "reject";
+  // Missing from runs reviewed before Nexus had a sign-in.
+  reviewed_by?: string;
   reviewed_at: string;
   message: string | null;
   edited: boolean;

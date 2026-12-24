@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { fetchAlerts, startRun, type Alert, type AlertsResponse } from "./api";
+import { fetchAlerts, fetchMe, startRun, type Alert, type AlertsResponse } from "./api";
 import { CopilotPanel } from "./CopilotPanel";
 import { usePolling } from "./usePolling";
 
 const POLL_INTERVAL_MS = 30_000;
+const ME_POLL_MS = 300_000;
 
 function since(iso: string): string {
   const minutes = Math.floor((Date.now() - new Date(iso).getTime()) / 60_000);
@@ -13,7 +14,7 @@ function since(iso: string): string {
   return `${Math.floor(hours / 24)} days ago`;
 }
 
-// `onDiagnose` is given in the list view only, where the copilot panel is.
+// `onDiagnose` is given to administrators in the list view only, where the copilot panel is.
 function AlertRow({ alert, onDiagnose }: { alert: Alert; onDiagnose?: (alert: Alert) => void }) {
   return (
     <article className={`alert-row ${alert.silenced ? "silenced" : ""}`}>
@@ -96,6 +97,8 @@ export function AlertsList({
 
 export function AlertsView() {
   const { data, error } = usePolling(fetchAlerts, POLL_INTERVAL_MS);
+  const me = usePolling(fetchMe, ME_POLL_MS).data;
+  const administrator = me?.roles.includes("administrator") ?? false;
   const [selectedRun, setSelectedRun] = useState<string | null>(null);
   const [startError, setStartError] = useState<string | null>(null);
 
@@ -117,9 +120,13 @@ export function AlertsView() {
 
   return (
     <div className="view-scroll">
-      <AlertsList data={data} onDiagnose={diagnose} />
+      <AlertsList data={data} onDiagnose={administrator ? diagnose : undefined} />
       {startError && <p className="graph-error">The copilot did not start: {startError}</p>}
-      <CopilotPanel selected={selectedRun} onSelect={setSelectedRun} />
+      <CopilotPanel
+        selected={selectedRun}
+        onSelect={setSelectedRun}
+        administrator={administrator}
+      />
     </div>
   );
 }
