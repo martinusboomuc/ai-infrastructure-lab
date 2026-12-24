@@ -55,6 +55,19 @@ resource "azuread_service_principal" "sign_in" {
   app_role_assignment_required = true
 }
 
+# Consent for the whole directory, because people may not consent for themselves to an application
+# that requires a role. It covers only who the person is and keeping their session. It gives nobody
+# access: without a role, Entra ID still refuses them.
+data "azuread_service_principal" "graph" {
+  client_id = "00000003-0000-0000-c000-000000000000" # Microsoft Graph, the same in every directory
+}
+
+resource "azuread_service_principal_delegated_permission_grant" "sign_in" {
+  service_principal_object_id          = azuread_service_principal.sign_in.object_id
+  resource_service_principal_object_id = data.azuread_service_principal.graph.object_id
+  claim_values                         = ["openid", "profile", "offline_access"]
+}
+
 # `az login` may ask for that token without a consent page. The Azure CLI's own public identifier.
 resource "azuread_application_pre_authorized" "azure_cli" {
   application_id       = azuread_application.sign_in.id
