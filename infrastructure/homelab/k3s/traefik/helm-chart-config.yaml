@@ -1,0 +1,22 @@
+# Additions to the Traefik that ships with k3s: HTTPS certificates from Tailscale for this machine's
+# name (docs/decisions/0022). k3s merges these values into its own chart and upgrades Traefik.
+apiVersion: helm.cattle.io/v1
+kind: HelmChartConfig
+metadata:
+  name: traefik
+  namespace: kube-system
+spec:
+  valuesContent: |-
+    additionalArguments:
+      - "--certificatesresolvers.tailscale.tailscale=true"
+    deployment:
+      additionalVolumes:
+        - name: tailscale
+          hostPath:
+            path: /run/tailscale
+            type: Directory
+    # What Traefik may ask through this socket is limited by ../node/tailscaled-certificates.conf.
+    additionalVolumeMounts:
+      - name: tailscale
+        mountPath: /var/run/tailscale
+        readOnly: true

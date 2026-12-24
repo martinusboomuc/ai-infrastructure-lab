@@ -1,0 +1,20 @@
+# Settings for the Traefik that k3s installs. Pruning is off: k3s owns Traefik, and this only adds
+# to it.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: traefik
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/martinusboomuc/ai-infrastructure-lab.git
+    targetRevision: main
+    path: infrastructure/homelab/k3s/traefik
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kube-system
+  syncPolicy:
+    automated:
+      prune: false
+      selfHeal: true

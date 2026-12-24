@@ -9,6 +9,7 @@ resources:
   - backend.yaml
   - frontend.yaml
   - ingress.yaml
+  - sign-in.yaml
 
 configMapGenerator:
   - name: backend-config
