@@ -1,0 +1,6 @@
+# /etc/pve/firewall/cluster.fw on pve01. Turns the Proxmox firewall on, which the rules of each VM
+# in ../firewall.tf need. It blocks nothing by itself (docs/decisions/0021). host.fw goes first.
+[OPTIONS]
+enable: 1
+policy_in: ACCEPT
+policy_out: ACCEPT

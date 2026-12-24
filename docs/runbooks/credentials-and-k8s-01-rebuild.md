@@ -217,7 +217,7 @@ Secrets.
    ([README](../../infrastructure/homelab/README.md)). It creates `k8s-01` (VM 8001) if it is
    missing. Its address comes from DHCP. If it is no longer `192.168.1.183`, update the three
    `k8s-01` targets in `infrastructure/homelab/monitoring/prometheus.yml` (`node-k8s-01`,
-   `kube-state-metrics`, `argocd`).
+   `kube-state-metrics`, `argocd`), and its address in `infrastructure/homelab/firewall.tf`.
    - Then clone the repository on the VM: `git clone https://github.com/martinusboomuc/ai-infrastructure-lab.git`.
 2. **Tailscale.** Join the tailnet as described in
    [network-topology.md](../network/network-topology.md).

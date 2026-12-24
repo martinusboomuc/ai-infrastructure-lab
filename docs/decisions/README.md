@@ -34,6 +34,7 @@ old one; the old one stays, marked as superseded.
 | [0018](0018-credit-applications-from-a-crm-through-a-credit-desk.md) | Decide credit applications held in a CRM through a Credit desk app, with letters sent by Azure Communication Services | Accepted |
 | [0019](0019-k3s-secrets-from-key-vault-with-external-secrets.md) | Create the k3s Secrets from Key Vault with the External Secrets Operator | Accepted |
 | [0020](0020-more-memory-for-k8s-01.md) | Give k8s-01 5 GB of memory | Accepted |
+| [0021](0021-vm-firewall-on-proxmox.md) | Filter the VMs' local network at Proxmox, and admit only the VPN and each other | Accepted |
 
 ## Template
 

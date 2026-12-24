@@ -1,0 +1,5 @@
+# /etc/pve/local/host.fw on pve01. The host's own ports are not filtered: the lab is administered
+# from outside its network, and Proxmox's default rules only admit the local one
+# (docs/decisions/0021). The web interface and SSH ask for a login.
+[OPTIONS]
+enable: 0
