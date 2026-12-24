@@ -98,11 +98,11 @@ def get_service_health() -> dict[str, Any]:
     services = _nexus("GET", "/api/services", _READ_TIMEOUT_S)["services"]
     return {
         "services": [
-            # The description says where a service runs ("on k8s-01"), which is what tells a
-            # stopped exporter from a host that is down.
+            # The place is the machine a service runs on, which is what tells a stopped exporter
+            # from a host that is down.
             {
                 key: service.get(key)
-                for key in ("id", "name", "layer", "description", "status", "facts")
+                for key in ("id", "name", "place", "description", "status", "facts")
             }
             for service in services
         ]
