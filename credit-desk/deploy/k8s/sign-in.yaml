@@ -1,0 +1,22 @@
+# The Credit desk over HTTPS, behind the lab's sign-in (docs/decisions/0022). The two middlewares
+# come from infrastructure/homelab/k3s/sign-in/middleware/. The app verifies the token again, so
+# this is not the only check.
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: credit-desk
+spec:
+  entryPoints: [websecure]
+  routes:
+    - kind: Rule
+      match: Host(`k8s-01.tailfb8c1f.ts.net`) && (Path(`/desk`) || PathPrefix(`/desk/`))
+      # Above Nexus, which has the rest of this name, and below the sign-in's own pages.
+      priority: 500
+      middlewares:
+        - name: sign-in
+        - name: drop-cookies
+      services:
+        - name: credit-desk
+          port: http
+  tls:
+    certResolver: tailscale

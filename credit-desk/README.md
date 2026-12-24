@@ -3,15 +3,16 @@
 The screen a credit analyst works from ([ADR-0018](../docs/decisions/0018-credit-applications-from-a-crm-through-a-credit-desk.md)).
 It lists the credit applications held in Odoo, asks BankML for its view on one, and sends the
 applicant a letter with the analyst's decision. Next.js and TypeScript, on k3s at
-`http://k8s-01:30085`, on the LAN and the tailnet.
+`https://k8s-01.tailfb8c1f.ts.net/desk`, on the tailnet only and behind the lab's sign-in.
 
 ## The demo
 
-It needs the homelab on, and a device on the LAN or the tailnet. It takes about five minutes.
+It needs the homelab on, and a device on the tailnet. It takes about five minutes.
 
 1. **The notice.** n8n posts to Discord how many applications wait in `New`, on weekdays at 09:00.
    To show it at another time, open the workflow at `http://k8s-01:30086` and run it by hand.
-2. **The application.** Open `http://k8s-01:30085` and choose someone in `New`.
+2. **The application.** Open `https://k8s-01.tailfb8c1f.ts.net/desk`, sign in with
+   Microsoft, and choose someone in `New`.
 3. **The score.** Choose **Score application**. The first one can take a minute, because the BankML
    API scales to zero when nobody uses it.
 4. **The decision.** Read what raised and lowered the risk, then grant or decline the credit. Write

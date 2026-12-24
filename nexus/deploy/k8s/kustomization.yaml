@@ -10,6 +10,7 @@ resources:
   - frontend.yaml
   - ingress.yaml
   - sign-in.yaml
+  - ../../../infrastructure/homelab/k3s/sign-in/middleware
 
 configMapGenerator:
   - name: backend-config

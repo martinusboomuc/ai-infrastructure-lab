@@ -58,6 +58,11 @@ spec:
               value: https://boomlab-credit-desk.europe.communication.azure.com
             - name: ACS_SENDER
               value: donotreply@c2ff22bc-edac-494f-bbf8-aaa3e9a766c1.azurecomm.net
+            # The sign-in whose tokens the app accepts (docs/decisions/0022). Identifiers, not secrets.
+            - name: SIGN_IN_CLIENT_ID
+              value: 751a7189-f0e4-4759-bde8-fa5bb70eee51
+            - name: SIGN_IN_TENANT_ID
+              value: c9322745-be57-4284-97d2-b52fe9f6ba4e
             # Workload identity (docs/decisions/0015), as `credit-desk`, which can only send email.
             # Identifiers, not secrets.
             - name: AZURE_CLIENT_ID
@@ -72,12 +77,12 @@ spec:
               readOnly: true
           readinessProbe:
             httpGet:
-              path: /api/health
+              path: /desk/api/health
               port: http
             periodSeconds: 10
           livenessProbe:
             httpGet:
-              path: /api/health
+              path: /desk/api/health
               port: http
             initialDelaySeconds: 10
             periodSeconds: 20
@@ -101,17 +106,15 @@ spec:
                   audience: api://AzureADTokenExchange
                   expirationSeconds: 3600
 ---
-# On the LAN and the tailnet at http://k8s-01:30085. The app has no sign-in.
+# Inside the cluster only. People reach it through sign-in.yaml.
 apiVersion: v1
 kind: Service
 metadata:
   name: credit-desk
 spec:
-  type: NodePort
   selector:
     app.kubernetes.io/name: credit-desk
   ports:
     - name: http
       port: 3000
       targetPort: http
-      nodePort: 30085

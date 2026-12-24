@@ -8,9 +8,11 @@ namespace: credit-desk
 resources:
   - external-secrets.yaml
   - credit-desk.yaml
+  - sign-in.yaml
+  - ../../../infrastructure/homelab/k3s/sign-in/middleware
 
 # Pinned to the commit the image was built from (.github/workflows/credit-desk-image.yml). A new
 # release is a commit that changes this tag.
 images:
   - name: ghcr.io/martinusboomuc/ai-infrastructure-lab/credit-desk
-    newTag: 34f657c51de0
+    newTag: f1d223f7d0aa
