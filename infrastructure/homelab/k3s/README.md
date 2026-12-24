@@ -11,7 +11,8 @@ sync with `main`, so a change is a commit. Installing k3s itself is in the
 | [`odoo/`](odoo/README.md) | Odoo, the CRM |
 | [`n8n/`](n8n/README.md) | n8n, which tells the analysts that applications are waiting |
 | [`sign-in/`](sign-in/README.md) | The sign-in in front of the lab's applications |
-| [`traefik/`](sign-in/README.md#https) | HTTPS certificates for the Traefik that k3s installs |
+| [`internal-tools/`](sign-in/README.md#what-is-behind-it) | MLflow and Prometheus behind the sign-in, for administrators |
+| [`traefik/`](sign-in/README.md#https) | Settings for the Traefik that k3s installs: HTTPS certificates, and routes to the other VMs |
 | [`external-secrets/`](external-secrets/README.md) | The operator that creates Secrets from Key Vault |
 | [`kube-state-metrics/`](kube-state-metrics/README.md) | The cluster's state, for Prometheus |
 | [`azure-metrics-exporter/`](azure-metrics-exporter/README.md) | The language model's usage, for Prometheus |

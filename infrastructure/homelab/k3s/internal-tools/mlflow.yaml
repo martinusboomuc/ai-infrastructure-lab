@@ -1,0 +1,46 @@
+# MLflow on docker-01. An address outside the cluster is an ExternalName Service, because Argo CD
+# does not sync EndpointSlices.
+apiVersion: v1
+kind: Service
+metadata:
+  name: mlflow
+spec:
+  type: ExternalName
+  externalName: 192.168.1.115
+  ports:
+    - name: http
+      port: 5000
+---
+# The page's links are relative, so the address has to end in a slash.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: mlflow-home
+spec:
+  redirectRegex:
+    regex: ^https://([^/]+)/mlflow$
+    replacement: https://${1}/mlflow/
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: mlflow
+spec:
+  entryPoints: [websecure]
+  routes:
+    - kind: Rule
+      match: Host(`k8s-01.tailfb8c1f.ts.net`) && (Path(`/mlflow`) || PathPrefix(`/mlflow/`))
+      # Above Nexus, which has the rest of this name, and below the sign-in's own pages.
+      priority: 500
+      middlewares:
+        - name: administrators
+        - name: drop-credentials
+        - name: mlflow-home
+        - name: strip-prefix
+      services:
+        - name: mlflow
+          port: 5000
+          # MLflow refuses a Host it does not know. It knows its own address.
+          passHostHeader: false
+  tls:
+    certResolver: tailscale
