@@ -41,6 +41,16 @@ model needs the analyst's own reasons. The letter is refused while it still uses
 **The order protects the record.** The review is stored in BankML first. If that fails, the CRM
 gets no decision and no letter goes out.
 
+## Who may use it
+
+People with the role `analyst` or `administrator`, given by the owner
+([ADR-0022](../docs/decisions/0022-sign-in-with-entra-id.md)). The gateway in front of the app
+handles the sign-in and passes on the person's Entra ID token. The app verifies that token itself on
+every request, and again in every page and action (`src/lib/auth.ts`). The reviewer in the record is
+the name in the token. The form has no field for it, and the server ignores one that is sent.
+
+The app is served under `/desk`. Only `/desk/api/health` answers without a token, for the k3s probes.
+
 ## How it reads data
 
 ```
@@ -83,9 +93,6 @@ Container Apps only while it is used. Each explanation is one call to a small Az
 
 ## What it does not do
 
-- **It has no sign-in.** Like Nexus, it is meant for the LAN and the tailnet only, and everyone
-  who can reach it can use it. The reviewer types their own name, so it is not proof of who
-  decided. A real deployment needs single sign-on.
 - **It does not keep drafts across a restart.** They are in the server's memory, because the CRM
   gets a decision only after a review. After a restart the analyst scores again. The app has to run
   as one replica.
@@ -106,10 +113,16 @@ npm ci --ignore-scripts
 ODOO_URL=http://k8s-01:30084 \
 ODOO_API_KEY="$(security find-generic-password -a credit-desk -s odoo-api-key -w)" \
 BANKML_EXAMPLES_URL_CREDIT="$(ssh k8s-01 "sudo k3s kubectl -n nexus get secret bankml-examples -o jsonpath='{.data.BANKML_EXAMPLES_URL_CREDIT}' | base64 -d")" \
+SIGN_IN_CLIENT_ID=751a7189-f0e4-4759-bde8-fa5bb70eee51 \
+SIGN_IN_TENANT_ID=c9322745-be57-4284-97d2-b52fe9f6ba4e \
+SIGN_IN_DEV_TOKEN="$(az account get-access-token --scope 751a7189-f0e4-4759-bde8-fa5bb70eee51/.default --query accessToken -o tsv)" \
 npm run dev -- --hostname 127.0.0.1
 ```
 
-Then open `http://127.0.0.1:3000`. This is enough to read. Scoring and the letter also need the
+There is no gateway locally, so the token comes from `az login`. It is verified like any other and
+lasts about an hour. A production build ignores `SIGN_IN_DEV_TOKEN`.
+
+Then open `http://127.0.0.1:3000/desk`. This is enough to read. Scoring and the letter also need the
 other settings in `.env.example`; without them the page names the one that is missing.
 
 ## Deploying

@@ -1,7 +1,17 @@
 import { type NextRequest, NextResponse } from "next/server";
 
-/** A Content Security Policy with a nonce per request, so only scripts Next.js rendered can run. */
-export function proxy(request: NextRequest) {
+import { personFrom, SignInError } from "@/lib/auth";
+
+/** Refuses a request without a valid token. Sets a Content Security Policy with a nonce per
+ * request, so only scripts Next.js rendered can run. */
+export async function proxy(request: NextRequest) {
+  try {
+    await personFrom(request.headers.get("authorization"));
+  } catch (error) {
+    if (!(error instanceof SignInError)) throw error;
+    return new NextResponse(error.message, { status: error.status });
+  }
+
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
   // The development server needs eval and injects its own styles.
   const dev = process.env.NODE_ENV === "development";
@@ -24,5 +34,7 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!api|_next/static|_next/image).*)"],
+  // `/` on its own, because with a base path the pattern does not match it. The only route under
+  // `api` is the health check.
+  matcher: ["/", "/((?!api/|_next/static/|_next/image).*)"],
 };

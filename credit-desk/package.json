@@ -17,6 +17,7 @@
   "dependencies": {
     "@azure/communication-email": "1.1.0",
     "@azure/identity": "4.14.1",
+    "jose": "6.3.1",
     "next": "16.5.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",

@@ -1,7 +1,6 @@
 import type { Outcome } from "@/lib/application";
 
 export const MAX_REASON = 2000;
-export const MAX_REVIEWER = 100;
 
 /** The draft is written for a bank employee and uses the model's words. This puts its two fixed
  * phrases in the applicant's terms, as a start for the analyst's own text. */

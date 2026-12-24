@@ -3,7 +3,7 @@ import "server-only";
 import { type Application, isOutcome, type Stage } from "@/lib/application";
 import { explain, predict, recordReview } from "@/lib/bankml";
 import { getCase } from "@/lib/cases";
-import { findModelTerm, MAX_REASON, MAX_REVIEWER, rewordDraft, writeLetter } from "@/lib/letter";
+import { findModelTerm, MAX_REASON, rewordDraft, writeLetter } from "@/lib/letter";
 import { sendLetter } from "@/lib/mail";
 import { memory } from "@/lib/memory";
 import { getApplication, getContactEmail, moveTo } from "@/lib/odoo";
@@ -50,6 +50,7 @@ export function score(id: number): Promise<void> {
 
 export interface Review {
   explanationId: string;
+  /** The name in the analyst's sign-in. */
   reviewer: string;
   outcome: string;
   reason: string;
@@ -64,22 +65,13 @@ function draftFor(id: number, explanationId: string) {
   return draft;
 }
 
-function reviewerName(value: string): string {
-  const reviewer = value.trim();
-  if (!reviewer || reviewer.length > MAX_REVIEWER) {
-    throw new RefusedError(`Enter your name, up to ${MAX_REVIEWER} characters.`);
-  }
-  return reviewer;
-}
-
 /** Rejects the draft explanation. Nothing is decided and no letter goes out. */
 export function rejectDraft(id: number, review: Pick<Review, "explanationId" | "reviewer">) {
   return exclusive(id, ["Scored"], async () => {
     draftFor(id, review.explanationId);
-    const reviewer = reviewerName(review.reviewer);
     await recordReview(review.explanationId, {
       outcome: "rejected",
-      reviewer,
+      reviewer: review.reviewer,
       note: "Rejected in the Credit desk.",
     });
     memory.drafts.delete(id);
@@ -90,8 +82,7 @@ export function rejectDraft(id: number, review: Pick<Review, "explanationId" | "
 export function decide(id: number, review: Review): Promise<void> {
   return exclusive(id, ["Scored"], async (application) => {
     const draft = draftFor(id, review.explanationId);
-    const reviewer = reviewerName(review.reviewer);
-    const outcome = review.outcome;
+    const { reviewer, outcome } = review;
     if (!isOutcome(outcome)) throw new RefusedError("Choose whether to grant or decline.");
     const reason = review.reason.replace(/\r\n/g, "\n").trim();
     if (!reason || reason.length > MAX_REASON) {

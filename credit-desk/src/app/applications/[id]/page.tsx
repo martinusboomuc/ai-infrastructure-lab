@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { formatDate } from "@/app/format";
 import { UpstreamNotice } from "@/app/notice";
 import { type Application, parseId, STAGES } from "@/lib/application";
+import { signedIn } from "@/lib/auth";
 import { getCase } from "@/lib/cases";
 import { describeCase } from "@/lib/facts";
 import { getApplication } from "@/lib/odoo";
@@ -14,6 +15,7 @@ import { Decision } from "./decision";
 export const metadata: Metadata = { title: "Application" };
 
 export default async function ApplicationPage({ params }: PageProps<"/applications/[id]">) {
+  const person = await signedIn();
   const id = parseId((await params).id);
   if (id === null) notFound();
 
@@ -42,7 +44,7 @@ export default async function ApplicationPage({ params }: PageProps<"/applicatio
           </li>
         ))}
       </ol>
-      <Decision application={application} />
+      <Decision application={application} person={person} />
       <CaseFacts applicantId={application.applicantId} />
     </>
   );
