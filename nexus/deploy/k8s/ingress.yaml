@@ -1,18 +1,26 @@
-# Traefik ships with k3s and listens on the node's ports 80 and 443. No host rule yet: Nexus is
-# the only application on the cluster, so it answers on http://k8s-01/ over the tailnet.
-apiVersion: networking.k8s.io/v1
-kind: Ingress
+# The address without HTTPS only sends the browser to the one with the sign-in (sign-in.yaml). No
+# request reaches Nexus here: `noop@internal` is Traefik's empty service. Argo CD's own ingress
+# keeps /argocd.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
 metadata:
-  name: nexus
+  name: to-https
 spec:
-  ingressClassName: traefik
-  rules:
-    - http:
-        paths:
-          - path: /
-            pathType: Prefix
-            backend:
-              service:
-                name: frontend
-                port:
-                  name: http
+  redirectRegex:
+    regex: ^http://[^/]+/(.*)
+    replacement: https://k8s-01.tailfb8c1f.ts.net/${1}
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: nexus-to-https
+spec:
+  entryPoints: [web]
+  routes:
+    - kind: Rule
+      match: PathPrefix(`/`) && !PathPrefix(`/argocd`)
+      middlewares:
+        - name: to-https
+      services:
+        - name: noop@internal
+          kind: TraefikService
