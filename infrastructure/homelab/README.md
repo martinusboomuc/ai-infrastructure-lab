@@ -41,6 +41,40 @@ None of these are things Terraform can do for you — they're one-time setup on 
    against a different or reinstalled host, check whether the same CPU-family issue applies before
    assuming a fresh crash means something's wrong with the Terraform itself.
 
+## Firewall
+
+The VMs admit the VPN and each other, and nothing else from the local network
+([ADR-0021](../../docs/decisions/0021-vm-firewall-on-proxmox.md)). The rules are in
+[`firewall.tf`](firewall.tf). They take effect once the Proxmox firewall is on for the host, which
+is two files in [`proxmox/`](proxmox), installed once.
+
+`host.fw` goes first. Without it, turning the firewall on would close the host to everything outside
+its own network, the VPN included. The timer turns the firewall off again after ten minutes, in case
+access is lost. From this directory, on the Mac:
+
+```bash
+ssh pve01 'cat > /etc/pve/local/host.fw' < proxmox/host.fw
+ssh pve01 'systemd-run --on-active=10min --unit=firewall-undo rm /etc/pve/firewall/cluster.fw'
+ssh pve01 'mkdir -p /etc/pve/firewall && cat > /etc/pve/firewall/cluster.fw' < proxmox/cluster.fw
+```
+
+If a new connection to the host still works a minute later, stop the timer:
+
+```bash
+ssh pve01 'pve-firewall status && systemctl stop firewall-undo.timer'
+```
+
+Then `terraform apply` adds the rules. Nothing restarts. `pve01` is on the local network and is not
+in the rules, so it shows what that network sees. Every line must say `closed`:
+
+```bash
+ssh pve01 bash < proxmox/check-ports.sh
+```
+
+If a VM's address changes, its entry in `firewall.tf` changes with the targets in
+`monitoring/prometheus.yml`. If a rule is wrong, remove `/etc/pve/firewall/cluster.fw` on the host:
+everything is admitted again within seconds.
+
 ## Usage
 
 ```bash
