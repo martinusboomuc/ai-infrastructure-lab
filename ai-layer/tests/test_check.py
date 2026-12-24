@@ -14,7 +14,8 @@ class FakeHttp:
     def __init__(self, routes: dict[str, dict]):
         self.routes = routes
 
-    def __call__(self, url, params=None, timeout=None):
+    def __call__(self, url, params=None, timeout=None, headers=None):
+        self.headers = headers
         key = f"{url}?{params['name']}" if params and "name" in params else url
         if key not in self.routes:
             raise httpx.ConnectTimeout("no route")
@@ -57,6 +58,15 @@ def test_a_promotion_the_api_does_not_serve_is_reported(monkeypatch):
     _use(monkeypatch, _api(credit="3", fraud="3"), _aliases(credit="4", fraud="3"))
     with pytest.raises(check.CheckFailed, match="credit: MLflow v4, API v3"):
         check.production_models()
+
+
+def test_the_credit_desk_is_asked_with_the_persons_token(monkeypatch):
+    desk = FakeHttp({f"{check.CREDIT_DESK_URL}/api/health": {"status": "ok"}})
+    monkeypatch.setattr(check.httpx, "get", desk)
+    monkeypatch.setattr(tools, "token", lambda: "a-token")
+
+    assert check.credit_desk() == "answers behind the sign-in"
+    assert desk.headers == {"Authorization": "Bearer a-token"}
 
 
 def test_a_target_that_is_down_is_named(monkeypatch):

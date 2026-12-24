@@ -30,7 +30,8 @@ BANKML_API_URL = os.environ.get(
 )
 PROMETHEUS_URL = os.environ.get("PROMETHEUS_URL", "http://monitoring-01:9090")
 MLFLOW_URL = os.environ.get("MLFLOW_URL", "http://docker-01:5000")
-CREDIT_DESK_URL = os.environ.get("CREDIT_DESK_URL", "http://k8s-01:30085")
+# Next to Nexus, behind the same sign-in (docs/decisions/0022).
+CREDIT_DESK_URL = f"{tools.NEXUS_URL}/desk"
 ODOO_URL = os.environ.get("ODOO_URL", "http://k8s-01:30084")
 N8N_URL = os.environ.get("N8N_URL", "http://k8s-01:30086")
 
@@ -53,9 +54,12 @@ class Result:
     seconds: float
 
 
-def _get(url: str, timeout: float = _TIMEOUT_S, **params: str) -> httpx.Response:
+def _get(
+    url: str, timeout: float = _TIMEOUT_S, bearer: str | None = None, **params: str
+) -> httpx.Response:
+    headers = {"Authorization": f"Bearer {bearer}"} if bearer else {}
     try:
-        response = httpx.get(url, params=params, timeout=timeout)
+        response = httpx.get(url, params=params, timeout=timeout, headers=headers)
     except httpx.HTTPError as exc:
         raise CheckFailed(f"{url} did not answer ({type(exc).__name__})") from exc
     if response.status_code != 200:
@@ -87,6 +91,12 @@ def nexus() -> str:
     if down:
         raise CheckFailed(f"services down: {', '.join(down)}")
     return f"{sum(s['status'] == 'up' for s in services)} services up"
+
+
+def credit_desk() -> str:
+    """Through the gateway, so this fails when either the sign-in or the application does."""
+    _get(f"{CREDIT_DESK_URL}/api/health", bearer=tools.token())
+    return "answers behind the sign-in"
 
 
 def _answers(url: str) -> Callable[[], str]:
@@ -183,7 +193,7 @@ def checks(backend: Backend, end_to_end: bool = False) -> list[tuple[str, Callab
         ("Homelab", homelab),
         ("Alerts", alerts),
         ("Nexus", nexus),
-        ("Credit desk", _answers(f"{CREDIT_DESK_URL}/api/health")),
+        ("Credit desk", credit_desk),
         ("Odoo", _answers(f"{ODOO_URL}/web/health")),
         ("n8n", _answers(f"{N8N_URL}/healthz/readiness")),
         ("AI Search", lambda: ai_search(backend)),

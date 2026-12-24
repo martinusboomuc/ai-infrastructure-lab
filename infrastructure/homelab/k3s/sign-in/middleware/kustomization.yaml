@@ -1,0 +1,7 @@
+# What puts an application behind the lab's sign-in. Each application includes this directory in its
+# own namespace, because Traefik does not use a middleware from another one.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - middleware.yaml

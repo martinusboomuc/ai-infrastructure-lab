@@ -67,7 +67,7 @@
       "parameters": {
         "authentication": "webhook",
         "operation": "sendLegacy",
-        "content": "={{ $input.all().length === 1 ? '1 credit application is' : $input.all().length + ' credit applications are' }} waiting in New.\nOldest: {{ $input.first().json.credit_applicant_id }}, received {{ DateTime.fromSQL($input.first().json.create_date, { zone: 'utc' }).setZone('Europe/Amsterdam').toFormat('d LLL yyyy, HH:mm') }}.\nhttp://k8s-01:30085",
+        "content": "={{ $input.all().length === 1 ? '1 credit application is' : $input.all().length + ' credit applications are' }} waiting in New.\nOldest: {{ $input.first().json.credit_applicant_id }}, received {{ DateTime.fromSQL($input.first().json.create_date, { zone: 'utc' }).setZone('Europe/Amsterdam').toFormat('d LLL yyyy, HH:mm') }}.\nhttps://k8s-01.tailfb8c1f.ts.net/desk",
         "options": {}
       },
       "id": "a4",

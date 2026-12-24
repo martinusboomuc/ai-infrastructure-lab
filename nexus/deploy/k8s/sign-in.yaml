@@ -1,32 +1,6 @@
-# Nexus over HTTPS, behind the lab's sign-in (docs/decisions/0022,
-# infrastructure/homelab/k3s/sign-in/). The backend verifies the token again, so this is not the
-# only check.
-apiVersion: traefik.io/v1alpha1
-kind: Middleware
-metadata:
-  name: sign-in
-spec:
-  forwardAuth:
-    address: http://sign-in.sign-in.svc.cluster.local/
-    # The person's token, for the backend to verify. Replaces whatever the browser sent.
-    authResponseHeaders: [Authorization]
-    # A renewed session reaches the browser only if its cookies are named here. A long one is split.
-    addAuthCookiesToResponse:
-      - __Host-sign-in
-      - __Host-sign-in_0
-      - __Host-sign-in_1
-      - __Host-sign-in_2
----
-# The session cookie is the gateway's business. The application never sees it.
-apiVersion: traefik.io/v1alpha1
-kind: Middleware
-metadata:
-  name: drop-cookies
-spec:
-  headers:
-    customRequestHeaders:
-      Cookie: ""
----
+# Nexus over HTTPS, behind the lab's sign-in (docs/decisions/0022). The two middlewares come from
+# infrastructure/homelab/k3s/sign-in/middleware/. The backend verifies the token again, so this is
+# not the only check.
 apiVersion: traefik.io/v1alpha1
 kind: IngressRoute
 metadata:

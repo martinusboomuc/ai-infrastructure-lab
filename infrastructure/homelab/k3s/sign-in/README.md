@@ -19,6 +19,10 @@ it was issued. `/oauth2/sign_out` ends the lab's session, not the Microsoft one.
 | Address | Application |
 | --- | --- |
 | `https://k8s-01.tailfb8c1f.ts.net/` | [Nexus](../../../../nexus/README.md) |
+| `https://k8s-01.tailfb8c1f.ts.net/desk` | [Credit desk](../../../../credit-desk/README.md) |
+
+An application joins by including [`middleware/`](middleware) in its own namespace and naming both
+middlewares in its route. It still has to verify the token itself.
 
 A program without a browser sends a token instead of a session, and it passes the same checks. The
 MCP server on the owner's Mac gets one from `az login`.
