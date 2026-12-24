@@ -157,9 +157,10 @@ No threshold separates covered questions from uncovered ones close to the lab's 
 `get_service_health`, `get_model_metrics`, `predict`, `explain_decision` and `search_docs`.
 
 - **stdio only.** The client starts it and talks over a pipe; it opens no port.
-- **No credential of its own.** Five tools read through the Nexus backend at `http://k8s-01`
-  over Tailscale, which holds the scoped Grafana token and BankML key. `search_docs` uses
-  `az login`.
+- **No credential of its own.** Five tools read through the Nexus backend over Tailscale, which
+  holds the scoped Grafana token and BankML key. They and `search_docs` use `az login`: Nexus gets
+  a token that names the owner and their role, over HTTPS only
+  ([ADR-0022](../docs/decisions/0022-sign-in-with-entra-id.md)).
 - **Nothing is sent, changed or approved.** `predict` is test traffic, and `explain_decision`
   returns a draft for a person to review in Nexus.
 

@@ -26,6 +26,9 @@ A person signs in only with a role, and the roles are assigned in `sign-in.tf`. 
 administrator. To let someone decide cases, they need an account in the directory, and its object ID
 in `analyst_object_ids` in `terraform.tfvars`. To remove them, take it out and apply.
 
+`az login` can also get a token for the lab, which the MCP server uses. It carries the same person and
+role, so it opens nothing a sign-in would not.
+
 Two directory settings are not in the provider and are set by hand in the
 [Entra admin center](https://entra.microsoft.com):
 
