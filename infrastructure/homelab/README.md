@@ -71,6 +71,16 @@ in the rules, so it shows what that network sees. Every line must say `closed`:
 ssh pve01 bash < proxmox/check-ports.sh
 ```
 
+The host itself is not filtered, so a service there that has no sign-in is closed on the host. There
+are two: `rpcbind`, which only NFS needs and the lab does not use, and `node_exporter`, which only
+Prometheus reads, through the VPN:
+
+```bash
+ssh pve01 'systemctl disable --now rpcbind.socket rpcbind.service'
+ssh pve01 'mkdir -p /etc/systemd/system/node_exporter.service.d && cat > /etc/systemd/system/node_exporter.service.d/vpn-only.conf' < proxmox/node-exporter-vpn-only.conf
+ssh pve01 'systemctl daemon-reload && systemctl restart node_exporter'
+```
+
 If a VM's address changes, its entry in `firewall.tf` changes with the targets in
 `monitoring/prometheus.yml`. If a rule is wrong, remove `/etc/pve/firewall/cluster.fw` on the host:
 everything is admitted again within seconds.
