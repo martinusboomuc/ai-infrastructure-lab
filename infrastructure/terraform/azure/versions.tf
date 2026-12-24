@@ -15,6 +15,10 @@ terraform {
       source  = "hashicorp/azurerm"
       version = "~> 4.81"
     }
+    azuread = {
+      source  = "hashicorp/azuread"
+      version = "~> 3.10"
+    }
   }
 }
 
@@ -26,6 +30,11 @@ provider "azurerm" {
   resource_provider_registrations = "none"
 
   features {}
+}
+
+# Entra ID objects, with the same `az login`. Only sign-in.tf uses it.
+provider "azuread" {
+  tenant_id = data.azurerm_client_config.current.tenant_id
 }
 
 # For storage accounts with shared key access disabled. By default the provider polls and reads

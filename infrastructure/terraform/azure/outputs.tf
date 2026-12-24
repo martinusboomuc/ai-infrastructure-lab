@@ -49,3 +49,9 @@ output "k3s_external_secrets_client_id" {
 output "k3s_key_vault_uri" {
   value = azurerm_key_vault.k3s.vault_uri
 }
+
+# Identifier, not a secret: the client ID the sign-in gateway on k3s uses, and the audience the
+# applications check in each token.
+output "sign_in_client_id" {
+  value = azuread_application.sign_in.client_id
+}
