@@ -6,6 +6,7 @@ import asyncio
 
 import httpx
 import pytest
+from azure.identity import CredentialUnavailableError
 
 from ailayer import mcp_server, tools
 
@@ -14,12 +15,46 @@ class FakeNexus:
     def __init__(self, routes: dict[tuple[str, str], tuple[int, dict]]):
         self.routes = routes
         self.calls: list[tuple[str, str, dict | None]] = []
+        self.headers: dict[str, str] = {}
 
-    def __call__(self, method, url, json=None, timeout=None):
+    def __call__(self, method, url, json=None, timeout=None, headers=None):
         path = url.removeprefix(tools.NEXUS_URL)
         self.calls.append((method, path, json))
+        self.headers = headers
         status, body = self.routes[(method, path)]
         return httpx.Response(status, json=body)
+
+
+@pytest.fixture(autouse=True)
+def signed_in(monkeypatch):
+    monkeypatch.setattr(tools, "token", lambda: "a-token")
+
+
+def test_each_call_carries_the_persons_token(monkeypatch):
+    nexus = FakeNexus({("GET", "/api/services"): (200, {"services": []})})
+    monkeypatch.setattr(tools.httpx, "request", nexus)
+
+    tools.get_service_health()
+
+    assert nexus.headers == {"Authorization": "Bearer a-token"}
+
+
+def test_a_token_is_never_sent_without_https(monkeypatch):
+    monkeypatch.setattr(tools, "NEXUS_URL", "http://k8s-01")
+
+    assert tools._az_login_token() is None
+
+
+def test_without_az_login_the_error_says_what_to_do(monkeypatch):
+    class SignedOut:
+        def get_token(self, scope):
+            raise CredentialUnavailableError("Please run 'az login'")
+
+    monkeypatch.setattr(tools, "NEXUS_URL", "https://nexus.invalid")
+    monkeypatch.setattr(tools, "AzureCliCredential", SignedOut)
+
+    with pytest.raises(tools.ToolError, match="az login"):
+        tools._az_login_token()
 
 
 def test_firing_alerts_carry_their_runbook(monkeypatch):

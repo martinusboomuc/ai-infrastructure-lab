@@ -24,6 +24,7 @@ ALERT = Alert(
     runbook_url="https://github.com/x/blob/main/docs/runbooks/alerts/homelab-target-down.md",
 )
 REF = {"name": ALERT.name, "target": ALERT.target, "starts_at": ALERT.starts_at}
+WHO = "Ana Reis"
 MESSAGE = "k8s-01: node_exporter is down. First step: systemctl status node_exporter."
 
 
@@ -74,7 +75,7 @@ def discord(monkeypatch):
 
 
 async def start_and_finish() -> str:
-    started = await copilot.start_run(REF)
+    started = await copilot.start_run(REF, WHO)
     await asyncio.gather(*copilot._tasks)
     return started["id"]
 
@@ -90,7 +91,7 @@ def test_a_run_reads_the_alert_from_grafana_not_from_the_request(loop_drafts):
 
 def test_an_alert_that_is_not_firing_gets_no_run(loop_drafts):
     with pytest.raises(copilot.CopilotError) as caught:
-        asyncio.run(copilot.start_run(REF | {"target": "docker-01"}))
+        asyncio.run(copilot.start_run(REF | {"target": "docker-01"}, WHO))
 
     assert caught.value.status == 404
     assert loop_drafts == []
@@ -100,7 +101,7 @@ def test_one_run_at_a_time(monkeypatch, loop_drafts):
     monkeypatch.setattr(copilot, "_running", "earlier")
 
     with pytest.raises(copilot.CopilotError) as caught:
-        asyncio.run(copilot.start_run(REF))
+        asyncio.run(copilot.start_run(REF, WHO))
 
     assert caught.value.status == 409
 
@@ -108,15 +109,16 @@ def test_one_run_at_a_time(monkeypatch, loop_drafts):
 def test_approval_sends_once_with_no_mentions_resolved(loop_drafts, discord):
     async def scenario():
         run_id = await start_and_finish()
-        record = await copilot.review(run_id, "approve", None)
+        record = await copilot.review(run_id, "approve", None, WHO)
         with pytest.raises(copilot.CopilotError) as again:
-            await copilot.review(run_id, "approve", None)
+            await copilot.review(run_id, "approve", None, WHO)
         return record, again.value.status
 
     record, second = asyncio.run(scenario())
 
     assert discord == [{"content": MESSAGE, "allowed_mentions": {"parse": []}}]
     assert record["review"]["sent"] is True
+    assert record["started_by"] == record["review"]["reviewed_by"] == WHO
     assert record["review"]["edited"] is False
     assert second == 409
 
@@ -125,8 +127,8 @@ def test_an_edited_message_is_checked_before_it_is_sent(loop_drafts, discord):
     async def scenario():
         run_id = await start_and_finish()
         with pytest.raises(copilot.CopilotError) as caught:
-            await copilot.review(run_id, "approve", "@everyone look")
-        record = await copilot.review(run_id, "approve", "Edited: node_exporter is down.")
+            await copilot.review(run_id, "approve", "@everyone look", WHO)
+        record = await copilot.review(run_id, "approve", "Edited: node_exporter is down.", WHO)
         return caught.value.status, record
 
     status, record = asyncio.run(scenario())
@@ -139,7 +141,7 @@ def test_an_edited_message_is_checked_before_it_is_sent(loop_drafts, discord):
 def test_a_rejection_sends_nothing(loop_drafts, discord):
     async def scenario():
         run_id = await start_and_finish()
-        return await copilot.review(run_id, "reject", None)
+        return await copilot.review(run_id, "reject", None, WHO)
 
     record = asyncio.run(scenario())
 
@@ -151,7 +153,7 @@ def test_a_rejection_sends_nothing(loop_drafts, discord):
 def test_without_a_webhook_an_approval_is_recorded_and_nothing_is_sent(loop_drafts):
     async def scenario():
         run_id = await start_and_finish()
-        return await copilot.review(run_id, "approve", None)
+        return await copilot.review(run_id, "approve", None, WHO)
 
     record = asyncio.run(scenario())
 
@@ -168,7 +170,7 @@ def test_a_run_that_is_not_a_draft_cannot_be_approved(monkeypatch, discord):
     async def scenario():
         run_id = await start_and_finish()
         with pytest.raises(copilot.CopilotError) as caught:
-            await copilot.review(run_id, "approve", MESSAGE)
+            await copilot.review(run_id, "approve", MESSAGE, WHO)
         return caught.value.status
 
     assert asyncio.run(scenario()) == 409

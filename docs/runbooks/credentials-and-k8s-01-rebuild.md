@@ -40,7 +40,7 @@ These apply to every command below.
 | Odoo API key of `n8n`, read-only | n8n's credential store, `Odoo, n8n user`. Lasts one month | Created in Odoo, signed in as that user ([n8n README](../../infrastructure/homelab/k3s/n8n/README.md)) |
 | Discord webhook for waiting credit applications | n8n's credential store, `Discord, credit applications` | Discord, `#homelab-alerts`, Integrations, Webhooks, `Credit applications` |
 | n8n encryption key and runner token | Key Vault `boomlab-k3s-kv`, `n8n-encryption-key` and `n8n-runners-auth-token`, which create k3s `n8n/n8n-keys` | Generated, `openssl rand -hex 32` (n8n README). A new encryption key means entering n8n's credentials again |
-| Sign-in cookie key | Key Vault `boomlab-k3s-kv`, `sign-in-cookie-secret`, which creates k3s `sign-in/sign-in` | Generated, `openssl rand -base64 32` ([sign-in README](../../infrastructure/homelab/k3s/sign-in/README.md)). A new one signs everyone out |
+| Sign-in cookie key | Key Vault `boomlab-k3s-kv`, `sign-in-cookie-secret`, which creates k3s `sign-in/sign-in` | Generated, with the command in the [sign-in README](../../infrastructure/homelab/k3s/sign-in/README.md). A new one signs everyone out |
 | n8n owner password | The owner's password manager | Typed in n8n's UI |
 | Odoo admin password | Key Vault `boomlab-k3s-kv`, `odoo-admin-password`, which creates k3s `odoo/odoo-admin`; the owner's password manager | Typed, applied by the `odoo-init` Job (Odoo README) |
 | Odoo database and master passwords | Key Vault `boomlab-k3s-kv`, `odoo-db-password` and `odoo-conf`, which create k3s `odoo/odoo-db` and `odoo/odoo-conf` | Generated, `openssl rand -hex 32` (Odoo README) |

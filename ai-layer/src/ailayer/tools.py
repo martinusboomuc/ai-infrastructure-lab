@@ -1,8 +1,10 @@
 """The lab's tools, shared by the MCP server and the incident copilot (docs/decisions/0013).
 
 Five of them read through the Nexus backend on `k8s-01`, over the tailnet, so this module holds
-no Grafana token and no BankML API key: Nexus already holds scoped ones. `search_docs` answers
-from the lab's documentation in this process, with the caller's Entra ID identity (ADR-0012).
+no Grafana token and no BankML API key: Nexus already holds scoped ones. Nexus answers signed-in
+people only (ADR-0022), so each call carries a token of whoever ran `az login`. `search_docs`
+answers from the lab's documentation in this process, with the caller's Entra ID identity
+(ADR-0012).
 
 No tool sends a message, changes configuration or approves anything. `predict` is always test
 traffic, which drift and performance skip, and `explain_decision` returns a draft for a person to
@@ -12,13 +14,18 @@ review.
 from __future__ import annotations
 
 import os
+from collections.abc import Callable
 from typing import Any, Literal
 
 import httpx
+from azure.core.exceptions import ClientAuthenticationError
+from azure.identity import AzureCliCredential
 
 from ailayer.ask import ask
 
-NEXUS_URL = os.environ.get("NEXUS_URL", "http://k8s-01")
+NEXUS_URL = os.environ.get("NEXUS_URL", "https://k8s-01.tailfb8c1f.ts.net")
+# The lab's sign-in, which Nexus asks a token of (docs/decisions/0022). An identifier, not a secret.
+SIGN_IN_CLIENT_ID = "751a7189-f0e4-4759-bde8-fa5bb70eee51"
 Domain = Literal["credit", "fraud"]
 # A cold BankML API loads both models before it answers; Nexus waits up to 120 s for it.
 _PREDICT_TIMEOUT_S = 150.0
@@ -30,10 +37,27 @@ class ToolError(RuntimeError):
     """A tool could not get its answer. The message says from where, and why."""
 
 
+def _az_login_token() -> str | None:
+    """The token of whoever is signed in with `az login`, with the role they have in the lab. Only
+    ever sent over HTTPS."""
+    if not NEXUS_URL.startswith("https://"):
+        return None
+    try:
+        return AzureCliCredential().get_token(f"{SIGN_IN_CLIENT_ID}/.default").token
+    except ClientAuthenticationError as exc:
+        raise ToolError("No token for Nexus. Run `az login` first.") from exc
+
+
+# Nexus replaces this for the copilot, which runs inside it.
+token: Callable[[], str | None] = _az_login_token
+
+
 def _nexus(method: str, path: str, timeout: float, body: dict | None = None) -> Any:
     url = f"{NEXUS_URL}{path}"
+    bearer = token()
+    headers = {"Authorization": f"Bearer {bearer}"} if bearer else {}
     try:
-        response = httpx.request(method, url, json=body, timeout=timeout)
+        response = httpx.request(method, url, json=body, timeout=timeout, headers=headers)
     except httpx.HTTPError as exc:
         raise ToolError(
             f"Nexus did not answer at {url} ({type(exc).__name__}). Is Tailscale connected "

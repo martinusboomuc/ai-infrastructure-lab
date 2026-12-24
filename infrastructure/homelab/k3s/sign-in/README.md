@@ -20,8 +20,11 @@ it was issued. `/oauth2/sign_out` ends the lab's session, not the Microsoft one.
 | --- | --- |
 | `https://k8s-01.tailfb8c1f.ts.net/` | [Nexus](../../../../nexus/README.md) |
 
-`http://k8s-01/` still opens Nexus without a session. It closes when the backend verifies the token
-and the MCP server sends one.
+A program without a browser sends a token instead of a session, and it passes the same checks. The
+MCP server on the owner's Mac gets one from `az login`.
+
+`http://k8s-01/` still opens Nexus without a session. It closes with the release of the backend that
+verifies the token.
 
 ## HTTPS
 
@@ -43,13 +46,20 @@ name from Tailscale on `k8s-01` and renews it. That needs three things:
 
 ## The one secret
 
-It encrypts the session cookie. Create it once, on the Mac with `az login` done. Nothing is printed:
+It encrypts the session cookie. Create it once, on the Mac with `az login` done. Nothing is printed.
+oauth2-proxy only decodes the URL-safe alphabet, so `+` and `/` are replaced. With either of them it
+does not start:
 
 ```bash
-openssl rand -base64 32 | tr -d '\n' | az keyvault secret set --vault-name boomlab-k3s-kv --name sign-in-cookie-secret --file /dev/stdin --encoding utf-8 -o none
+openssl rand -base64 32 | tr '+/' '-_' | tr -d '\n' | az keyvault secret set --vault-name boomlab-k3s-kv --name sign-in-cookie-secret --file /dev/stdin --encoding utf-8 -o none
 ```
 
-Running it again replaces the key. Restart the Deployment after the Secret refreshes, within an
-hour, and everyone has to sign in again. There is no client secret: the pod proves who it is with its
-service account token
+Running it again replaces the key. Then refresh the Secret and restart the gateway, which reads it
+only when it starts. Everyone has to sign in again:
+
+```bash
+ssh k8s-01 'sudo k3s kubectl -n sign-in annotate externalsecret sign-in force-sync=$(date +%s) --overwrite && sleep 10 && sudo k3s kubectl -n sign-in rollout restart deploy/sign-in'
+```
+
+There is no client secret: the pod proves who it is with its service account token
 ([ADR-0015](../../../../docs/decisions/0015-k3s-workloads-reach-azure-with-workload-identity.md)).

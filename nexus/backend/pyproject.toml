@@ -10,6 +10,8 @@ dependencies = [
     "ailayer",
     "azure-identity>=1.27.1",
     "azure-storage-blob>=12.30.2",
+    # Verifies the Entra ID token of each request (docs/decisions/0022).
+    "pyjwt[crypto]>=2.15.1",
 ]
 
 [tool.uv.sources]

@@ -92,6 +92,7 @@ def test_with_the_homelab_off_the_azure_checks_still_report(monkeypatch):
         raise httpx.ConnectTimeout("no route")
 
     monkeypatch.setattr(tools.httpx, "request", unreachable)
+    monkeypatch.setattr(tools, "token", lambda: "a-token")
     backend = type(
         "Azure",
         (),

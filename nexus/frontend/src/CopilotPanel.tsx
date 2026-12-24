@@ -32,7 +32,15 @@ function fileName(url: string): string {
   return url.split("/").pop() ?? url;
 }
 
-function RunDetail({ id, discord }: { id: string; discord: boolean }) {
+function RunDetail({
+  id,
+  discord,
+  administrator,
+}: {
+  id: string;
+  discord: boolean;
+  administrator: boolean;
+}) {
   const [run, setRun] = useState<CopilotRun | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState("");
@@ -92,7 +100,7 @@ function RunDetail({ id, discord }: { id: string; discord: boolean }) {
 
   const draft = run.draft;
   const calls = new Map((run.tool_calls ?? []).map((call) => [call.label, call]));
-  const reviewable = run.status === "draft" && !run.review;
+  const reviewable = administrator && run.status === "draft" && !run.review;
 
   return (
     <div className="copilot-run">
@@ -157,6 +165,7 @@ function RunDetail({ id, discord }: { id: string; discord: boolean }) {
             <div className="copilot-actions">
               <span className="bench-note">
                 {message.length} / {MAX_MESSAGE_CHARS}
+                {!administrator && !run.review && " · only an administrator can send it"}
                 {!discord && " · no webhook configured: an approval is recorded, nothing is sent"}
               </span>
               {reviewable && (
@@ -177,7 +186,8 @@ function RunDetail({ id, discord }: { id: string; discord: boolean }) {
             {run.review && (
               <p className="bench-note">
                 {run.review.decision === "approve" ? "Approved" : "Rejected"}
-                {run.review.edited && " after editing"} at {run.review.reviewed_at}:{" "}
+                {run.review.edited && " after editing"}
+                {run.review.reviewed_by && ` by ${run.review.reviewed_by}`} at {run.review.reviewed_at}:{" "}
                 {run.review.outcome}.
               </p>
             )}
@@ -205,9 +215,11 @@ function RunDetail({ id, discord }: { id: string; discord: boolean }) {
 export function CopilotPanel({
   selected,
   onSelect,
+  administrator,
 }: {
   selected: string | null;
   onSelect: (id: string) => void;
+  administrator: boolean;
 }) {
   const { data, error } = usePolling<RunsResponse>(fetchRuns, RUNS_POLL_MS);
 
@@ -216,7 +228,7 @@ export function CopilotPanel({
       <h2 className="detail-links-heading">Incident copilot</h2>
       <p className="bench-note">
         Drafts a diagnosis of a firing alert from the lab's tools and runbooks. Nothing is sent to
-        Discord unless you approve it.
+        Discord unless an administrator approves it.
       </p>
       {error && !data && <p className="graph-error">{error}</p>}
       {data?.error && (
@@ -238,7 +250,14 @@ export function CopilotPanel({
           ))}
         </div>
       )}
-      {selected && <RunDetail key={selected} id={selected} discord={data?.discord ?? false} />}
+      {selected && (
+        <RunDetail
+          key={selected}
+          id={selected}
+          discord={data?.discord ?? false}
+          administrator={administrator}
+        />
+      )}
     </section>
   );
 }

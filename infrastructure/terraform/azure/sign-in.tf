@@ -16,6 +16,20 @@ resource "azuread_application" "sign_in" {
     redirect_uris = ["https://k8s-01.tailfb8c1f.ts.net/oauth2/callback"]
   }
 
+  # For programs the owner runs without a browser, such as the MCP server. The token names the same
+  # person and role as a sign-in does.
+  api {
+    requested_access_token_version = 2
+
+    oauth2_permission_scope {
+      id                         = "4a1c9b52-6d0e-4f7b-9c38-2e5d7a81f064"
+      value                      = "nexus"
+      type                       = "Admin"
+      admin_consent_display_name = "Use Nexus as the signed-in person"
+      admin_consent_description  = "Call the Nexus API with the role this person has in the lab."
+    }
+  }
+
   app_role {
     id                   = "bd072fa6-504c-4151-adf5-56f4faae2129"
     value                = "administrator"
@@ -39,6 +53,13 @@ resource "azuread_service_principal" "sign_in" {
 
   # Entra ID refuses anyone without a role, before the lab sees the request.
   app_role_assignment_required = true
+}
+
+# `az login` may ask for that token without a consent page. The Azure CLI's own public identifier.
+resource "azuread_application_pre_authorized" "azure_cli" {
+  application_id       = azuread_application.sign_in.id
+  authorized_client_id = "04b07795-8ddb-461a-bbee-02f9e1bf7b46"
+  permission_ids       = ["4a1c9b52-6d0e-4f7b-9c38-2e5d7a81f064"]
 }
 
 # The gateway on k3s proves who it is with its service account token (docs/decisions/0015), so the
