@@ -241,7 +241,7 @@ Secrets.
    ([ADR-0019](../decisions/0019-k3s-secrets-from-key-vault-with-external-secrets.md)). This has
    been tested with a single new Secret, not with a rebuilt cluster.
 6. **Argo CD.** Bootstrap it with the three commands in the
-   [k3s README](../../infrastructure/homelab/k3s/README.md), "Argo CD". It then syncs Nexus,
+   [Argo CD README](../../infrastructure/homelab/k3s/argocd/README.md). It then syncs Nexus,
    BankML, kube-state-metrics, its own metrics NodePort and the NetworkPolicy Prometheus needs.
 7. **Odoo and n8n** start empty. Create Odoo's two users and their API keys
    ([Odoo README](../../infrastructure/homelab/k3s/odoo/README.md)). Store the first key in the

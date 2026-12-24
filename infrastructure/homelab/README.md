@@ -109,8 +109,7 @@ certificate; `chmod 600` and treat it like any other credential, not something t
 
 See [`mlflow/README.md`](mlflow/README.md) — a Docker Compose stack for BankML's self-hosted
 MLflow tracking server ([ADR-0013](../../mlops/docs/decisions/0013-self-hosted-mlflow-on-homelab.md)),
-reachable through a Cloudflare Tunnel gated by Access. Artifact storage is still a local Docker
-volume, not Azure Blob as that ADR decided.
+reachable through a Cloudflare Tunnel gated by Access. Artifacts are in Azure Blob Storage.
 
 ## Prometheus and Grafana on monitoring-01
 
