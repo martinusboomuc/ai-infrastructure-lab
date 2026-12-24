@@ -10,6 +10,13 @@ export interface QuickLink {
   url: string;
 }
 
+// The city a device is nearest to, as far as Tailscale's relays tell. Never an address.
+export interface Place {
+  name: string;
+  latitude: number;
+  longitude: number;
+}
+
 export interface TopologyNode {
   id: string;
   label: string;
@@ -19,6 +26,7 @@ export interface TopologyNode {
   tailscale_ip: string | null;
   health: HostHealth | null;
   links: QuickLink[];
+  place: Place | null;
 }
 
 // Always relative: in production nginx reverse-proxies /api/ to the backend container by its

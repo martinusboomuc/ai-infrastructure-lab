@@ -1,0 +1,137 @@
+/* The colours of every new page. Night by default; `data-light` on the root element is set from
+   the sun over the homelab or by the person (light.ts). */
+:root {
+  --ground: #060a18;
+  --ink: #eef2fd;
+  --soft: #b9c3e6;
+  --line: #eef2fd3d;
+  --focus: #25a6a8;
+  --nexus-font: "Libertinus Sans", Optima, "Gill Sans", sans-serif;
+  --edge: clamp(20px, 4vw, 56px);
+}
+
+:root[data-light="day"] {
+  --ground: #f4f8fd;
+  --ink: #1a2147;
+  --soft: #2c3765;
+  --line: #1a214733;
+}
+
+body {
+  background: var(--ground);
+  transition: background 0.9s;
+}
+
+.shell-header {
+  position: fixed;
+  z-index: 3;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: baseline;
+  gap: 12px clamp(16px, 2.4vw, 46px);
+  padding: 28px var(--edge) 20px;
+  background: var(--ground);
+  color: var(--ink);
+  font: 18px/1.5 var(--nexus-font);
+}
+
+.shell-header.over-globe {
+  background: none;
+  pointer-events: none;
+  transition: color 0.4s;
+}
+
+.shell-header.over-globe > * {
+  pointer-events: auto;
+}
+
+.shell-header strong {
+  font-size: 30px;
+  font-weight: 400;
+}
+
+.shell-header nav {
+  display: flex;
+  gap: clamp(14px, 2vw, 30px);
+}
+
+.shell-header nav a {
+  padding-bottom: 4px;
+  border-bottom: 2px solid transparent;
+  color: var(--soft);
+  text-decoration: none;
+}
+
+.shell-header nav a:hover,
+.shell-header nav a[aria-current] {
+  color: var(--ink);
+}
+
+.shell-header nav a[aria-current] {
+  border-color: currentColor;
+}
+
+.shell-light {
+  display: flex;
+  margin-left: auto;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  background: var(--ground);
+}
+
+.shell-light button {
+  padding: 4px 16px;
+  border: 0;
+  border-radius: 99px;
+  background: none;
+  color: var(--soft);
+  font: inherit;
+  cursor: pointer;
+}
+
+.shell-light button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--ground);
+}
+
+.shell-header :is(a, button):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+.shell-light button:focus-visible {
+  border-radius: 99px;
+  outline-offset: 1px;
+}
+
+/* The pages that keep their first design start under the header. */
+.shell-header ~ .app {
+  padding-top: 88px;
+}
+
+@media (max-width: 700px) {
+  .shell-header {
+    flex-wrap: wrap;
+    padding-top: 16px;
+    font-size: 17px;
+  }
+
+  .shell-header strong {
+    font-size: 26px;
+  }
+
+  .shell-header nav {
+    order: 3;
+    width: 100%;
+  }
+
+  .shell-light button {
+    padding: 4px 12px;
+  }
+
+  .shell-header ~ .app {
+    padding-top: 116px;
+  }
+}

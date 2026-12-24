@@ -24,22 +24,39 @@ model's real MLflow metadata) that a generic dashboarding tool has no natural pl
 ```text
 nexus/
 ├── backend/    FastAPI — aggregates live Tailscale presence + Prometheus health into one API
-└── frontend/   React + Vite + three.js — renders it as a live, polling 3D server room
+└── frontend/   React + Vite + three.js — renders it as a live globe, with pages for models, alerts and services
 ```
 
-The frontend is one 3D room (`frontend/src/world/`, react-three-fiber). The hypervisor is the
-rack and each VM is a chassis mounted in it, with CPU, memory and disk on its front display. The
-personal devices sit on a desk. Every tool in the service catalog stands on a plinth as its logo
-extruded into a solid, with its live status as the band of light under it, and each machine
-that is online has a link of light to the Tailscale plinth. A firing alert pulses the object it
-names red and lights a beacon in the room.
+The first page is a globe (`frontend/src/globe/`, three.js) that shows where the lab runs: the
+homelab in Faro, Azure in Spain Central, the personal devices on the VPN, and the four services
+other companies run. Its light is the sun's real position over the homelab, or day or night by
+choice. A click on the homelab or Azure goes down to it.
+
+- **A device appears within five seconds of joining the VPN.** The page asks every 2.5 seconds.
+  The backend asks Tailscale at most every 2 seconds, however many pages are open, and rests for a
+  minute if Tailscale says it was asked too often.
+- **The city of a device is an estimate.** Tailscale tells which of its relays a device is nearest
+  to, and the backend has one city for each (`backend/app/topology.py`). The device's public
+  address stays in the backend.
+- **The labels are HTML over the drawing,** so they can be reached with the keyboard and read aloud.
+  A browser without WebGL 2 gets the same places and links as a plain page, and a person who asks
+  for less motion gets none.
+- **The images are NASA's,** in the public domain
+  ([sources](frontend/src/globe/textures/README.md)). The page loads nothing from outside the lab.
+
+Behind the homelab is still the earlier 3D room (`frontend/src/world/`, react-three-fiber), until
+the machines and services have their pages in the new design
+([roadmap](../docs/roadmap/frontends.md)). The hypervisor is the rack and each VM is a chassis
+mounted in it, with CPU, memory and disk on its front display. Every tool in the service catalog
+stands on a plinth as its logo extruded into a solid, with its live status as the band of light
+under it. A firing alert pulses the object it names red and lights a beacon in the room.
 
 The BankML API's card also shows the model it serves: the production version, its test ROC-AUC,
 and its live ROC-AUC on replayed applicants with known outcomes, or how many of the 500 needed
 have arrived (mlops ADR-0021). The backend reads them from the gauges the performance job pushes,
 and links to the "BankML Model Performance" Grafana dashboard.
 
-The **BankML** tab in the list view shows each model the bank runs, Credit Risk and Fraud
+The **Models** page shows each model the bank runs, Credit Risk and Fraud
 Detection. For each one it shows:
 
 - what the model decides;
@@ -80,7 +97,7 @@ reaches the backend some other way gets a 401.
 
 ## The incident copilot
 
-The **Alerts** tab also holds the incident copilot
+The **Alerts** page also holds the incident copilot
 ([ADR-0014](../docs/decisions/0014-incident-copilot-with-its-own-tool-loop.md)). `Diagnose` on
 a firing alert starts a run:
 
@@ -108,14 +125,12 @@ What it costs and does not do:
 
 - A copilot run costs four model calls or so on `gpt-4.1-mini`; the run records show the tokens.
 - A run started or reviewed before Nexus had a sign-in does not say by whom.
-- three.js adds about 330 kB gzipped. It is a separate chunk, loaded only for the room.
-- It needs WebGL 2. A browser without it gets the list view (`List view` in the room), which
-  shows the same services and alerts as cards.
+- three.js adds about 220 kB gzipped, and the globe's images 0.9 MB on a phone or 2.5 MB on a large
+  screen. Both load after the page shows its text.
 - An alert is matched to an object by finding the object's id or name in the alert's target and
   name. An alert that matches nothing is still listed and still lights the beacon.
 - Logos come from the `simple-icons` package and remain their owners' trademarks. Tools with no
   mark there (cAdvisor, Azure Blob Storage, the BankML API) get a small modelled object instead.
-- Nothing is fetched from a CDN at runtime: no HDR environment map and no web font.
 
 Apart from the copilot's runs, which are stored in Blob as they finish, the backend holds no
 state of its own. Every other response is computed fresh from the same sources Grafana already

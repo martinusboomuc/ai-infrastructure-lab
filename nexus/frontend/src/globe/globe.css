@@ -1,0 +1,436 @@
+.globe-page {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--ground);
+  color: var(--ink);
+  font: 18px/1.5 var(--nexus-font);
+  transition: background 0.9s;
+}
+
+.globe-page[hidden],
+.globe[hidden] {
+  display: none;
+}
+
+.globe-page :is(button, a) {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.globe-page button {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.globe-page :is(button, a):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+.globe,
+.globe-canvas,
+.globe-canvas canvas,
+.globe-leaders {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.globe {
+  opacity: 0;
+  transition: opacity 0.6s;
+}
+
+.globe.ready {
+  opacity: 1;
+}
+
+.leaving .globe {
+  opacity: 0;
+  transition-delay: 0.7s;
+  transition-duration: 0.35s;
+}
+
+.globe-canvas canvas {
+  display: block;
+  cursor: grab;
+  touch-action: none;
+}
+
+.globe-canvas canvas:active {
+  cursor: grabbing;
+}
+
+.globe-leaders {
+  pointer-events: none;
+}
+
+.globe-leaders path {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 1;
+}
+
+/* Text over the photograph is white at any hour, with the sea behind it darkened. */
+.globe-page .globe-label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  white-space: nowrap;
+  color: #fff;
+  text-shadow:
+    0 0 3px #04081a,
+    0 0 8px #04081acc,
+    0 1px 16px #04081acc;
+}
+
+.globe-label b {
+  display: block;
+  font-size: 24px;
+  font-weight: 400;
+  line-height: 1.25;
+}
+
+.globe-label span {
+  display: block;
+  color: #e3e9fa;
+  font-size: 17px;
+}
+
+.globe-page .globe-label.left {
+  padding-right: 12px;
+  text-align: right;
+}
+
+.globe-page .globe-label.right {
+  padding-left: 12px;
+  text-align: left;
+}
+
+/* The outside services stand in the sky, so their names follow its light. The padding covers the
+   logo above the name, which makes both one target. */
+.globe-page .globe-label.below {
+  margin-top: -44px;
+  padding: 88px 14px 4px;
+  color: var(--ink);
+  text-align: center;
+  text-shadow:
+    0 0 6px var(--ground),
+    0 0 14px var(--ground);
+}
+
+.globe-label.below b {
+  font-size: 19px;
+}
+
+button.globe-label:hover b {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 5px;
+}
+
+.globe-panel {
+  position: absolute;
+  top: 46%;
+  left: var(--edge);
+  width: 300px;
+  transform: translateY(-50%);
+  transition: color 0.4s;
+  pointer-events: none;
+}
+
+.globe-panel :is(button, a) {
+  pointer-events: auto;
+}
+
+.globe-panel h1 {
+  margin: 0 0 14px;
+  font-size: 44px;
+  font-weight: 400;
+  line-height: 1.1;
+}
+
+.globe-panel p {
+  margin: 0;
+  color: var(--soft);
+  font-size: 19px;
+}
+
+.globe-panel ul {
+  margin: 28px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.globe-panel li {
+  display: grid;
+  grid-template-columns: 22px 92px 1fr;
+  align-items: center;
+  padding: 7px 0;
+}
+
+.globe-panel li i {
+  width: 11px;
+  height: 11px;
+  border: 2px solid;
+  border-radius: 50%;
+}
+
+.globe-panel li button {
+  justify-self: start;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 5px;
+}
+
+.globe-panel li button:hover {
+  text-decoration-color: currentColor;
+}
+
+.globe-panel .state {
+  color: var(--soft);
+}
+
+.globe-panel .globe-stale {
+  margin-top: 20px;
+  font-size: 17px;
+}
+
+/* Up close the globe fills the page: a darker ground under the text on it. */
+.globe-page.near .globe-panel {
+  --ink: #fff;
+  --soft: #d5def5;
+  --line: #ffffff66;
+  color: #fff;
+  text-shadow: 0 0 10px #04081acc;
+}
+
+.globe-page::before {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background:
+    linear-gradient(90deg, #04081af2, #04081ad9 20%, #04081a00 34%),
+    linear-gradient(#04081a99, #04081a00 14%);
+  content: "";
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s;
+}
+
+.globe-page.near::before {
+  opacity: 1;
+}
+
+:is(.globe-panel, .globe-zoom) {
+  z-index: 2;
+}
+
+.shell-header.over-globe:has(~ .near) {
+  --ink: #fff;
+  --soft: #d5def5;
+  --line: #ffffff4d;
+  --ground: #0a0f2a;
+}
+
+.globe-zoom {
+  position: absolute;
+  right: var(--edge);
+  bottom: 40px;
+  display: flex;
+  flex-direction: column;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  background: var(--ground);
+}
+
+.globe-page .globe-zoom button {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  font-size: 22px;
+  line-height: 1;
+}
+
+.globe-page .globe-zoom button:hover {
+  background: var(--line);
+}
+
+.globe-card {
+  position: fixed;
+  z-index: 5;
+  width: max-content;
+  max-width: min(400px, calc(100vw - 32px));
+  padding: 22px 24px 24px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--ground);
+  box-shadow: 0 18px 60px #04081a66;
+}
+
+.globe-card h2 {
+  margin: 0;
+  font-size: 25px;
+  font-weight: 400;
+}
+
+.globe-card p {
+  margin: 4px 0 0;
+  color: var(--soft);
+}
+
+.doors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.globe-page .doors a {
+  padding: 8px 18px;
+  border: 1px solid var(--ink);
+  border-radius: 99px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.globe-page .doors a:first-child {
+  background: var(--ink);
+  color: var(--ground);
+}
+
+.globe-page .doors a:focus-visible {
+  border-radius: 99px;
+}
+
+/* Without 3D the panel is the page. */
+.globe-page.plain {
+  overflow-y: auto;
+}
+
+.plain .globe-panel {
+  position: static;
+  width: auto;
+  max-width: 620px;
+  padding: 130px var(--edge) 60px;
+  transform: none;
+}
+
+.plain .globe-panel h2 {
+  margin: 40px 0 0;
+  font-size: 26px;
+  font-weight: 400;
+}
+
+.plain .globe-panel .globe-outside {
+  margin-top: 12px;
+}
+
+.plain .globe-outside li {
+  grid-template-columns: 114px 1fr;
+}
+
+/* Phones and tablets. The same condition as isNarrow in framing.ts. */
+@media (max-width: 1149px), (max-aspect-ratio: 11 / 10) {
+  .globe-page:not(.plain) .globe-panel {
+    top: 118px;
+    right: var(--edge);
+    width: auto;
+    transform: none;
+  }
+
+  .globe-page:not(.plain) .globe-panel h1 {
+    margin-bottom: 6px;
+    font-size: 32px;
+  }
+
+  .globe-page:not(.plain) .globe-panel h1 + p {
+    display: none;
+  }
+
+  /* The places are on the globe itself; the list would cover it. */
+  .globe-page:not(.plain) .globe-panel ul {
+    position: fixed;
+    right: var(--edge);
+    bottom: 24px;
+    left: var(--edge);
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 8px;
+    margin: 0;
+  }
+
+  .globe-page:not(.plain) .globe-panel li {
+    grid-template-columns: 18px 1fr;
+    color: #fff;
+    text-shadow: 0 0 8px #04081a;
+  }
+
+  .globe-page:not(.plain) .globe-panel li .state {
+    grid-column: 2;
+    margin-top: -4px;
+    color: #d5def5;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+
+  .globe-zoom {
+    display: none;
+  }
+
+  .globe-label.below b {
+    font-size: 16px;
+  }
+
+  .globe-page .globe-label.below {
+    margin-top: -32px;
+    padding: 60px 6px 4px;
+  }
+
+  .globe-label b {
+    font-size: 21px;
+  }
+
+  .globe-label span {
+    font-size: 15px;
+  }
+
+  /* The list at the bottom says where each device is. */
+  .globe-label.device span {
+    display: none;
+  }
+
+  .globe-page:not(.plain, .near)::before {
+    background: linear-gradient(#04081a00 78%, #04081ab3 90%);
+    opacity: 1;
+  }
+
+  .globe-page.near::before {
+    background: linear-gradient(#04081ae6, #04081a00 34%, #04081a00 74%, #04081ae6);
+  }
+}
+
+/* A phone on its side has room for the globe and its labels only. */
+@media (max-height: 500px) and (max-width: 1149px) {
+  .globe-page:not(.plain) .globe-panel,
+  .globe-page:not(.plain, .near)::before {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .globe-page,
+  .globe,
+  .globe-panel,
+  .globe-page::before {
+    transition: none;
+  }
+}

@@ -8,62 +8,20 @@ import { alertingKeys, type Selection } from "./selection";
 import { ServiceDetailPanel } from "./ServiceDetailPanel";
 import { ServicesView } from "./ServicesView";
 import { usePolling } from "./usePolling";
+import { GlobePage } from "./globe/GlobePage";
+import { LIGHT_MODES, useLight } from "./light";
+import { navigate, type Route, useRoute } from "./route";
 import "./App.css";
+import "./shell.css";
 
-// three.js is most of the bundle. Loading the room lazily keeps it out of the way of the list
-// view, which is what a browser without WebGL gets.
+// The 3D room the globe replaces. It stays, behind the homelab, until the machines and services
+// have their new pages.
 const World = lazy(() => import("./world/World"));
 
 const TOPOLOGY_POLL_MS = 10_000;
 const CATALOG_POLL_MS = 30_000;
 
-function webglAvailable(): boolean {
-  try {
-    const canvas = document.createElement("canvas");
-    return canvas.getContext("webgl2") !== null;
-  } catch {
-    return false;
-  }
-}
-
-const LIST_VIEWS = { services: "Services", bankml: "BankML", alerts: "Alerts" } as const;
-type ListView = keyof typeof LIST_VIEWS;
-
-function ListMode({ onWorld }: { onWorld: (() => void) | null }) {
-  const [view, setView] = useState<ListView>("services");
-  return (
-    <div className="app">
-      <header className="app-header">
-        <h1>Nexus</h1>
-        <nav className="app-nav">
-          {(Object.keys(LIST_VIEWS) as ListView[]).map((v) => (
-            <button
-              key={v}
-              className={`app-tab ${v === view ? "active" : ""}`}
-              onClick={() => setView(v)}
-            >
-              {LIST_VIEWS[v]}
-            </button>
-          ))}
-        </nav>
-        {onWorld ? (
-          <button className="app-tab app-tab-end" onClick={onWorld}>
-            3D room
-          </button>
-        ) : (
-          <span className="app-subtitle app-tab-end">
-            This browser has no WebGL 2, so the 3D room is unavailable.
-          </span>
-        )}
-      </header>
-      {view === "services" && <ServicesView />}
-      {view === "bankml" && <BankmlView />}
-      {view === "alerts" && <AlertsView />}
-    </div>
-  );
-}
-
-function WorldMode({ onListView }: { onListView: () => void }) {
+function WorldMode({ onLeave }: { onLeave: () => void }) {
   const topology = usePolling(fetchTopology, TOPOLOGY_POLL_MS);
   const catalog = usePolling(fetchServices, CATALOG_POLL_MS);
   const alerts = usePolling(fetchAlerts, CATALOG_POLL_MS);
@@ -149,7 +107,7 @@ function WorldMode({ onListView }: { onListView: () => void }) {
           setSelection(null);
           setHomeNonce((nonce) => nonce + 1);
         }}
-        onListView={onListView}
+        onLeave={onLeave}
       />
 
       {alertsOpen && (
@@ -182,14 +140,58 @@ function WorldMode({ onListView }: { onListView: () => void }) {
   );
 }
 
-function App() {
-  const [canRender3d] = useState(webglAvailable);
-  const [mode, setMode] = useState<"world" | "list">(canRender3d ? "world" : "list");
+const TABS: { route: Route; name: string }[] = [
+  { route: "globe", name: "Globe" },
+  { route: "models", name: "Models" },
+  { route: "alerts", name: "Alerts" },
+  { route: "services", name: "Services" },
+];
 
-  if (mode === "list") {
-    return <ListMode onWorld={canRender3d ? () => setMode("world") : null} />;
-  }
-  return <WorldMode onListView={() => setMode("list")} />;
+function App() {
+  const route = useRoute();
+  const { mode, setMode, dark } = useLight();
+  const onGlobe = route === "globe";
+
+  useEffect(() => {
+    // The other pages still have their first design, which is dark only.
+    document.documentElement.dataset.light = dark || !onGlobe ? "night" : "day";
+  }, [dark, onGlobe]);
+
+  return (
+    <>
+      {route !== "room" && (
+        <header className={`shell-header ${onGlobe ? "over-globe" : ""}`}>
+          <strong>Nexus</strong>
+          <nav aria-label="Pages">
+            {TABS.map((tab) => (
+              <a
+                key={tab.route}
+                href={tab.route === "globe" ? "#/" : `#/${tab.route}`}
+                aria-current={tab.route === route ? "page" : undefined}
+              >
+                {tab.name}
+              </a>
+            ))}
+          </nav>
+          {onGlobe && (
+            <div className="shell-light" role="group" aria-label="Light">
+              {LIGHT_MODES.map((option) => (
+                <button key={option} aria-pressed={option === mode} onClick={() => setMode(option)}>
+                  {option[0].toUpperCase() + option.slice(1)}
+                </button>
+              ))}
+            </div>
+          )}
+        </header>
+      )}
+      {/* Kept while other pages show, so coming back does not load the textures again. */}
+      <GlobePage light={mode} active={onGlobe} />
+      {route === "room" && <WorldMode onLeave={() => navigate("globe")} />}
+      {route === "models" && <div className="app"><BankmlView /></div>}
+      {route === "alerts" && <div className="app"><AlertsView /></div>}
+      {route === "services" && <div className="app"><ServicesView /></div>}
+    </>
+  );
 }
 
 export default App;

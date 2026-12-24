@@ -5,6 +5,7 @@ knowledge — everything else (presence, health) is queried live, never assumed.
 
 from __future__ import annotations
 
+import time
 from dataclasses import dataclass, field
 
 import httpx
@@ -30,6 +31,30 @@ _PERSONAL_DEVICE_OS: dict[str, tuple[str, str]] = {
     "iOS": ("iphone", "iPhone"),
 }
 
+# Prometheus scrapes every 15 seconds, so asking it more often than this finds nothing new.
+_HEALTH_FRESH_S = 10.0
+
+
+@dataclass
+class Place:
+    name: str
+    latitude: float
+    longitude: float
+
+
+# Tailscale tells which of its relays a device is nearest to, not where the device is. This is the
+# city shown for each: the relay's own, except for the two the lab's owner is near.
+_PLACES: dict[str, Place] = {
+    "Madrid": Place("Faro", 37.02, -7.93),
+    "Amsterdam": Place("Rotterdam", 51.92, 4.48),
+    "London": Place("London", 51.5, -0.12),
+    "Paris": Place("Paris", 48.86, 2.35),
+    "Frankfurt": Place("Frankfurt", 50.11, 8.68),
+    "Nuremberg": Place("Nuremberg", 49.45, 11.08),
+    "Warsaw": Place("Warsaw", 52.23, 21.01),
+    "Helsinki": Place("Helsinki", 60.17, 24.94),
+}
+
 
 @dataclass
 class TopologyNode:
@@ -41,17 +66,31 @@ class TopologyNode:
     tailscale_ip: str | None
     health: HostHealth | None = field(default=None)
     links: list[QuickLink] = field(default_factory=list)
+    # Personal devices only, while connected, and only where the relay has a city above.
+    place: Place | None = None
+
+
+_health: dict[str, HostHealth] = {}
+_health_read_at = float("-inf")
+
+
+async def _host_health() -> dict[str, HostHealth]:
+    global _health, _health_read_at
+    if time.monotonic() - _health_read_at >= _HEALTH_FRESH_S:
+        _health_read_at = time.monotonic()
+        try:
+            _health = await get_health_by_role()
+        except (httpx.HTTPError, KeyError, ValueError):
+            # Prometheus being unreachable, slow, or returning an unexpected shape shouldn't take
+            # down presence — a node with no health data still renders, just without
+            # CPU/memory/disk figures.
+            _health = {}
+    return _health
 
 
 async def get_topology() -> list[TopologyNode]:
     peers = await get_tailnet_status()
-    try:
-        health_by_role = await get_health_by_role()
-    except (httpx.HTTPError, KeyError, ValueError):
-        # Prometheus being unreachable, slow, or returning an unexpected shape shouldn't take
-        # down presence — a node with no health data still renders, just without CPU/memory/disk
-        # figures.
-        health_by_role = {}
+    health_by_role = await _host_health()
 
     nodes = []
     for peer in peers:
@@ -80,6 +119,7 @@ async def get_topology() -> list[TopologyNode]:
                     parent=None,
                     online=peer.online,
                     tailscale_ip=peer.tailscale_ip,
+                    place=_PLACES.get(peer.relay or "") if peer.online else None,
                 )
             )
     return nodes
