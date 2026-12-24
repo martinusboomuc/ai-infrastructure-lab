@@ -1,5 +1,7 @@
 # Additions to the Traefik that ships with k3s: HTTPS certificates from Tailscale for this machine's
-# name (docs/decisions/0022). k3s merges these values into its own chart and upgrades Traefik.
+# name (docs/decisions/0022), and routes to the two tools on other VMs (../internal-tools/). An
+# ExternalName Service can point a route anywhere, so who may create one matters: here only Argo CD,
+# from this repository. k3s merges these values into its own chart and upgrades Traefik.
 apiVersion: helm.cattle.io/v1
 kind: HelmChartConfig
 metadata:
@@ -9,6 +11,7 @@ spec:
   valuesContent: |-
     additionalArguments:
       - "--certificatesresolvers.tailscale.tailscale=true"
+      - "--providers.kubernetescrd.allowExternalNameServices=true"
     deployment:
       additionalVolumes:
         - name: tailscale

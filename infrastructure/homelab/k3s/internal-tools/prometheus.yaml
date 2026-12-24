@@ -1,0 +1,44 @@
+# Prometheus on monitoring-01, outside the cluster like MLflow.
+apiVersion: v1
+kind: Service
+metadata:
+  name: prometheus
+spec:
+  type: ExternalName
+  externalName: 192.168.1.136
+  ports:
+    - name: http
+      port: 9090
+---
+# Prometheus would send its first page to /graph, without the prefix it does not know about.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: prometheus-home
+spec:
+  redirectRegex:
+    regex: ^https://([^/]+)/prometheus/?$
+    replacement: https://${1}/prometheus/graph
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: prometheus
+spec:
+  entryPoints: [websecure]
+  routes:
+    - kind: Rule
+      match: Host(`k8s-01.tailfb8c1f.ts.net`) && (Path(`/prometheus`) || PathPrefix(`/prometheus/`))
+      # Above Nexus, which has the rest of this name, and below the sign-in's own pages.
+      priority: 500
+      middlewares:
+        - name: administrators
+        - name: drop-credentials
+        - name: prometheus-home
+        - name: strip-prefix
+      services:
+        - name: prometheus
+          port: 9090
+          passHostHeader: false
+  tls:
+    certResolver: tailscale

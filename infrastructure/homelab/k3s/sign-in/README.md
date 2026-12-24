@@ -20,9 +20,16 @@ it was issued. `/oauth2/sign_out` ends the lab's session, not the Microsoft one.
 | --- | --- |
 | `https://k8s-01.tailfb8c1f.ts.net/` | [Nexus](../../../../nexus/README.md) |
 | `https://k8s-01.tailfb8c1f.ts.net/desk` | [Credit desk](../../../../credit-desk/README.md) |
+| `https://k8s-01.tailfb8c1f.ts.net/mlflow` | [MLflow](../../mlflow/README.md), administrators only |
+| `https://k8s-01.tailfb8c1f.ts.net/prometheus` | [Prometheus](../../monitoring/README.md), administrators only |
 
 An application joins by including [`middleware/`](middleware) in its own namespace and naming both
 middlewares in its route. It still has to verify the token itself.
+
+MLflow and Prometheus cannot verify one, so for them the gateway checks the role
+([`../internal-tools/`](../internal-tools)). Their own ports stay open to the VPN and to the machines
+that call them: training, the scheduled jobs, Nexus and the alert runbooks. All the VPN's devices are
+the owner's. Before anyone else joins it, its policy has to close those ports.
 
 A program without a browser sends a token instead of a session, and it passes the same checks. The
 MCP server on the owner's Mac gets one from `az login`.

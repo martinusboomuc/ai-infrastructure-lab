@@ -1,0 +1,12 @@
+# MLflow and Prometheus for people, through the lab's sign-in and for administrators only
+# (docs/decisions/0022). Synced by the Argo CD Application in ../argocd/apps/.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: internal-tools
+
+resources:
+  - namespace.yaml
+  - middleware.yaml
+  - mlflow.yaml
+  - prometheus.yaml

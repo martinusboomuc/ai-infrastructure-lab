@@ -14,7 +14,8 @@ owns every Application in [`apps/`](apps).
 | `n8n` | [n8n](../n8n/README.md) |
 | `bankml` | [BankML's scheduled jobs](../../../../mlops/deploy/k8s/README.md) |
 | `sign-in` | [The lab's sign-in](../sign-in/README.md) |
-| `traefik` | [HTTPS certificates for the Traefik that k3s installs](../sign-in/README.md#https) |
+| `internal-tools` | [MLflow and Prometheus behind the sign-in](../sign-in/README.md#what-is-behind-it) |
+| `traefik` | [Settings for the Traefik that k3s installs](../sign-in/README.md#https) |
 | `external-secrets` | [The External Secrets Operator](../external-secrets/README.md) |
 | `kube-state-metrics` | [kube-state-metrics](../kube-state-metrics/README.md) |
 | `azure-metrics-exporter` | [The Azure metrics exporter](../azure-metrics-exporter/README.md) |

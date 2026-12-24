@@ -1,0 +1,18 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: internal-tools
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/martinusboomuc/ai-infrastructure-lab.git
+    targetRevision: main
+    path: infrastructure/homelab/k3s/internal-tools
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: internal-tools
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
