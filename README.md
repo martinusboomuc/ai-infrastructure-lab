@@ -99,6 +99,11 @@ provision the three VMs. Prometheus scrapes every host and the hypervisor itself
 cover unreachable targets, sustained CPU and memory pressure, full disks and failed pods, and
 route to Discord.
 
+The VMs admit the VPN and each other, and nothing else from the local network. The lab's applications
+share one sign-in with Entra ID, with two roles that only the owner assigns
+([ADR-0021](docs/decisions/0021-vm-firewall-on-proxmox.md),
+[ADR-0022](docs/decisions/0022-sign-in-with-entra-id.md)).
+
 Problems solved on this hardware, each documented with the exact error and the cause:
 
 - A KVM-only guest kernel panic, isolated to the CPU's ACPI C-states and fixed with a kernel boot

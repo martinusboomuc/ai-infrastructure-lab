@@ -82,8 +82,8 @@ spec:
               value: odoo.odoo.svc.cluster.local
             - name: N8N_PUBLIC_API_DISABLED
               value: "true"
-            # Plain HTTP, like the lab's other applications: on the LAN and the tailnet only. With
-            # the default, the browser would not send the session cookie.
+            # Plain HTTP, on the tailnet only, where WireGuard encrypts it. With the default, the
+            # browser would not send the session cookie.
             - name: N8N_SECURE_COOKIE
               value: "false"
             - name: GENERIC_TIMEZONE

@@ -22,7 +22,7 @@ owns every Application in [`apps/`](apps).
 
 ## Using it
 
-`http://k8s-01/argocd`, on the LAN and tailnet only. User `admin`; the first password is in a
+`http://k8s-01/argocd`, on the tailnet only. User `admin`; the first password is in a
 Secret that the install creates, read on `k8s-01`:
 
 ```bash

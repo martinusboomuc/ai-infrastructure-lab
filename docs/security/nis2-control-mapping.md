@@ -1,6 +1,6 @@
 # NIS2 control mapping
 
-**Last reviewed:** 2026-12-23
+**Last reviewed:** 2026-12-24
 
 This document maps the lab's security controls to the risk-management measures of the NIS2
 Directive, (EU) 2022/2555. Each measure gets two parts: what is in place, with a link to where
@@ -241,14 +241,27 @@ is the Cyberbeveiligingswet.
     can reach;
   - each BankML client has its own API key
     ([mlops ADR-0017](../../mlops/docs/decisions/0017-per-client-api-keys.md)).
+- **Sign-in to the lab's applications** with Entra ID
+  ([ADR-0022](../decisions/0022-sign-in-with-entra-id.md)):
+  - an account alone gives no access. Entra ID refuses anyone without a role, and only the owner
+    assigns roles, in Terraform;
+  - an analyst reads the pages and decides cases. Only an administrator runs the incident copilot,
+    approves its messages and opens MLflow and Prometheus;
+  - Nexus and the Credit desk verify the person's token on the server, on every request;
+  - the reviewer recorded with a credit decision is the signed-in person and cannot be typed.
+- **Network access.** A firewall on Proxmox admits the VPN to the three VMs, and between them only the
+  ports they need from each other
+  ([ADR-0021](../decisions/0021-vm-firewall-on-proxmox.md)).
 - **Asset inventory.** Terraform describes the Azure footprint
   ([ADR-0009](../decisions/0009-terraform-imports-the-azure-footprint.md)), and the
   [credentials inventory](../runbooks/credentials-and-k8s-01-rebuild.md#inventory) lists every
   credential with where it is stored and where it comes from.
 
 **Missing.**
-- The Credit desk has no sign-in. The reviewer types their own name, so the record does not prove
-  who decided.
+- The direct ports of MLflow, Prometheus, the Pushgateway and the exporters have no sign-in, because
+  machines use them. Any device on the VPN reaches them. All of its devices are the owner's, and its
+  policy has to close these ports before anyone else joins.
+- Grafana, Argo CD, Odoo, n8n and Proxmox keep accounts of their own, outside the shared sign-in.
 - Long-lived keys remain: the storage account key on `docker-01`, and the keys in Key Vault that
   the k3s Secrets are created from. They are replaced by hand.
 - The External Secrets Operator can read and change every Secret in the cluster, which makes it the
@@ -259,15 +272,19 @@ is the Cyberbeveiligingswet.
 ## (j) Multi-factor authentication and secured communications
 
 **In place.**
-- **Management interfaces are never exposed to the internet.** Proxmox, SSH, Grafana, Argo CD,
-  Nexus, Odoo, n8n and the Credit desk are reached on the LAN or through the tailnet, where access is tied to an identity
-  ([network topology](../network/network-topology.md)).
+- **MFA on the lab's sign-in.** The directory's security defaults require a second factor from every
+  account. The analyst account had to register one before its first sign-in.
+- **Management interfaces are never exposed to the internet.** Grafana, Argo CD, Nexus, Odoo, n8n, the
+  Credit desk and SSH to the VMs are reached through the tailnet only, where access is tied to an
+  identity ([network topology](../network/network-topology.md)). The Proxmox host's own web interface
+  and SSH also answer on the local network, behind their logins.
 - **Alerts and the copilot's messages** go to a private Discord channel through webhooks stored
   as Secrets.
 
 **Missing.**
-- MFA on the owner's Azure, GitHub, Tailscale and Cloudflare accounts is configured in those
-  services and not recorded here.
+- MFA on the owner's GitHub, Tailscale and Cloudflare accounts is configured in those services and
+  not recorded here.
+- Odoo, n8n and Argo CD are served over plain HTTP. On the tailnet, WireGuard encrypts the connection.
 - There is no secured emergency communication channel separate from the one the alerts use.
 
 ## Gaps, in the order they will be addressed

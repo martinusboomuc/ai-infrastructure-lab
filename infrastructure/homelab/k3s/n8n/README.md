@@ -7,7 +7,7 @@ through `../argocd/apps/n8n.yaml`.
 
 | What | Where |
 | --- | --- |
-| Web UI | `http://k8s-01:30086`, LAN and tailnet only |
+| Web UI | `http://k8s-01:30086`, tailnet only |
 | Data | PVC `n8n-data` (1 GiB) on `local-path`, not backed up |
 | Memory | About 420 MiB, up to 640 MiB |
 
@@ -31,8 +31,8 @@ If Discord itself fails, nothing is posted. The failed run is listed in n8n unde
 - **Code.** No task runner is deployed, so nothing can run a Code node.
 - **Network.** A NetworkPolicy lets it reach DNS, Odoo, and HTTPS on the internet. Not the rest of
   the LAN, the tailnet, the cluster or the Kubernetes API.
-- **Sign-in.** One owner account, over plain HTTP like the lab's other applications. On the
-  tailnet the connection is encrypted by WireGuard. On the LAN it is not.
+- **Sign-in.** One owner account, over plain HTTP. It is reached through the tailnet only, where
+  WireGuard encrypts the connection.
 
 ## Setting it up
 

@@ -1,7 +1,6 @@
 # Odoo Community 20, the CRM that holds the credit applications (docs/decisions/0018). Reachable
-# on the LAN and the tailnet at NodePort 30084. It serves one database, `credit`, and its
-# database manager is disabled, so databases cannot be listed, created, dropped or restored from
-# the web.
+# on the tailnet at NodePort 30084. It serves one database, `credit`, and its database manager is
+# disabled, so databases cannot be listed, created, dropped or restored from the web.
 #
 # Three Secrets are created from Key Vault (external-secrets.yaml):
 # - odoo-db: the database password, read by PostgreSQL and Odoo;
