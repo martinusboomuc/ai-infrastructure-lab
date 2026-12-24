@@ -1,0 +1,47 @@
+# Nexus over HTTPS, behind the lab's sign-in (docs/decisions/0022,
+# infrastructure/homelab/k3s/sign-in/). ingress.yaml still serves http://k8s-01/ without it, until
+# the backend checks the token and its other callers send one.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: sign-in
+spec:
+  forwardAuth:
+    address: http://sign-in.sign-in.svc.cluster.local/
+    # The person's token, for the backend to verify. Replaces whatever the browser sent.
+    authResponseHeaders: [Authorization]
+    # A renewed session reaches the browser only if its cookies are named here. A long one is split.
+    addAuthCookiesToResponse:
+      - __Host-sign-in
+      - __Host-sign-in_0
+      - __Host-sign-in_1
+      - __Host-sign-in_2
+---
+# The session cookie is the gateway's business. The application never sees it.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: drop-cookies
+spec:
+  headers:
+    customRequestHeaders:
+      Cookie: ""
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: nexus
+spec:
+  entryPoints: [websecure]
+  routes:
+    - kind: Rule
+      # Argo CD has its own ingress on /argocd, and its own sign-in.
+      match: Host(`k8s-01.tailfb8c1f.ts.net`) && !PathPrefix(`/argocd`)
+      middlewares:
+        - name: sign-in
+        - name: drop-cookies
+      services:
+        - name: frontend
+          port: http
+  tls:
+    certResolver: tailscale

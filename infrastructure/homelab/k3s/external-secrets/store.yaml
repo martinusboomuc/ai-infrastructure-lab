@@ -47,7 +47,7 @@ metadata:
 spec:
   # An ExternalSecret in any other namespace is refused.
   conditions:
-    - namespaces: [bankml, credit-desk, n8n, nexus, odoo]
+    - namespaces: [bankml, credit-desk, n8n, nexus, odoo, sign-in]
   provider:
     azurekv:
       authType: WorkloadIdentity

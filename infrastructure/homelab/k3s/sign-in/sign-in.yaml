@@ -1,0 +1,156 @@
+# The Entra ID federated credential trusts exactly this subject,
+# system:serviceaccount:sign-in:sign-in (infrastructure/terraform/azure/sign-in.tf).
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: sign-in
+automountServiceAccountToken: false
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sign-in
+  labels:
+    app.kubernetes.io/name: sign-in
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: sign-in
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: sign-in
+    spec:
+      serviceAccountName: sign-in
+      # No token for the Kubernetes API. The one mounted below is for Entra ID only.
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: oauth2-proxy
+          image: quay.io/oauth2-proxy/oauth2-proxy
+          args: [--config=/etc/oauth2-proxy/oauth2-proxy.cfg]
+          ports:
+            - name: http
+              containerPort: 4180
+          env:
+            - name: OAUTH2_PROXY_COOKIE_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: sign-in
+                  key: cookie-secret
+            - name: AZURE_FEDERATED_TOKEN_FILE
+              value: /var/run/secrets/azure/tokens/azure-identity-token
+          volumeMounts:
+            - name: config
+              mountPath: /etc/oauth2-proxy
+              readOnly: true
+            - name: azure-identity-token
+              mountPath: /var/run/secrets/azure/tokens
+              readOnly: true
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /ping
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 96Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+      volumes:
+        - name: config
+          configMap:
+            name: oauth2-proxy
+        - name: azure-identity-token
+          projected:
+            sources:
+              - serviceAccountToken:
+                  path: azure-identity-token
+                  audience: api://AzureADTokenExchange
+                  expirationSeconds: 3600
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: sign-in
+spec:
+  selector:
+    app.kubernetes.io/name: sign-in
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+---
+# Only Traefik may ask it anything, and it may only reach DNS and HTTPS on the internet, which is
+# Entra ID.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: sign-in
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: sign-in
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: traefik
+      ports:
+        - {protocol: TCP, port: 4180}
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - {protocol: UDP, port: 53}
+        - {protocol: TCP, port: 53}
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except: [10.0.0.0/8, 100.64.0.0/10, 169.254.0.0/16, 172.16.0.0/12, 192.168.0.0/16]
+      ports:
+        - {protocol: TCP, port: 443}
+---
+# The sign-in's own pages. Everything else on this name belongs to the applications.
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: sign-in
+spec:
+  entryPoints: [websecure]
+  routes:
+    - kind: Rule
+      match: Host(`k8s-01.tailfb8c1f.ts.net`) && PathPrefix(`/oauth2/`)
+      priority: 1000
+      services:
+        - name: sign-in
+          port: http
+  tls:
+    certResolver: tailscale

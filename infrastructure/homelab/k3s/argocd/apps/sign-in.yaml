@@ -1,0 +1,25 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: sign-in
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/martinusboomuc/ai-infrastructure-lab.git
+    targetRevision: main
+    path: infrastructure/homelab/k3s/sign-in
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: sign-in
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    # On a rebuilt cluster the operator may not have installed its definitions yet.
+    retry:
+      limit: 10
+      backoff:
+        duration: 30s
+        factor: 2
+        maxDuration: 5m
