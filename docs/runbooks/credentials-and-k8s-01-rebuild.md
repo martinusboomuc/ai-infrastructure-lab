@@ -256,7 +256,7 @@ Secrets.
    - `sudo k3s kubectl get externalsecrets -A` shows 12 with `SecretSynced`.
    - `sudo k3s kubectl -n argocd get applications` shows all of them Synced and Healthy.
    - Prometheus targets `node-k8s-01`, `kube-state-metrics` and `argocd` are up.
-   - `http://k8s-01/` shows the Nexus room with live presence.
+   - `https://k8s-01.tailfb8c1f.ts.net/` asks for a sign-in, then shows the Nexus room with live presence.
    - A drift job created from the CronJob completes.
 
 The CRM is lost with the VM: Odoo's database and filestore are on its disk and have no backup. The

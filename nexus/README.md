@@ -9,8 +9,8 @@ underlying data (Tailscale presence, Prometheus health, eventually MLflow's mode
 BankML's feature metadata), not another set of generic metric panels.
 
 **Status:** Phase 1 (topology + presence), running on the k3s cluster on `k8s-01` and reachable
-at `http://k8s-01/` over the tailnet. See `infrastructure/homelab/monitoring/` for the
-Grafana/Prometheus stack this reads from.
+at `https://k8s-01.tailfb8c1f.ts.net/` over the tailnet, behind a sign-in. See
+`infrastructure/homelab/monitoring/` for the Grafana/Prometheus stack this reads from.
 
 ## Why a separate app, not another Grafana dashboard
 
@@ -188,7 +188,8 @@ channel for members of the server, so it is not a secret. The webhook URLs Grafa
 and Nexus never reads them; the copilot's webhook is the only one it holds.
 
 Inside the cluster the backend is a ClusterIP Service with no external exposure. nginx
-reverse-proxies `/api/` to it, and Traefik routes the node's port 80 to nginx.
+reverse-proxies `/api/` to it. Traefik routes HTTPS to nginx after the sign-in, and only redirects
+port 80 there.
 
 ## Roadmap
 

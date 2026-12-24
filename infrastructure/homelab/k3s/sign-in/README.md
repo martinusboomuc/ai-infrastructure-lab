@@ -23,8 +23,8 @@ it was issued. `/oauth2/sign_out` ends the lab's session, not the Microsoft one.
 A program without a browser sends a token instead of a session, and it passes the same checks. The
 MCP server on the owner's Mac gets one from `az login`.
 
-`http://k8s-01/` still opens Nexus without a session. It closes with the release of the backend that
-verifies the token.
+`http://k8s-01/` only redirects to the HTTPS address. Argo CD stays on `/argocd` with its own
+sign-in.
 
 ## HTTPS
 
