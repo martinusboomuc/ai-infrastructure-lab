@@ -12,7 +12,7 @@ The lab contains five projects. Each one is documented on its own and can be rea
 | [BankML Platform](mlops/) | MLOps platform for banking ML, live on Azure | The full model lifecycle, from point-in-time-correct features to drift-triggered retraining, built so that a second domain plugs in without rewriting the core |
 | [AI layer](ai-layer/) | Decision explanations, documentation search, an MCP server and an incident copilot, on Microsoft Foundry | Language models used with no keys, checked in code and evaluated on fixed cases, with a person approving what is sent |
 | [Homelab](infrastructure/homelab/) | Proxmox host with three VMs, provisioned by Terraform | Infrastructure as code, Kubernetes, observability, and private networking on real hardware |
-| [Nexus](nexus/) | Live command center for the homelab | A full-stack application (FastAPI, React) that reads the same live sources as the monitoring stack |
+| [Nexus](nexus/) | One page for the whole lab: where it runs, what runs on it, and the way into each service | A full-stack application (FastAPI, React, three.js) that reads the same live sources as the monitoring stack |
 | [Credit desk](credit-desk/) | The screen a credit analyst decides from, between a CRM and BankML | A TypeScript and Next.js application that integrates Odoo, a model API, Azure email and n8n, with a person making the decision |
 
 ## Architecture
@@ -113,16 +113,19 @@ Problems solved on this hardware, each documented with the exact error and the c
 
 ## Nexus
 
-A FastAPI backend combines live Tailscale presence with Prometheus health, using the same PromQL
-as the Grafana dashboards so the two views never disagree. A React Flow frontend renders the
-result as a live topology graph. Clicking a node shows its status and links straight to the tool
-behind it: Grafana, Prometheus, MLflow or the Proxmox web UI. A Services view lists every tool in
-the lab with its live status and the alternative it was chosen over, and an Alerts view shows
-what Grafana is firing. It runs on the k3s cluster on `k8s-01`, deployed from Kustomize manifests
+One page for the whole lab. It opens on a globe that shows where the lab runs: the homelab in
+Portugal, Azure in Spain, and the devices on the VPN, each of which appears within seconds of
+connecting. The homelab opens into its three machines with their live load, and each machine into
+its services. A Services page lists all 25 services with their status, their page and their README.
+Other pages show the models, a test bench for them, and the alerts with the incident copilot.
+
+A FastAPI backend combines Tailscale presence with Prometheus health, using the same PromQL as the
+Grafana dashboards so the two never disagree. The frontend is React with three.js, and everything
+in it can be reached as plain text and links. Nexus runs on the k3s cluster on `k8s-01`, deployed from Kustomize manifests
 with images built by CI ([ADR-0003](docs/decisions/0003-nexus-on-k3s.md)). Argo CD keeps the
 cluster in sync with `main`, so a release is a single commit
 ([ADR-0007](docs/decisions/0007-argocd-gitops-on-k3s.md)).
-The roadmap ends with a local LLM copilot on the host's unused GPU: [nexus/README.md](nexus/).
+Details: [nexus/README.md](nexus/).
 
 ## Credit desk
 

@@ -1,22 +1,15 @@
 import { lazy, Suspense, useCallback, useMemo, useRef, useState } from "react";
-import { fetchTopology, type TopologyNode } from "../api";
+import type { Service, TopologyNode } from "../api";
 import type { LightMode } from "../light";
+import type { Choose } from "../pages/ServiceTile";
+import { servicesAt } from "../places";
 import { navigate } from "../route";
-import { usePolling } from "../usePolling";
 import type { GlobeHandle } from "./Globe";
-import { OUTSIDE_SERVICES, type OutsideService } from "./outside";
 import { colorOf } from "./places";
-import { ServiceCard } from "./ServiceCard";
 import "./globe.css";
 
 // three.js is most of the bundle. The page shows its words first and the globe when it arrives.
 const Globe = lazy(() => import("./Globe"));
-
-// Short enough for a device to show up within five seconds of joining the VPN. The backend asks
-// Tailscale at its own pace, however many pages are open.
-const POLL_MS = 2_500;
-
-const NEVER: TopologyNode[] = [];
 
 function canDraw3d(): boolean {
   try {
@@ -51,20 +44,32 @@ function Row({
   );
 }
 
-export function GlobePage({ light, active }: { light: LightMode; active: boolean }) {
-  const topology = usePolling(fetchTopology, POLL_MS, active);
+export function GlobePage({
+  light,
+  active,
+  nodes,
+  error,
+  services,
+  onChoose,
+}: {
+  light: LightMode;
+  active: boolean;
+  // Null until Nexus has answered once.
+  nodes: TopologyNode[] | null;
+  error: string | null;
+  services: Service[];
+  onChoose: Choose;
+}) {
   const [drawable, setDrawable] = useState(canDraw3d);
   const [near, setNear] = useState(false);
   const [leaving, setLeaving] = useState(false);
-  const [card, setCard] = useState<{ service: OutsideService; anchor: HTMLElement } | null>(null);
   const globe = useRef<GlobeHandle>(null);
 
-  const nodes = topology.data ?? NEVER;
-  const machines = nodes.filter((node) => node.type === "vm");
+  const machines = (nodes ?? []).filter((node) => node.type === "vm");
   const running = machines.filter((node) => node.online).length;
   const devices = useMemo(
     () =>
-      nodes
+      (nodes ?? [])
         .filter((node) => node.type === "laptop" || node.type === "phone")
         .sort((a, b) => a.type.localeCompare(b.type))
         .map((node) => ({
@@ -82,19 +87,14 @@ export function GlobePage({ light, active }: { light: LightMode; active: boolean
   const open = useCallback(async (place: "homelab" | "azure") => {
     setLeaving(true);
     await globe.current?.diveTo(place);
-    navigate(place === "homelab" ? "room" : "services");
+    navigate(place);
     setLeaving(false);
   }, []);
-  const choose = useCallback(
-    (service: OutsideService, anchor: HTMLElement) => setCard({ service, anchor }),
-    [],
-  );
   const lost = useCallback(() => setDrawable(false), []);
-  const close = useCallback(() => setCard(null), []);
 
-  const homelabState = topology.data
+  const homelabState = nodes
     ? `${running} of ${machines.length} machines on`
-    : topology.error
+    : error
       ? "No answer"
       : "Asking";
 
@@ -111,7 +111,8 @@ export function GlobePage({ light, active }: { light: LightMode; active: boolean
             devices={devices}
             active={active}
             onPlace={open}
-            onOutside={choose}
+            services={services}
+            onOutside={onChoose}
             onNear={setNear}
             onLost={lost}
           />
@@ -152,26 +153,26 @@ export function GlobePage({ light, active }: { light: LightMode; active: boolean
             />
           ))}
         </ul>
-        {topology.error && topology.data && (
+        {error && nodes && (
           <p className="globe-stale" role="status">
-            Nexus is not answering: {topology.error}. This is the last answer.
+            Nexus is not answering: {error}. This is the last answer.
           </p>
         )}
-        {topology.error && !topology.data && (
+        {error && !nodes && (
           <p className="globe-stale" role="status">
-            Nexus did not answer: {topology.error}.
+            Nexus did not answer: {error}.
           </p>
         )}
         {!drawable && (
           <>
             <h2>Run by others</h2>
             <ul className="globe-outside">
-              {OUTSIDE_SERVICES.map((service) => (
+              {servicesAt(services, "outside").map((service) => (
                 <li key={service.id}>
-                  <a href={service.page} target="_blank" rel="noopener">
+                  <a href={service.page ?? service.readme} target="_blank" rel="noopener">
                     {service.name}
                   </a>
-                  <span className="state">{service.does}</span>
+                  <span className="state">{service.description}</span>
                 </li>
               ))}
             </ul>
@@ -190,7 +191,6 @@ export function GlobePage({ light, active }: { light: LightMode; active: boolean
           </button>
         </div>
       )}
-      {card && <ServiceCard {...card} onClose={close} />}
     </main>
   );
 }

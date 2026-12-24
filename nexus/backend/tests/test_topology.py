@@ -100,6 +100,22 @@ def test_a_relay_without_a_city_leaves_the_device_without_one(api):
     assert nodes()["iphone"].place is None
 
 
+def test_a_phone_on_mobile_data_is_where_the_laptop_is(api):
+    phone = {**DEVICES[1], "clientConnectivity": {"latency": {"Warsaw": {"preferred": True}}}}
+    laptop = {**DEVICES[2], "connectedToControl": True}
+    laptop["clientConnectivity"] = {"latency": {"Amsterdam": {"preferred": True}}}
+    api.devices = [phone, laptop]
+    assert nodes()["iphone"].place == nodes()["macbook"].place == topology._PLACES["Amsterdam"]
+
+
+def test_a_phone_alone_has_its_own_city(api):
+    api.devices = [
+        {**DEVICES[1], "clientConnectivity": {"latency": {"Warsaw": {"preferred": True}}}},
+        DEVICES[2],
+    ]
+    assert nodes()["iphone"].place.name == "Warsaw"
+
+
 def test_public_addresses_never_leave_the_backend(api):
     peers = asyncio.run(tailscale.get_tailnet_status())
     assert "203.0.113.7" not in json.dumps([vars(peer) for peer in peers])

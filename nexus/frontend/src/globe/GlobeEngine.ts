@@ -15,7 +15,7 @@ import {
   WebGLRenderer,
 } from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import { createSolidLogo, INK_ON_DARK, INK_ON_LIGHT } from "../models/solidLogo";
+import { createTool, type Tool } from "../models/tool";
 import { createEarth } from "./earth";
 import {
   FIELD_OF_VIEW,
@@ -97,7 +97,7 @@ export class GlobeEngine {
   private readonly retired: DeviceLink[] = [];
   private readonly dots = new Set<Mesh>();
   private readonly dotGeometry = new SphereGeometry(1, 20, 14);
-  private readonly logos = new Map<string, ReturnType<typeof createSolidLogo>>();
+  private readonly logos = new Map<string, Tool>();
   private hoveredLogo: string | null = null;
 
   private readonly intro = new Tween(0);
@@ -160,7 +160,7 @@ export class GlobeEngine {
     });
 
     for (const id of OUTSIDE) {
-      const logo = createSolidLogo(id);
+      const logo = createTool(id, { base: false });
       logo.group.visible = false;
       this.logos.set(id, logo);
       this.flatScene.add(logo.group);
@@ -387,9 +387,7 @@ export class GlobeEngine {
     this.dark = this.mode === "night" || (this.mode === "auto" && isNight(HOMELAB, new Date()));
     this.flatLight.intensity = this.dark ? 1.1 : 1.7;
     this.flatScene.environmentIntensity = this.dark ? 0.8 : 1.05;
-    for (const { ink, material } of this.logos.values()) {
-      if (ink) material.color.set(this.dark ? INK_ON_DARK : INK_ON_LIGHT);
-    }
+    for (const logo of this.logos.values()) logo.setDark(this.dark);
   }
 
   private resize() {

@@ -1,8 +1,9 @@
 import { type ReactNode, useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
+import type { Service } from "../api";
 import type { LightMode } from "../light";
+import { countOf, servicesAt } from "../places";
 import { isNarrow } from "./framing";
 import { type Device, GlobeEngine } from "./GlobeEngine";
-import { OUTSIDE_SERVICES, type OutsideService } from "./outside";
 import { AZURE, HOMELAB } from "./places";
 
 export interface GlobeHandle {
@@ -26,12 +27,26 @@ const DEVICE_OFFSETS: Record<string, Pick<Label, "offset" | "narrowOffset">> = {
   iphone: { offset: [150, 26], narrowOffset: [40, -14] },
 };
 
+const atHome = ({ place }: Service) => place !== "azure" && place !== "outside";
+
+const withCount = (where: string, count: number): ReactNode =>
+  count === 0 ? (
+    where
+  ) : (
+    <>
+      {where}
+      <br />
+      {countOf(count)}
+    </>
+  );
+
 // The globe and the text on it. The engine draws; this places one HTML element over each anchor
 // in every frame, so the labels are real text that can be selected, focused and read aloud.
 export default function Globe({
   handle,
   light,
   devices,
+  services,
   active,
   onPlace,
   onOutside,
@@ -41,9 +56,10 @@ export default function Globe({
   handle: React.Ref<GlobeHandle>;
   light: LightMode;
   devices: (Device & { name: string })[];
+  services: Service[];
   active: boolean;
   onPlace: (place: "homelab" | "azure") => void;
-  onOutside: (service: OutsideService, element: HTMLElement) => void;
+  onOutside: (service: Service, element: HTMLElement) => void;
   onNear: (near: boolean) => void;
   onLost: () => void;
 }) {
@@ -53,6 +69,7 @@ export default function Globe({
   const leaders = useRef(new Map<string, SVGPathElement>());
   const labels = useRef<Label[]>([]);
   const near = useRef(false);
+  const widths = useRef(new Map<string, number>());
   const [ready, setReady] = useState(false);
 
   const place = useCallback(() => {
@@ -68,7 +85,17 @@ export default function Globe({
       element.style.visibility = hidden ? "hidden" : "";
       if (leader) leader.style.visibility = hidden ? "hidden" : "";
       if (hidden) continue;
-      const [dx, dy] = (narrow ? narrowOffset : offset) ?? [0, 0];
+      let [dx, dy] = (narrow ? narrowOffset : offset) ?? [0, 0];
+      if (side === "right") {
+        // Measured once per text, since asking the browser in every frame would slow it down.
+        const key = `${anchor}:${narrow}:${element.textContent}`;
+        const labelWidth = widths.current.get(key) ?? element.offsetWidth;
+        widths.current.set(key, labelWidth);
+        // Moved back when it would run off the page, and under its place when there is no room
+        // left beside it.
+        dx = Math.min(dx, host.current.clientWidth - spot.x - labelWidth - 12);
+        if (dx < 12) dy = 40;
+      }
       const x = side === "left" ? "-100%" : side === "right" ? "0" : "-50%";
       const y = side === "below" ? "0" : "-50%";
       element.style.transform = `translate(${spot.x + dx}px, ${spot.y + dy}px) translate(${x}, ${y})`;
@@ -122,7 +149,7 @@ export default function Globe({
     {
       anchor: "homelab",
       title: "Homelab",
-      line: "Faro, Portugal",
+      line: withCount("Faro, Portugal", services.filter(atHome).length),
       offset: [-120, 56],
       narrowOffset: [-28, 58],
       side: "left",
@@ -131,7 +158,7 @@ export default function Globe({
     {
       anchor: "azure",
       title: "Azure",
-      line: "Spain Central",
+      line: withCount("Spain Central", servicesAt(services, "azure").length),
       offset: [130, 84],
       narrowOffset: [34, 72],
       side: "right",
@@ -146,7 +173,7 @@ export default function Globe({
         ...(DEVICE_OFFSETS[device.id] ?? DEVICE_OFFSETS.iphone),
         side: "right",
       })),
-    ...OUTSIDE_SERVICES.map((service): Label => ({
+    ...servicesAt(services, "outside").map((service): Label => ({
       anchor: service.id,
       title: service.name,
       side: "below",

@@ -47,9 +47,7 @@ function AlertRow({ alert, onDiagnose }: { alert: Alert; onDiagnose?: (alert: Al
   );
 }
 
-// The alert list itself, without the polling: the 3D room's alerts drawer and the list view
-// both render it, from data the caller already holds.
-export function AlertsList({
+function AlertsList({
   data,
   onDiagnose,
 }: {

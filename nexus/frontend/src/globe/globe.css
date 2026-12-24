@@ -264,53 +264,6 @@ button.globe-label:hover b {
   background: var(--line);
 }
 
-.globe-card {
-  position: fixed;
-  z-index: 5;
-  width: max-content;
-  max-width: min(400px, calc(100vw - 32px));
-  padding: 22px 24px 24px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--ground);
-  box-shadow: 0 18px 60px #04081a66;
-}
-
-.globe-card h2 {
-  margin: 0;
-  font-size: 25px;
-  font-weight: 400;
-}
-
-.globe-card p {
-  margin: 4px 0 0;
-  color: var(--soft);
-}
-
-.doors {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 18px;
-}
-
-.globe-page .doors a {
-  padding: 8px 18px;
-  border: 1px solid var(--ink);
-  border-radius: 99px;
-  text-decoration: none;
-  white-space: nowrap;
-}
-
-.globe-page .doors a:first-child {
-  background: var(--ink);
-  color: var(--ground);
-}
-
-.globe-page .doors a:focus-visible {
-  border-radius: 99px;
-}
-
 /* Without 3D the panel is the page. */
 .globe-page.plain {
   overflow-y: auto;

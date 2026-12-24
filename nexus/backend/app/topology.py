@@ -10,7 +10,6 @@ from dataclasses import dataclass, field
 
 import httpx
 
-from app.links import QuickLink, quick_links
 from app.prometheus import HostHealth, get_health_by_role
 from app.tailscale import get_tailnet_status
 
@@ -65,7 +64,6 @@ class TopologyNode:
     online: bool
     tailscale_ip: str | None
     health: HostHealth | None = field(default=None)
-    links: list[QuickLink] = field(default_factory=list)
     # Personal devices only, while connected, and only where the relay has a city above.
     place: Place | None = None
 
@@ -105,7 +103,6 @@ async def get_topology() -> list[TopologyNode]:
                     online=peer.online,
                     tailscale_ip=peer.tailscale_ip,
                     health=health_by_role.get(role) if role else None,
-                    links=quick_links(node_id, peer.tailscale_ip),
                 )
             )
         elif peer.os in _PERSONAL_DEVICE_OS:
@@ -122,4 +119,12 @@ async def get_topology() -> list[TopologyNode]:
                     place=_PLACES.get(peer.relay or "") if peer.online else None,
                 )
             )
+
+    # A phone on mobile data can reach the internet through another country, and then its nearest
+    # relay is there. The two devices travel together, so the laptop says where both are.
+    laptop = next((node for node in nodes if node.type == "laptop" and node.place), None)
+    if laptop:
+        for node in nodes:
+            if node.type == "phone" and node.online:
+                node.place = laptop.place
     return nodes
