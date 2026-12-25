@@ -19,7 +19,7 @@ locals {
       { from = "monitoring-01", ports = "9100,30080,30082,30083", why = "Prometheus: node, cluster, Argo CD, Azure" },
     ]
     docker-01 = [
-      { from = "monitoring-01", ports = "9100,8080", why = "Prometheus: node, cAdvisor" },
+      { from = "monitoring-01", ports = "9100,8080,9187", why = "Prometheus: node, cAdvisor, PostgreSQL" },
       { from = "k8s-01", ports = "5000", why = "MLflow, for Nexus and the BankML jobs" },
     ]
     monitoring-01 = [

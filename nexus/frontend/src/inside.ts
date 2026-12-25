@@ -1,7 +1,7 @@
 import type { Service } from "./api";
 
 // The services with no page of their own that Nexus shows from the inside.
-export const INSIDE = ["docker", "k3s"] as const;
+export const INSIDE = ["docker", "k3s", "postgres"] as const;
 export type Inside = (typeof INSIDE)[number];
 
 export const insideOf = (id: string | null | undefined): Inside | null =>

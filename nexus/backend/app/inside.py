@@ -1,4 +1,4 @@
-"""What runs inside Docker and k3s, which have no page of their own. Read from Prometheus only:
+"""What runs inside Docker, k3s and PostgreSQL, which have no page of their own. Read from Prometheus only:
 Nexus holds no access to either, so nothing here can change them.
 """
 
@@ -34,6 +34,10 @@ _CONTAINERS = {
     "mlflow-postgres-1": ("PostgreSQL", "MLflow's database."),
     "mlflow-cloudflared-1": ("Cloudflare tunnel", "Publishes MLflow behind a sign-in."),
     "cadvisor-cadvisor-1": ("cAdvisor", "Measures the other containers."),
+    "mlflow-postgres-exporter-1": (
+        "PostgreSQL measurements",
+        "Tells Prometheus how the database is.",
+    ),
 }
 
 
@@ -129,6 +133,60 @@ class Cluster:
     volumes: list[Volume]
 
 
+@dataclass
+class Part:
+    """Tables that belong together, or what is left when they are taken away."""
+
+    name: str
+    title: str
+    text: str
+    size_bytes: float
+
+
+@dataclass
+class Database:
+    """None is a number nobody measured."""
+
+    version: str | None
+    started_at: float | None
+    size_bytes: float | None
+    connections: int | None
+    max_connections: int | None
+    # Of the reads since the server started counting, the share that did not need the disk.
+    memory_share: float | None
+    last_copy_at: float | None
+    parts: list[Part]
+
+
+# MLflow's tables, by the start of their name. The first that fits counts.
+_TABLES = (
+    (
+        ("metrics", "latest_metrics", "logged_model_metrics"),
+        "results",
+        "Results",
+        "What each training run measured, such as its ROC-AUC.",
+    ),
+    (
+        ("runs", "params", "tags", "experiment", "datasets", "input"),
+        "runs",
+        "Training runs",
+        "When each one ran, with which settings and on which data.",
+    ),
+    (
+        ("registered_model", "model_version", "logged_model"),
+        "models",
+        "Models",
+        "Every version, and which one is in production.",
+    ),
+)
+_OTHER_TABLES = ("other", "Other tables", "The rest of what MLflow creates.")
+_POSTGRES_ITSELF = (
+    "postgres",
+    "PostgreSQL itself",
+    "What every database holds before its first row.",
+)
+
+
 def _by(label: str, rows: list[dict]) -> dict[str, float]:
     return {row["metric"][label]: float(row["value"][1]) for row in rows}
 
@@ -198,6 +256,55 @@ def _job_state(active: float, paused: float, last: float | None, success: float 
     if success is None or success < last:
         return "failed"
     return "paused" if paused else "succeeded"
+
+
+def _parts(size: float, tables: dict[str, float]) -> list[Part]:
+    sizes = dict.fromkeys([*(group[1:] for group in _TABLES), _OTHER_TABLES], 0.0)
+    for table, table_size in tables.items():
+        group = next((g[1:] for g in _TABLES if table.startswith(g[0])), _OTHER_TABLES)
+        sizes[group] += table_size
+    # The tables and the whole are measured a moment apart.
+    sizes[_POSTGRES_ITSELF] = max(0.0, size - sum(tables.values()))
+    return [Part(*group, group_size) for group, group_size in sizes.items()]
+
+
+async def get_database() -> Database:
+    async with httpx.AsyncClient() as client:
+
+        async def number(expr: str) -> float | None:
+            rows = await query(client, expr)
+            return float(rows[0]["value"][1]) if rows else None
+
+        # The server's own databases are left out. MLflow's is the only other one.
+        mine = 'datname!~"postgres|template.*"'
+        version, started, size, connections, most, memory, copied, tables = await asyncio.gather(
+            number("pg_settings_server_version_num"),
+            number("pg_postmaster_start_time_seconds"),
+            number(f"sum(pg_database_size_bytes{{{mine}}})"),
+            number("sum(pg_stat_database_numbackends)"),
+            number("pg_settings_max_connections"),
+            number(
+                f"sum(pg_stat_database_blks_hit{{{mine}}}) / (sum(pg_stat_database_blks_hit{{{mine}}})"
+                f" + sum(pg_stat_database_blks_read{{{mine}}}))"
+            ),
+            number('backup_last_success_timestamp_seconds{target="mlflow_postgres"}'),
+            query(
+                client,
+                "sum by (relname) (pg_stat_user_tables_table_size_bytes"
+                " + pg_stat_user_tables_index_size_bytes)",
+            ),
+        )
+    return Database(
+        # 160011 is 16.11.
+        version=f"{int(version) // 10000}.{int(version) % 10000}" if version else None,
+        started_at=started,
+        size_bytes=size,
+        connections=None if connections is None else int(connections),
+        max_connections=None if most is None else int(most),
+        memory_share=memory,
+        last_copy_at=copied,
+        parts=[] if size is None else _parts(size, _by("relname", tables)),
+    )
 
 
 async def get_cluster() -> Cluster:

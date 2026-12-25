@@ -154,6 +154,27 @@ export async function fetchCluster(): Promise<Read & Cluster> {
   return { ...(await response.json()), read_at: Date.now() / 1000 };
 }
 
+// A null is a number nobody measured.
+export interface Database {
+  version: string | null;
+  started_at: number | null;
+  size_bytes: number | null;
+  connections: number | null;
+  max_connections: number | null;
+  // Of all the reads, the share that did not need the disk.
+  memory_share: number | null;
+  last_copy_at: number | null;
+  parts: { name: string; title: string; text: string; size_bytes: number }[];
+}
+
+export async function fetchDatabase(): Promise<Read & Database> {
+  const response = await fetch("/api/inside/postgres");
+  if (!response.ok) {
+    throw new Error(await detailOf(response));
+  }
+  return { ...(await response.json()), read_at: Date.now() / 1000 };
+}
+
 export interface Alert {
   name: string;
   folder: string;

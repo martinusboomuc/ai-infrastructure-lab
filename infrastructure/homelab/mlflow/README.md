@@ -30,6 +30,8 @@ cd ai-infrastructure-lab/infrastructure/homelab/mlflow
 cp .env.example .env
 # edit .env with a real POSTGRES_PASSWORD and AZURE_STORAGE_CONNECTION_STRING
 
+docker compose up -d --wait postgres
+./create-metrics-user.sh
 docker compose up -d
 ```
 
@@ -74,6 +76,31 @@ sudo systemctl daemon-reload
 sudo systemctl enable --now mlflow-backup.timer
 sudo systemctl start mlflow-backup.service   # first backup now, rather than at 03:30
 ```
+
+## Measuring the database
+
+`postgres-exporter` gives Prometheus the size of the database and of each table, the connections and
+how often a read needs the disk ([ADR-0024](../../../docs/decisions/0024-postgresql-measured-by-a-user-that-reads-no-table.md)).
+Nexus shows it. The exporter signs in as `metrics`, which can read PostgreSQL's statistics and no
+table.
+
+`create-metrics-user.sh` creates that user and writes its password to `.env` without showing it. Run
+it once, or again for a new password, and then start the exporter:
+
+```bash
+./create-metrics-user.sh
+docker compose up -d --no-deps postgres-exporter
+```
+
+Port 9187 answers only on the local network's address, where the firewall admits `monitoring-01`
+([ADR-0021](../../../docs/decisions/0021-vm-firewall-on-proxmox.md)). From `docker-01` itself:
+
+```bash
+curl -s http://192.168.1.115:9187/metrics | grep pg_database_size_bytes
+```
+
+A dump of the database does not hold its users. After restoring one to a new server, run the script
+again.
 
 ## Using it from BankML
 
