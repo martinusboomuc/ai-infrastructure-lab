@@ -32,7 +32,7 @@ network alone, and the Credit desk records a reviewer's name that the reviewer t
 - [x] Two roles, analyst and administrator, checked on the server. An analyst decides cases. Only an
       administrator starts a diagnosis or approves its message
 - [x] The reviewer of a decision comes from the session and can no longer be typed
-- [ ] Machine traffic keeps working without a person: Prometheus, the scheduled jobs, n8n and the
+- [x] Machine traffic keeps working without a person: Prometheus, the scheduled jobs, n8n and the
       MCP server
 - [x] The [NIS2 mapping](../security/nis2-control-mapping.md) updated with the result
 

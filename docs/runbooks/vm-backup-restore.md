@@ -39,8 +39,11 @@ To take a copy now, open Proxmox, Datacenter, Backup, select the job and choose 
 This restores `monitoring-01`, the smallest, as a new VM with the id 9003 and its network cable
 unplugged, so it cannot answer in place of the real one. It needs 1 GB of memory on the host.
 
+The copy is restored to the hard disk and not to `local-lvm`. The three VMs run from the SSD, and a
+restore writes to it faster than it can keep up with.
+
 ```bash
-ssh pve01 'qmrestore $(ls -t /mnt/hdd-storage/dump/vzdump-qemu-8003-*.vma.zst | head -1) 9003 --storage local-lvm --unique'
+ssh pve01 'qmrestore $(ls -t /mnt/hdd-storage/dump/vzdump-qemu-8003-*.vma.zst | head -1) 9003 --storage hdd-storage --unique'
 ssh pve01 'qm set 9003 --name restore-test --memory 1024 --onboot 0 --net0 "$(qm config 9003 | sed -n "s/^net0: //p"),link_down=1"'
 ssh pve01 'qm start 9003'
 ```
@@ -57,7 +60,15 @@ Then remove the test VM. Check the id: this deletes a VM and its disks.
 ssh pve01 'qm stop 9003 && qm config 9003 | grep name && qm destroy 9003'
 ```
 
+The first test was on 25 December 2026, with that morning's copy. Prometheus, Grafana and the
+Pushgateway started by themselves, and the last measurement was from 02:06 UTC, when the copy was
+made. That test restored to the SSD: it took five minutes, the VMs waited for the disk, and Grafana
+sent false alerts from 11 rules because it could not read its own database.
+
 ## Restoring a VM for real
+
+The other VMs are slow while this runs, and Grafana may send alerts that are not true. They stop when
+the restore ends.
 
 1. If the VM still exists, stop it: `ssh pve01 'qm stop 8001'`. The ids are 8001 for `k8s-01`, 8002
    for `docker-01` and 8003 for `monitoring-01`.
