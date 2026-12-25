@@ -8,8 +8,8 @@ system actually look like, and what's running where". It reads the same sources:
 presence, Prometheus for health, MLflow for the models.
 
 **Status:** running on the k3s cluster on `k8s-01` and reachable at
-`https://k8s-01.tailfb8c1f.ts.net/` over the tailnet, behind a sign-in. Every page
-has its final design; the page for decisions is still to come ([roadmap](../docs/roadmap/frontends.md)).
+`https://k8s-01.tailfb8c1f.ts.net/` over the tailnet, behind a sign-in. What comes
+next is in the [roadmap](../docs/roadmap/frontends.md).
 
 ## Why a separate app, not another Grafana dashboard
 
@@ -22,7 +22,8 @@ message, which a dashboard has no place for.
 ```text
 nexus/
 ├── backend/    FastAPI — aggregates live Tailscale presence + Prometheus health into one API
-└── frontend/   React + Vite + three.js: the globe, and pages for the services, models and alerts
+└── frontend/   React + Vite + three.js: the globe, and pages for decisions, models, alerts and
+                the services
 ```
 
 The first page is a globe (`frontend/src/globe/`, three.js) that shows where the lab runs: the
@@ -81,6 +82,15 @@ The catalog also carries facts about the model the BankML API serves, for the co
 production version, its test ROC-AUC, and its live ROC-AUC on replayed applicants with known
 outcomes, or how many of the 500 needed have arrived (mlops ADR-0021). The backend reads them from the gauges the performance job pushes.
 The Models page shows the same gauges.
+
+The **Decisions** page (`frontend/src/pages/DecisionsPage.tsx`) shows what happens to a loan
+application and to a card payment, step by step, with the service that does each one. The sheets on
+the line between two steps are the applications waiting there. The browser asks the Credit desk for
+those numbers, with the viewer's own session, so Nexus holds no access to the CRM and never learns
+whose they are
+([ADR-0025](../docs/decisions/0025-nexus-reads-the-waiting-cases-from-the-credit-desk.md)). Card
+payments show how many were stopped in testing. A person's step for them does not exist yet, and the
+page says so.
 
 The **Models** page (`frontend/src/pages/ModelsPage.tsx`) has one side for loan applications and one
 for card payments. For the model that decides each it shows:
@@ -244,5 +254,5 @@ port 80 there.
 
 ## Roadmap
 
-What comes next is in the [frontends roadmap](../docs/roadmap/frontends.md): a
-page that follows a decision from the application to the letter.
+What comes next is in the [frontends roadmap](../docs/roadmap/frontends.md): one desk where people
+decide loans and card payments.

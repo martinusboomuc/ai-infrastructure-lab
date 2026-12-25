@@ -5,6 +5,7 @@ import { GlobePage } from "./globe/GlobePage";
 import { LIGHT_MODES, useLight } from "./light";
 import { AlertsPage } from "./pages/AlertsPage";
 import { AzurePage } from "./pages/AzurePage";
+import { DecisionsPage } from "./pages/DecisionsPage";
 import { HomelabPage } from "./pages/HomelabPage";
 import { ModelsPage } from "./pages/ModelsPage";
 import { InsidePage } from "./pages/InsidePage";
@@ -27,17 +28,18 @@ const NONE: Service[] = [];
 // The homelab and Azure are reached from the globe, so they are under its tab.
 const TABS: { page: Page; name: string; holds: Page[] }[] = [
   { page: "globe", name: "Globe", holds: ["globe", "homelab", "azure"] },
+  { page: "decisions", name: "Decisions", holds: ["decisions"] },
   { page: "models", name: "Models", holds: ["models"] },
   { page: "alerts", name: "Alerts", holds: ["alerts"] },
   { page: "services", name: "Services", holds: ["services"] },
 ];
 
 // The pages that show services, so they wait for the catalog.
-const SHOWS_SERVICES: Page[] = ["globe", "homelab", "azure", "services"];
+const SHOWS_SERVICES: Page[] = ["globe", "homelab", "azure", "decisions", "services"];
 
 function App() {
   const route = useRoute();
-  const { page, machine, inside, model } = route;
+  const { page, machine, inside, domain } = route;
   useArrival(route);
   const { mode, setMode, dark } = useLight();
   const onGlobe = page === "globe";
@@ -57,7 +59,7 @@ function App() {
     anchor: HTMLElement;
     where: string;
   } | null>(null);
-  const where = `${page}/${machine}/${inside}`;
+  const where = `${page}/${machine}/${inside}/${domain}`;
   const choose = useCallback(
     (service: Service, anchor: HTMLElement) => setChosen({ service, anchor, where }),
     [where],
@@ -124,7 +126,10 @@ function App() {
       )}
       {!waiting && page === "azure" && <AzurePage services={services} onChoose={choose} />}
       {!waiting && page === "services" && <ServicesPage services={services} />}
-      {page === "models" && <ModelsPage key={model} domain={model} />}
+      {!waiting && page === "decisions" && (
+        <DecisionsPage key={domain} domain={domain} services={services} onChoose={choose} />
+      )}
+      {page === "models" && <ModelsPage key={domain} domain={domain} />}
       {page === "alerts" && <AlertsPage />}
       {chosen && chosen.where === where && (
         <ServiceCard service={chosen.service} anchor={chosen.anchor} onClose={close} />

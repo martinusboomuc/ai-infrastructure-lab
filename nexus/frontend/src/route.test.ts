@@ -27,10 +27,11 @@ it("opens a look inside a service, and the machine for one it does not know", ()
   });
 });
 
-it("opens the credit model, unless the address names the other one", () => {
-  expect(parseRoute("#/models").model).toBe("credit");
-  expect(parseRoute(hrefTo("models", "fraud")).model).toBe("fraud");
-  expect(parseRoute("#/models/other").model).toBe("credit");
+it("opens loans, unless the address names card payments", () => {
+  expect(parseRoute("#/models").domain).toBe("credit");
+  expect(parseRoute(hrefTo("models", "fraud")).domain).toBe("fraud");
+  expect(parseRoute("#/models/other").domain).toBe("credit");
+  expect(parseRoute(hrefTo("decisions", "fraud")).domain).toBe("fraud");
 });
 
 it("names each page for the browser's tab", () => {
@@ -38,6 +39,7 @@ it("names each page for the browser's tab", () => {
   expect(title("#/")).toBe("Nexus");
   expect(title("#/services")).toBe("Services | Nexus");
   expect(title("#/models/fraud")).toBe("Fraud detection | Nexus");
+  expect(title("#/decisions/fraud")).toBe("Card payments | Nexus");
   expect(title("#/homelab/k8s-01")).toBe("k8s-01 | Nexus");
   expect(title("#/homelab/docker-01/postgres")).toBe("PostgreSQL on docker-01 | Nexus");
 });

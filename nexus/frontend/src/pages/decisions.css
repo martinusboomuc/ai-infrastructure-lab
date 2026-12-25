@@ -1,0 +1,228 @@
+/* The Decisions page: the steps of a case, joined by the line the globe draws between places */
+.decisions-page {
+  --model: 150px;
+  --gap: 28px;
+}
+
+.decisions-page .page-text {
+  max-width: 620px;
+}
+
+.decisions-page .numbers {
+  min-height: 27px;
+  margin-top: 18px;
+}
+
+.path {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  grid-template-rows: auto auto auto;
+  gap: 0 var(--gap);
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The texts of all steps end on one line, and so do their numbers. */
+.path li {
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+}
+
+.path.credit {
+  --thread: #a98be6;
+}
+
+.path.fraud {
+  --thread: #45b7c4;
+
+  max-width: 980px;
+  margin-top: 63px;
+}
+
+.step-object {
+  position: relative;
+  min-height: calc(var(--model) + 34px);
+}
+
+.step-object > :is(.service-tile, .service-model) {
+  width: var(--model);
+}
+
+.step-object .service-tile b {
+  color: var(--soft);
+  font-size: 17px;
+}
+
+/* The step says what the service does here. */
+.step-object .service-tile span:not(.service-model) {
+  display: none;
+}
+
+.not-built {
+  display: block;
+  width: 96px;
+  height: 96px;
+  margin: calc((var(--model) - 96px) / 2) 0 0 calc((var(--model) - 96px) / 2);
+  border: 1px dashed var(--soft);
+  border-radius: 50%;
+}
+
+/* From the edge of this object to the edge of the next */
+.thread {
+  position: absolute;
+  top: calc(var(--model) / 2 - 20px);
+  left: calc(var(--model) * 0.94);
+  display: grid;
+  width: calc(100% + var(--gap) - var(--model) * 0.88);
+  height: 40px;
+}
+
+.thread > * {
+  grid-area: 1 / 1;
+  width: 100%;
+  height: 100%;
+}
+
+.thread .down {
+  display: none;
+}
+
+.thread path {
+  fill: none;
+  stroke: var(--thread);
+  stroke-opacity: 0.6;
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+
+.queue {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+}
+
+.queue i {
+  flex: 0 1 3px;
+  height: 18px;
+  border-radius: 1px;
+  background: var(--ink);
+}
+
+.step-text {
+  margin-top: 20px;
+}
+
+.decisions-page :is(.step-text, .rules) h2 {
+  margin: 0 0 6px;
+  font-size: 23px;
+  line-height: 1.25;
+}
+
+.decisions-page .count {
+  margin-top: 16px;
+  color: var(--ink);
+}
+
+.count b {
+  display: block;
+  font-size: 44px;
+  line-height: 1.1;
+}
+
+.rules {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 36px clamp(32px, 5vw, 80px);
+  margin-top: 64px;
+  padding-top: 40px;
+  border-top: 1px solid var(--line);
+}
+
+/* Without 3D the names take the place of the objects, on the line. */
+@media (min-width: 1150px) {
+  .page:not(:has(.service-model)) .step-object .service-tile {
+    margin-top: calc(var(--model) / 2 - 20px);
+  }
+}
+
+/* No room for the steps side by side: they go down the page, and so does the line. */
+@media (max-width: 1149px) {
+  .decisions-page {
+    --model: 108px;
+    --gap: 36px;
+  }
+
+  .path,
+  .path.fraud {
+    grid-auto-flow: row;
+    grid-template-rows: none;
+    gap: var(--gap);
+    max-width: 620px;
+    margin-top: 24px;
+  }
+
+  .path li {
+    grid-row: auto;
+    grid-template-rows: auto 1fr;
+    grid-template-columns: var(--model) minmax(0, 1fr);
+    gap: 0 24px;
+    /* Long enough for the line to the next step to show. */
+    min-height: calc(var(--model) + 34px + 96px);
+  }
+
+  .path li:last-child {
+    min-height: 0;
+  }
+
+  .step-object {
+    grid-row: 1 / span 2;
+  }
+
+  .decisions-page .numbers {
+    min-height: 0;
+  }
+
+  .step-text {
+    margin-top: 12px;
+  }
+
+  .thread {
+    top: calc(var(--model) + 34px);
+    bottom: calc(-1 * var(--gap));
+    left: calc(var(--model) / 2 - 15px);
+    width: 30px;
+    height: auto;
+  }
+
+  .thread .across {
+    display: none;
+  }
+
+  .thread .down {
+    display: block;
+  }
+
+  .queue {
+    flex-direction: column;
+  }
+
+  .queue i {
+    width: 18px;
+    height: auto;
+  }
+
+  .not-built {
+    width: 76px;
+    height: 76px;
+    margin: calc((var(--model) - 76px) / 2) 0 0 calc((var(--model) - 76px) / 2);
+  }
+
+  .rules {
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  }
+}

@@ -47,6 +47,29 @@
   max-width: 60ch;
 }
 
+/* Loans or card payments, on the Decisions and Models pages */
+.choices {
+  display: flex;
+  gap: 24px;
+  margin-bottom: 26px;
+}
+
+.choices a {
+  padding-bottom: 4px;
+  border-bottom: 1px solid transparent;
+  color: var(--soft);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.choices a:is(:hover, [aria-current]) {
+  color: var(--ink);
+}
+
+.choices a[aria-current] {
+  border-color: currentColor;
+}
+
 /* Services: a list by place, which scrolls */
 .services-page section {
   display: grid;

@@ -31,28 +31,6 @@
   margin-top: 24px;
 }
 
-.choices {
-  display: flex;
-  gap: 24px;
-  margin-bottom: 26px;
-}
-
-.choices a {
-  padding-bottom: 4px;
-  border-bottom: 1px solid transparent;
-  color: var(--soft);
-  text-decoration: none;
-  white-space: nowrap;
-}
-
-.choices a:is(:hover, [aria-current]) {
-  color: var(--ink);
-}
-
-.choices a[aria-current] {
-  border-color: currentColor;
-}
-
 /* How good it is */
 .results {
   display: grid;
