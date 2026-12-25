@@ -136,7 +136,7 @@
 }
 
 .homelab-page.machine-open {
-  grid-template-columns: 290px minmax(0, 0.8fr) minmax(0, 1fr);
+  grid-template-columns: 270px minmax(0, 0.75fr) minmax(0, 1.15fr);
 }
 
 .azure-page {
@@ -210,13 +210,13 @@
   margin-top: 12px;
 }
 
-.hardware h2 {
+.hardware :is(h2, h3) {
   margin: 0;
   font-size: 25px;
   line-height: 1.25;
 }
 
-.hardware h2 span {
+.hardware :is(h2, h3) span {
   color: var(--soft);
 }
 
@@ -329,13 +329,50 @@
   }
 }
 
+.with-data .rack {
+  height: min(47vh, 540px);
+}
+
+.datasets {
+  grid-column: 1 / -1;
+  margin-top: 20px;
+}
+
+.datasets h2 {
+  margin: 0;
+  font-size: 30px;
+  line-height: 1.2;
+}
+
+.datasets .hardware {
+  margin-top: 28px;
+}
+
 .tiles {
   --model: 116px;
 
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 30px 20px;
   max-width: 620px;
+}
+
+/* Seven services: four, and three centred under them. */
+.tiles.four-three {
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  max-width: 680px;
+}
+
+.four-three > * {
+  grid-column: span 2;
+}
+
+.four-three > :nth-child(5) {
+  grid-column: 2 / span 2;
+}
+
+.homelab-page .four-three b {
+  font-size: 19px;
 }
 
 .tiles.pairs {
@@ -446,8 +483,13 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .four-three > *,
+  .four-three > :nth-child(5) {
+    grid-column: auto;
+  }
+
   .tiles,
-  .tiles.large {
+  .tiles:is(.large, .pairs, .four-three) {
     --model: 116px;
 
     grid-template-columns: 1fr 1fr;

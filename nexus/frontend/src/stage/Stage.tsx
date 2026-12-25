@@ -13,14 +13,12 @@ import "./stage.css";
 // Holds the canvas the service pages draw on. three.js loads with the first object a page asks for.
 export function StageProvider({
   sunlit,
-  darkPage,
-  space,
+  sky,
   children,
 }: {
   sunlit: boolean;
-  darkPage: boolean;
-  // Whether the page has stars behind it.
-  space: boolean;
+  // Whether to draw the stars. The globe draws its own.
+  sky: boolean;
   children: ReactNode;
 }) {
   const host = useRef<HTMLDivElement>(null);
@@ -29,7 +27,7 @@ export function StageProvider({
   const rack = useRef<RackSlot | null>(null);
   const loading = useRef(false);
   const alive = useRef(true);
-  const look = useRef({ sunlit, darkPage, space });
+  const look = useRef({ sunlit, sky });
   const [drawable, setDrawable] = useState(true);
 
   const wake = useCallback(async () => {
@@ -46,8 +44,8 @@ export function StageProvider({
       const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
       const created = new StageEngine(host.current, slots.current, calm);
       engine.current = created;
-      created.setLight(look.current.sunlit, look.current.darkPage);
-      created.setSpace(look.current.space);
+      created.setSunlit(look.current.sunlit);
+      created.setSky(look.current.sky);
       created.setRack(rack.current);
       created.wake();
     } catch {
@@ -67,10 +65,13 @@ export function StageProvider({
   }, []);
 
   useEffect(() => {
-    look.current = { sunlit, darkPage, space };
-    engine.current?.setLight(sunlit, darkPage);
-    engine.current?.setSpace(space);
-  }, [sunlit, darkPage, space]);
+    look.current = { sunlit, sky };
+    engine.current?.setSunlit(sunlit);
+    engine.current?.setSky(sky);
+    if (!sky || engine.current) return;
+    const timer = setTimeout(wake);
+    return () => clearTimeout(timer);
+  }, [sunlit, sky, wake]);
 
   const stage = useMemo<Stage>(
     () => ({

@@ -7,7 +7,7 @@ import {
   Vector3,
 } from "three";
 import { SVGLoader } from "three/examples/jsm/loaders/SVGLoader.js";
-import { BRANDS, INK, INK_ON_DARK, INK_ON_LIGHT, UNKNOWN_BRAND } from "./brands";
+import { BRANDS, INK, UNKNOWN_BRAND } from "./brands";
 import { buildEmblem, mesh, surface } from "./emblems";
 
 // A logo as a bevelled solid.
@@ -50,25 +50,17 @@ export interface Tool {
   group: Group;
   // The part that turns; the rosette under it stands still.
   body: Group;
-  setDark: (dark: boolean) => void;
 }
 
 // A service as a small object, about one unit across and centred on its own origin.
 export function createTool(id: string, { base }: { base: boolean }): Tool {
   const { path, emblem, color } = BRANDS[id] ?? UNKNOWN_BRAND;
-  const ink = color === INK;
-  const material = surface(ink ? INK_ON_DARK : color);
+  const material = surface(color);
   const body = new Group();
   if (path) body.add(mesh(solid(path), material));
   else if (emblem) buildEmblem(emblem, body, material);
   const group = new Group();
   group.add(body);
-  if (base) group.add(rosette(ink ? "#7a86b8" : color));
-  return {
-    group,
-    body,
-    setDark: (dark) => {
-      if (ink) material.color.set(dark ? INK_ON_DARK : INK_ON_LIGHT);
-    },
-  };
+  if (base) group.add(rosette(color === INK ? "#7a86b8" : color));
+  return { group, body };
 }

@@ -13,7 +13,7 @@ import {
 
 const BACKDROP = `
 uniform vec2 drift;
-uniform float aspect, shown;
+uniform float aspect, shown, mist, time;
 varying vec2 vUv;
 
 float hash(vec3 p) {
@@ -41,6 +41,14 @@ void main() {
   float glow = exp(-band * band * 22.0) * smoothstep(0.28, 0.85, sum + 0.16);
   vec3 color = vec3(0.016, 0.026, 0.066) + vec3(0.10, 0.115, 0.19) * glow * 0.62
     + vec3(0.05, 0.035, 0.05) * glow * glow;
+  // Mist along the foot of the page, drifting.
+  float low = smoothstep(0.42, 0.0, vUv.y) * mist;
+  if (low > 0.0) {
+    vec3 m = vec3(vUv.x * aspect * 1.5 + time * 0.012, vUv.y * 3.2, time * 0.02);
+    float fog = 0.0, part = 0.5;
+    for (int i = 0; i < 4; i++) { fog += part * noise(m); m = TURN * m * 2.0; part *= 0.5; }
+    color += vec3(0.24, 0.29, 0.48) * low * low * smoothstep(0.2, 0.8, fog);
+  }
   // Breaks up the bands an 8-bit screen shows in a gradient this dark.
   color += (hash(vec3(gl_FragCoord.xy, 3.0)) - 0.5) * 0.006;
   gl_FragColor = vec4(color, shown);
@@ -95,6 +103,8 @@ export function createSky(pixelRatio: number) {
     drift: { value: new Vector2() },
     aspect: { value: 1.6 },
     shown: { value: 0 },
+    mist: { value: 0 },
+    time: { value: 0 },
     pixelRatio: { value: pixelRatio },
   };
   const backdrop = new Mesh(

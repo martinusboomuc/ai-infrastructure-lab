@@ -29,7 +29,8 @@ nexus/
 The first page is a globe (`frontend/src/globe/`, three.js) that shows where the lab runs: the
 homelab in Faro, Azure in Spain Central, the personal devices on the VPN, and the four services
 other companies run. Its light is the sun's real position over the homelab, or day or night by
-choice. The stars stay at any hour: in space, day is the sun on the Earth and not a blue sky. A click on the homelab or Azure goes down to it.
+choice. Every page has the same stars behind it at any hour: in space, day is the sun on the Earth
+and not a blue sky. A click on the homelab or Azure goes down to it.
 
 - **A device appears within five seconds of joining the VPN.** The page asks every 2.5 seconds.
   The backend asks Tailscale at most every 2 seconds, however many pages are open, and rests for a
@@ -51,6 +52,10 @@ services it runs. Azure has a page of the same kind.
 Under the rack is how the server is divided: the 16 GB of RAM, the SSD and the hard disk, with the
 share of each machine and how much of it is in use. The use comes from Prometheus. The shares are in
 `frontend/src/hardware.ts`, and a test compares them with the homelab's Terraform.
+
+The page of `docker-01` also lists the training data kept there: each file, its size, and the tables
+the models train on. The sizes are in `frontend/src/datasets.ts`, and a test compares them with the
+ones DVC recorded.
 
 The **Services** page lists the 25 services the lab runs or depends on, by where they run. They come
 from one catalog, `backend/app/services.py`. For each service it has the page, the README, a live

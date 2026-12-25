@@ -1,5 +1,4 @@
-/* The colours of every new page. Night by default; `data-light` on the root element is set from
-   the sun over the homelab or by the person (light.ts). */
+/* The colours of every page. Behind them all is the same dark sky, at any hour. */
 :root {
   --ground: #060a18;
   --ink: #eef2fd;
@@ -11,17 +10,9 @@
   --edge: clamp(20px, 4vw, 56px);
 }
 
-:root[data-light="day"] {
-  --ground: #f4f8fd;
-  --ink: #1a2147;
-  --soft: #2c3765;
-  --line: #1a214733;
-  --bad: #c22f58;
-}
-
 body {
   background: var(--ground);
-  transition: background 0.9s;
+  color-scheme: dark;
 }
 
 .shell-header {
@@ -122,6 +113,9 @@ body {
 
 /* Models and Alerts keep their first design for now. They start under the header. */
 .shell-header ~ .app {
+  position: relative;
+  z-index: 1;
+  background: none;
   padding-top: 88px;
 }
 

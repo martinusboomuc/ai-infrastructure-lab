@@ -5,6 +5,7 @@ import { amount, inGb, MACHINE_SIZES, SERVER_CORES } from "../hardware";
 import { countOf, MACHINES, SERVER, servicesAt, stateOf } from "../places";
 import { hrefTo, navigate } from "../route";
 import { useStage } from "../stage/context";
+import { Datasets } from "./Datasets";
 import { Hardware } from "./Hardware";
 import { type Choose, ServiceTile } from "./ServiceTile";
 
@@ -15,8 +16,14 @@ const machineOf = (id: string, node: TopologyNode | undefined): Machine => ({
   memory: node?.health?.memory_pct ?? null,
 });
 
+// The machine that keeps the training data.
+const DATA_MACHINE = "docker-01";
+
 const percent = (value: number | null | undefined) =>
   value == null ? "Not measured" : `${Math.round(value)}%`;
+
+// The fewest rows that leave none with a single service: four and three, two and two, three.
+const rows = (count: number) => (count === 7 ? "four-three" : count === 4 ? "pairs" : "");
 
 // The physical server, opened into its three machines, and each machine into its services.
 export function HomelabPage({
@@ -74,7 +81,7 @@ export function HomelabPage({
   const [proxmox] = servicesAt(services, SERVER.id);
 
   return (
-    <main className={`page split-page homelab-page ${selected ? "machine-open" : ""}`}>
+    <main className={`page split-page homelab-page ${selected ? "machine-open" : ""} ${selected?.id === DATA_MACHINE ? "with-data" : ""}`}>
       <section className="page-text">
         <nav className="crumbs" aria-label="Where this is">
           <a href={hrefTo("globe")}>Globe</a>
@@ -146,7 +153,7 @@ export function HomelabPage({
       )}
 
       {selected ? (
-        <section className={here.length === 4 ? "tiles pairs" : "tiles"} aria-label={`Services on ${selected.id}`}>
+        <section className={`tiles ${rows(here.length)}`} aria-label={`Services on ${selected.id}`}>
           {here.map((service) => (
             <ServiceTile key={service.id} service={service} onChoose={onChoose} />
           ))}
@@ -175,6 +182,7 @@ export function HomelabPage({
           ))}
         </section>
       )}
+      {selected?.id === DATA_MACHINE && <Datasets />}
       {!selected && <Hardware health={(id) => node(id)?.health} />}
     </main>
   );

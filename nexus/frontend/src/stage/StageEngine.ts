@@ -106,14 +106,14 @@ export class StageEngine {
   // Wider than the rack's, to hold more stars.
   private readonly spaceCamera = new PerspectiveCamera(48, 1, 0.1, 60);
   private readonly sky: ReturnType<typeof createSky>;
-  private inSpace = false;
+  private skyShown = false;
   private rack: Rack | null = null;
   private rackSlot: RackSlot | null = null;
   private hoveredMachine: string | null = null;
   // Where the camera stands around the rack: 0 for all of it, 1 for one machine.
   private closeness = 0;
-  private dark = true;
   private frameRequest = 0;
+  private drawnAt = 0;
 
   // Throws when the browser cannot give a WebGL 2 context.
   constructor(host: HTMLElement, slots: Set<ModelSlot>, calm: boolean) {
@@ -141,7 +141,7 @@ export class StageEngine {
     this.space.add(this.sky.backdrop, this.sky.stars);
     this.resize();
     addEventListener("resize", this.resize);
-    this.setLight(false, true);
+    this.setSunlit(false);
   }
 
   dispose() {
@@ -158,28 +158,25 @@ export class StageEngine {
     this.frameRequest = requestAnimationFrame(this.draw);
   }
 
-  // `sunlit` is how the objects are lit, `darkPage` what stands behind them. They differ in space,
-  // which is dark at noon as well.
-  setLight(sunlit: boolean, darkPage: boolean) {
-    this.dark = darkPage;
+  // Day and night only move the sun: it is strong and a little warm, the night has only the sky.
+  setSunlit(sunlit: boolean) {
     const [toolLight, roomLight] = this.lights;
-    toolLight.intensity = sunlit ? 1.7 : 1.1;
-    this.flat.environmentIntensity = sunlit ? 1.05 : 0.8;
-    // The rack stands in the open: the sun is strong and a little warm, the night has only the sky.
+    toolLight.intensity = sunlit ? 2.6 : 0.9;
     roomLight.intensity = sunlit ? 5 : 0.5;
-    roomLight.color.set(sunlit ? "#ffeccd" : "#b9c8ff");
+    for (const light of this.lights) light.color.set(sunlit ? "#ffeccd" : "#b9c8ff");
+    this.flat.environmentIntensity = sunlit ? 1.05 : 0.7;
     this.room.environmentIntensity = sunlit ? 1.1 : 0.5;
     this.mist.forEach((layer, index) => {
       layer.material.opacity = (sunlit ? 1 : 0.6) * (1 - index * 0.28);
     });
-    for (const tool of this.tools.values()) tool.setDark(darkPage);
   }
 
-  // Stars behind the page, as behind the globe. They come in slowly, since the globe's faded out.
-  setSpace(inSpace: boolean) {
-    if (inSpace && !this.inSpace) this.sky.uniforms.shown.value = 0;
-    this.inSpace = inSpace;
-    if (inSpace) this.wake();
+  // Stars behind the page, as behind the globe, which has its own. They come in slowly, since the
+  // globe's faded out.
+  setSky(shown: boolean) {
+    if (shown && !this.skyShown) this.sky.uniforms.shown.value = 0;
+    this.skyShown = shown;
+    if (shown) this.wake();
   }
 
   setRack(slot: RackSlot | null) {
@@ -235,19 +232,28 @@ export class StageEngine {
 
   private readonly draw = (now: number) => {
     const { renderer } = this;
-    renderer.clear();
-    if (this.slots.size === 0 && !this.rackSlot && !this.inSpace) return;
+    if (this.slots.size === 0 && !this.rackSlot && !this.skyShown) {
+      renderer.clear();
+      return;
+    }
     this.frameRequest = requestAnimationFrame(this.draw);
-    if (this.inSpace) this.drawSpace(now);
+    // The sky alone moves too slowly to need every frame.
+    if (this.slots.size === 0 && !this.rackSlot && now - this.drawnAt < 60) return;
+    this.drawnAt = now;
+    renderer.clear();
+    if (this.skyShown) this.drawSky(now);
     if (this.rackSlot) this.drawRack(this.rackSlot, now);
     this.drawTools(now);
   };
 
-  private drawSpace(now: number) {
+  private drawSky(now: number) {
     const { uniforms } = this.sky;
     uniforms.shown.value = mix(uniforms.shown.value, 1, this.calm ? 1 : 0.05);
     uniforms.aspect.value = innerWidth / innerHeight;
+    // The rack has mist of its own.
+    uniforms.mist.value = mix(uniforms.mist.value, this.rackSlot ? 0 : 1, this.calm ? 1 : 0.05);
     if (!this.calm) {
+      uniforms.time.value = now * 0.001;
       uniforms.drift.value.x = Math.sin(now * 0.000012) * 0.035;
       this.spaceCamera.rotation.y = now * 0.000004;
     }
@@ -265,7 +271,6 @@ export class StageEngine {
       let tool = this.tools.get(id);
       if (!tool) {
         tool = createTool(id, { base: true });
-        tool.setDark(this.dark);
         this.tools.set(id, tool);
         this.flat.add(tool.group);
       }
