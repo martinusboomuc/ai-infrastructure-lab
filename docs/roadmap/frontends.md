@@ -63,10 +63,10 @@ the keyboard alone. A phone that joins the VPN appears within five seconds.
 
 - [ ] **Decisions:** the path of a loan application and of a card payment, step by step, with the
       number of cases waiting. Nexus reads numbers only, never who the applicants are
-- [ ] **Models:** results in plain words, the versions, and the data behind each model: training,
+- [x] **Models:** results in plain words, the versions, and the data behind each model: training,
       validation, test and left-out rows, their dates and rate of positives, and every feature. The
       numbers come from the MLflow run of the version in production, not from text in the page
-- [ ] **Models, try a case:** a form with readable names and units, the answer against the
+- [x] **Models, try a case:** a form with readable names and units, the answer against the
       threshold, and what moved it
 - [ ] **Alerts:** what is firing, and the copilot's diagnoses with what it read, what it could not
       read, and who approved the message
