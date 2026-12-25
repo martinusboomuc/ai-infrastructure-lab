@@ -18,21 +18,6 @@
   font-size: 14px;
 }
 
-.status-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-}
-
-.status-dot.up {
-  background: #4ade80;
-  box-shadow: 0 0 6px #4ade80;
-}
-
-.status-dot.down {
-  background: #64748b;
-}
-
 .detail-links-heading {
   font-size: 11px;
   font-weight: 600;
@@ -55,27 +40,6 @@
   border-color: #60a5fa;
 }
 
-.app-tab {
-  background: none;
-  border: 1px solid transparent;
-  border-radius: 6px;
-  color: #94a3b8;
-  font: inherit;
-  font-size: 13px;
-  padding: 4px 10px;
-  cursor: pointer;
-}
-
-.app-tab:hover {
-  color: #e2e8f0;
-}
-
-.app-tab.active {
-  color: #e2e8f0;
-  background: #1e293b;
-  border-color: #334155;
-}
-
 .view-scroll {
   flex: 1;
   overflow-y: auto;
@@ -83,93 +47,6 @@
   display: flex;
   flex-direction: column;
   gap: 24px;
-}
-
-.service-layer-title {
-  margin: 0 0 12px;
-  font-size: 11px;
-  font-weight: 600;
-  color: #64748b;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-
-.service-card {
-  background: #1e293b;
-  border: 1px solid #334155;
-  border-radius: 10px;
-  padding: 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.service-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.service-name {
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.service-status {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 11px;
-  color: #64748b;
-}
-
-.service-status.up {
-  color: #4ade80;
-}
-
-.service-status.down {
-  color: #f87171;
-}
-
-.service-status.down .status-dot {
-  background: #f87171;
-}
-
-.service-description {
-  margin: 0;
-  font-size: 13px;
-  line-height: 1.45;
-  color: #cbd5e1;
-}
-
-.service-facts {
-  display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: 4px 12px;
-  margin: 0;
-  font-size: 12px;
-}
-
-.service-fact {
-  display: contents;
-}
-
-.service-fact dt {
-  color: #94a3b8;
-}
-
-.service-fact dd {
-  margin: 0;
-  color: #e2e8f0;
-  font-variant-numeric: tabular-nums;
-}
-
-.service-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: auto;
 }
 
 .alerts-links {
@@ -237,142 +114,10 @@
   color: #cbd5e1;
 }
 
-.app-tab:focus-visible {
-  outline: 2px solid #60a5fa;
-  outline-offset: 2px;
-}
-
 @media (max-width: 600px) {
   .view-scroll {
     padding: 16px;
   }
-}
-
-.model-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(420px, 1fr));
-  gap: 12px;
-}
-
-.model-production {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.model-gate {
-  font-size: 12px;
-  line-height: 1.45;
-  color: #94a3b8;
-  padding: 8px 10px;
-  border-left: 2px solid #334155;
-  background: #0f172a;
-  border-radius: 0 6px 6px 0;
-}
-
-.model-gate.passed {
-  border-left-color: #4ade80;
-}
-
-.model-gate.failed {
-  border-left-color: #fbbf24;
-}
-
-.model-gate strong {
-  color: #cbd5e1;
-  font-weight: 600;
-}
-
-.model-gate-promotion {
-  display: block;
-  margin-top: 4px;
-}
-
-.model-versions {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-}
-
-.model-versions th {
-  text-align: left;
-  font-weight: 600;
-  color: #64748b;
-  padding: 4px 6px;
-  border-bottom: 1px solid #334155;
-}
-
-.model-versions td {
-  color: #cbd5e1;
-  padding: 4px 6px;
-  border-bottom: 1px solid #1e293b;
-  white-space: nowrap;
-}
-
-.model-versions th {
-  white-space: nowrap;
-}
-
-/* The version table scrolls inside its card instead of overflowing it. */
-.table-scroll {
-  overflow-x: auto;
-  min-width: 0;
-}
-
-.model-card {
-  min-width: 0;
-}
-
-.model-versions .num {
-  text-align: right;
-}
-
-.model-versions a {
-  color: #60a5fa;
-  text-decoration: none;
-}
-
-@media (max-width: 520px) {
-  .model-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
-.bench {
-  max-width: 960px;
-}
-
-.bench-domains {
-  display: flex;
-  gap: 4px;
-}
-
-.bench-picker,
-.bench-field {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: 11px;
-  color: #94a3b8;
-}
-
-.bench-picker select,
-.bench-field input {
-  background: #0f172a;
-  color: #e2e8f0;
-  border: 1px solid #334155;
-  border-radius: 6px;
-  padding: 6px 8px;
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-  min-width: 0;
-}
-
-.bench-fields {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 8px;
 }
 
 .bench-note {
@@ -394,27 +139,6 @@
 .bench-send:disabled {
   background: #334155;
   cursor: progress;
-}
-
-.bench-result {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding-top: 8px;
-  border-top: 1px solid #334155;
-}
-
-.bench-decision {
-  font-size: 15px;
-  font-weight: 600;
-}
-
-.bench-decision.flag {
-  color: #fbbf24;
-}
-
-.bench-decision.pass {
-  color: #4ade80;
 }
 
 /* The incident copilot (CopilotPanel.tsx). */

@@ -217,6 +217,15 @@ export interface ModelVersion {
   mlflow_url: string;
 }
 
+// What the training run of the version in production recorded.
+export interface Evidence {
+  groups: Record<"train" | "validation" | "test", { rows: number; positive_rate: number }>;
+  // Test cases sent to a person, and how many of the real defaults or frauds were among them.
+  reviewed: number;
+  caught: number;
+  missed: number;
+}
+
 export interface Monitoring {
   performance: Partial<
     Record<
@@ -236,6 +245,8 @@ export interface BankmlModel {
   production_version: string | null;
   versions: ModelVersion[];
   monitoring: Monitoring;
+  // Null when MLflow did not give the run.
+  evidence: Evidence | null;
   error: string | null;
 }
 
@@ -248,7 +259,7 @@ export async function fetchBankmlModels(): Promise<BankmlModel[]> {
   return data.models;
 }
 
-// The test bench (mlops ADR-0025): real held-out requests with their known outcome, and a
+// A case to try (mlops ADR-0025): held-out requests with their known outcome, and a
 // prediction from the production model sent as test traffic.
 export interface Example {
   id: string;

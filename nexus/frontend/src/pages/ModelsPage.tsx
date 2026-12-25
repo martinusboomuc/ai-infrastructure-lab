@@ -1,0 +1,284 @@
+import type { CSSProperties } from "react";
+import { type BankmlModel, type Evidence, fetchBankmlModels, type ModelVersion } from "../api";
+import {
+  type Domain,
+  DOMAINS,
+  featuresOf,
+  type Group,
+  monthsOf,
+  number,
+  outOf100,
+  sentence,
+  WORDS,
+} from "../bank/words";
+import { hrefTo } from "../route";
+import { ServiceModel } from "../stage/Stage";
+import { usePolling } from "../usePolling";
+import { TryCase } from "./TryCase";
+import "./models.css";
+
+const POLL_MS = 60_000;
+// mlops ADR-0021: a version is measured in production once this many predictions have outcomes.
+const MIN_LABELED = 500;
+
+const KINDS: Record<string, string> = { scorecard: "Scorecard", lightgbm: "LightGBM" };
+const GATES: Record<string, string> = { passed: "Passed", failed: "Failed" };
+
+const day = (ms: number) =>
+  new Date(ms).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+const moment = (seconds: number) =>
+  new Date(seconds * 1000).toLocaleString("en-GB", {
+    timeZone: "Europe/Lisbon",
+    day: "numeric",
+    month: "long",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+
+function Results({ domain, model, version }: { domain: Domain; model: BankmlModel; version: ModelVersion }) {
+  const words = WORDS[domain];
+  const { performance, drift_detected, drift_last_run_s } = model.monitoring;
+  const tested = version.metrics.roc_auc;
+  const live = performance.measured === 1 ? performance.roc_auc : undefined;
+  const area = live ?? tested;
+  const { evidence } = model;
+  return (
+    <section aria-labelledby="results">
+      <h2 id="results">How good it is</h2>
+      <div className="results">
+        <div>
+          <b>{area === undefined ? "Not measured" : `${outOf100(area)} in 100`}</b>
+          <h3>Tells the two apart</h3>
+          <p>
+            {words.apart}. A guess would do it in 50.
+          </p>
+          <p>
+            {live !== undefined
+              ? `ROC-AUC ${live.toFixed(3)} on ${number(performance.n_labeled ?? 0)} replayed ${words.many}, and ${tested?.toFixed(3)} in testing.`
+              : `ROC-AUC ${tested?.toFixed(3)} in testing. Production is measured once ${MIN_LABELED} outcomes are known, and ${number(performance.n_labeled ?? 0)} are.`}
+          </p>
+        </div>
+        {evidence && <Caught domain={domain} evidence={evidence} />}
+        <div>
+          <b className={drift_detected ? "bad" : ""}>
+            {drift_detected === null ? "Not checked" : drift_detected ? "Changed" : "No change"}
+          </b>
+          <h3>In the cases it receives</h3>
+          <p>
+            {drift_detected === null
+              ? "No check of the new cases has run yet."
+              : drift_detected
+                ? `New ${words.many} no longer look like the ones it learned from.`
+                : `New ${words.many} still look like the ones it learned from.`}
+            {drift_last_run_s !== null && ` Checked on ${moment(drift_last_run_s)}.`}
+          </p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Caught({ domain, evidence }: { domain: Domain; evidence: Evidence }) {
+  const { caught: name, many, wereBad } = WORDS[domain];
+  const { groups, reviewed, caught, missed } = evidence;
+  return (
+    <div>
+      <b>{outOf100(caught / (caught + missed))} in 100</b>
+      <h3>{sentence(name)} caught</h3>
+      <p>
+        It sends the riskiest 1 in {Math.round(groups.test.rows / reviewed)} {many} to a person. In
+        testing, those held {number(caught)} of the {number(caught + missed)} {name}.
+      </p>
+      <p>
+        Of every 100 sent, {outOf100(caught / reviewed)} {wereBad}.
+      </p>
+    </div>
+  );
+}
+
+const GROUPS: { id: Group; name: string; why: string; color: string }[] = [
+  { id: "train", name: "Training", why: "The model learns from these.", color: "#8f63d8" },
+  { id: "validation", name: "Validation", why: "Used to compare settings.", color: "#1f9f9f" },
+  { id: "test", name: "Test", why: "Kept apart, to measure the result.", color: "#c9962a" },
+];
+const LEFT_OUT = "#8f9bc8";
+
+function Data({ domain, evidence }: { domain: Domain; evidence: Evidence | null }) {
+  const { data, many, wereBad } = WORDS[domain];
+  const rows = evidence && GROUPS.map(({ id }) => evidence.groups[id].rows);
+  const left = rows && data.total - rows.reduce((sum, count) => sum + count, 0);
+  const share = (count: number) => `${((count / data.total) * 100).toFixed(1)}% of the data`;
+  const color = (value: string) => ({ "--part": value }) as CSSProperties;
+  return (
+    <section aria-labelledby="data">
+      <h2 id="data">The data behind it</h2>
+      <p>
+        {number(data.total)} {many}, from{" "}
+        <a href={data.url} target="_blank" rel="noopener">
+          {data.source}
+        </a>
+        . {data.about}
+      </p>
+      {evidence && rows && left !== null ? (
+        <>
+          <div className="split" aria-hidden="true">
+            {GROUPS.map(({ id, color: value }, index) => (
+              <i key={id} style={{ ...color(value), flexGrow: rows[index] }} />
+            ))}
+            <i className="left-out" style={{ ...color(LEFT_OUT), flexGrow: left }} />
+          </div>
+          <div className="parts">
+            {GROUPS.map(({ id, name, why, color: value }) => (
+              <div key={id} style={color(value)}>
+                <h3>{name}</h3>
+                <b>{number(evidence.groups[id].rows)}</b>
+                <span>{share(evidence.groups[id].rows)}</span>
+                <p>{why}</p>
+                <p>
+                  {monthsOf(data.windows[id])}. {(evidence.groups[id].positive_rate * 100).toFixed(1)}%{" "}
+                  {wereBad}.
+                </p>
+              </div>
+            ))}
+            <div style={color(LEFT_OUT)}>
+              <h3>Left out</h3>
+              <b>{number(left)}</b>
+              <span>{share(left)}</span>
+              <p>{data.leftOut}</p>
+            </div>
+          </div>
+        </>
+      ) : (
+        <p className="missing">MLflow did not give the run of this version, so its numbers are not shown.</p>
+      )}
+    </section>
+  );
+}
+
+function Features({ domain }: { domain: Domain }) {
+  const { features, one, withheld } = WORDS[domain];
+  return (
+    <section aria-labelledby="features">
+      <h2 id="features">What it looks at</h2>
+      <p>
+        {Object.keys(featuresOf(domain)).length} facts about each {one}. {withheld}
+      </p>
+      <div className="facts">
+        {features.map(({ title, names }) => (
+          <div key={title}>
+            <h3>{title}</h3>
+            <ul>
+              {Object.entries(names).map(([id, name]) => (
+                <li key={id} title={id}>
+                  {name}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function Versions({ model }: { model: BankmlModel }) {
+  return (
+    <section aria-labelledby="versions">
+      <h2 id="versions">Versions</h2>
+      <p>
+        Every version trained so far. One reaches production only if it passes the checks, or if a
+        person accepts it and writes why.
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Version</th>
+            <th scope="col">Checks before release</th>
+            <th scope="col">ROC-AUC</th>
+            <th scope="col">Registered</th>
+          </tr>
+        </thead>
+        <tbody>
+          {model.versions.map((version) => (
+            <tr key={version.version}>
+              <th scope="row">
+                <a href={version.mlflow_url} target="_blank" rel="noopener">
+                  Version {version.version}
+                </a>
+                <span>
+                  {KINDS[version.model_type] ?? "Kind not recorded"}
+                  {version.version === model.production_version && ", in production"}
+                </span>
+              </th>
+              <td>
+                {version.gate === "failed" ? (
+                  <span className="bad">Failed</span>
+                ) : (
+                  (GATES[version.gate] ?? "Not run")
+                )}
+                {version.promotion && <span>{sentence(version.promotion)}.</span>}
+              </td>
+              <td>{version.metrics.roc_auc?.toFixed(3) ?? "–"}</td>
+              <td>{day(version.created_ms)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  );
+}
+
+// One of the bank's models: how good it is, a case to try on it, and what it was made from.
+export function ModelsPage({ domain }: { domain: Domain }) {
+  const { data: models, error } = usePolling(fetchBankmlModels, POLL_MS);
+  const words = WORDS[domain];
+  const model = models?.find((known) => known.domain === domain);
+  const version = model?.versions.find((known) => known.version === model.production_version);
+  return (
+    <main className="page inside-page models-page">
+      <section className="page-text">
+        <nav className="choices" aria-label="Models">
+          {DOMAINS.map((id) => (
+            <a key={id} href={hrefTo("models", id)} aria-current={id === domain ? "page" : undefined}>
+              {WORDS[id].cases}
+            </a>
+          ))}
+        </nav>
+        <ServiceModel id={words.object} hovered={false} />
+        <h1>{words.title}</h1>
+        <p>{model?.purpose}</p>
+        {version && (
+          <>
+            <dl className="figures">
+              <dt>In use</dt>
+              <dd>Version {version.version}</dd>
+              <dt>Kind</dt>
+              <dd>{KINDS[version.model_type] ?? "Not recorded"}</dd>
+              <dt>Registered</dt>
+              <dd>{day(version.created_ms)}</dd>
+            </dl>
+            <div className="doors">
+              <a href={version.mlflow_url} target="_blank" rel="noopener">
+                Open in MLflow
+              </a>
+            </div>
+          </>
+        )}
+      </section>
+      <div className="inside-content">
+        {!models && (
+          <p role="status">
+            {error ? `Nexus did not answer: ${error}.` : "Asking MLflow for the models."}
+          </p>
+        )}
+        {model?.error && <p role="status">MLflow did not answer: {model.error}.</p>}
+        {model && !model.error && !version && <p>No version is in production.</p>}
+        {model && version && <Results domain={domain} model={model} version={version} />}
+        <TryCase domain={domain} />
+        {model && version && <Data domain={domain} evidence={model.evidence} />}
+        <Features domain={domain} />
+        {model && model.versions.length > 0 && <Versions model={model} />}
+      </div>
+    </main>
+  );
+}

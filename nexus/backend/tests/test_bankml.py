@@ -1,0 +1,100 @@
+"""What the Models page says about the version in production, and when MLflow cannot say it."""
+
+from __future__ import annotations
+
+import asyncio
+
+import httpx
+import pytest
+
+from app import bankml
+
+RUN = {
+    "train_rows": 700.0,
+    "train_positive_rate": 0.08,
+    "validation_rows": 200.0,
+    "validation_positive_rate": 0.07,
+    "test_rows": 100.0,
+    "test_positive_rate": 0.06,
+    "test_true_positive": 4.0,
+    "test_false_positive": 6.0,
+    "test_false_negative": 2.0,
+}
+
+
+@pytest.fixture
+def mlflow(monkeypatch):
+    """A registry with two versions, the older one in production. A test changes the run."""
+    state = {"metrics": dict(RUN), "aliases": [{"alias": "production", "version": "1"}], "asked": 0}
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        path = request.url.path
+        if path.endswith("model-versions/search"):
+            versions = [{"version": v, "run_id": f"run-{v}"} for v in ("1", "2")]
+            return httpx.Response(200, json={"model_versions": versions})
+        if path.endswith("registered-models/get"):
+            return httpx.Response(200, json={"registered_model": {"aliases": state["aliases"]}})
+        if path.endswith("runs/get"):
+            state["asked"] += 1
+            assert request.url.params["run_id"] == "run-1"
+            if state["metrics"] is None:
+                return httpx.Response(500)
+            metrics = [{"key": k, "value": v} for k, v in state["metrics"].items()]
+            return httpx.Response(200, json={"run": {"data": {"metrics": metrics}}})
+        return httpx.Response(200, json={"data": {"result": []}})
+
+    client = httpx.AsyncClient
+    monkeypatch.setattr(
+        bankml.httpx,
+        "AsyncClient",
+        lambda **_: client(transport=httpx.MockTransport(answer)),
+    )
+    monkeypatch.setattr(bankml, "DOMAINS", {"credit": bankml.DOMAINS["credit"]})
+    monkeypatch.setattr(bankml, "_evidence_cache", {})
+    return state
+
+
+def model() -> bankml.Model:
+    return asyncio.run(bankml.get_models())[0]
+
+
+def test_the_numbers_are_those_of_the_run_in_production(mlflow):
+    evidence = model().evidence
+    assert {name: group.rows for name, group in evidence.groups.items()} == {
+        "train": 700,
+        "validation": 200,
+        "test": 100,
+    }
+    assert evidence.groups["test"].positive_rate == 0.06
+    assert (evidence.reviewed, evidence.caught, evidence.missed) == (10, 4, 2)
+
+
+def test_a_run_is_read_once(mlflow):
+    assert model().evidence == model().evidence
+    assert mlflow["asked"] == 1
+
+
+@pytest.mark.parametrize("metrics", [None, {"train_rows": 700.0}])
+def test_a_run_that_does_not_say_leaves_the_rest_of_the_page(mlflow, metrics):
+    mlflow["metrics"] = metrics
+    found = model()
+    assert found.evidence is None
+    assert found.error is None and found.production_version == "1"
+
+
+def test_nothing_in_production(mlflow):
+    mlflow["aliases"] = []
+    found = model()
+    assert found.production_version is None and found.evidence is None
+    assert [v.version for v in found.versions] == ["2", "1"]
+
+
+def test_a_card_number_reaches_the_browser_whole(monkeypatch):
+    raw = '{"examples": [{"outcome": 1, "request": {"card_id": 4587657402165341815}}]}'
+    transport = httpx.MockTransport(lambda _: httpx.Response(200, text=raw))
+    client = httpx.AsyncClient
+    monkeypatch.setattr(bankml.httpx, "AsyncClient", lambda **_: client(transport=transport))
+    monkeypatch.setattr(bankml, "_examples_cache", {})
+    monkeypatch.setenv("BANKML_EXAMPLES_URL_FRAUD", "https://example.test/fraud.json")
+    example = asyncio.run(bankml.get_examples("fraud"))["examples"][0]
+    assert example == {"outcome": 1, "request": {"card_id": "4587657402165341815"}}

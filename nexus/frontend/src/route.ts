@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { type Domain, domainOf, WORDS } from "./bank/words";
 import { INSIDE_NAMES, type Inside, insideOf } from "./inside";
 
 // The page is in the address after the #, so the browser's back button and a shared link work.
@@ -11,31 +12,38 @@ export interface Route {
   machine: string | null;
   // Under a machine, the service shown from the inside.
   inside: Inside | null;
+  // Under models, the one that is open.
+  model: Domain;
 }
 
 export function parseRoute(hash: string): Route {
-  const [name, machine, inside] = hash.replace(/^#\/?/, "").split("/");
+  const [name, second, third] = hash.replace(/^#\/?/, "").split("/");
   const page = PAGES.find((known) => known === name) ?? "globe";
-  const open = (page === "homelab" && machine) || null;
-  return { page, machine: open, inside: open ? insideOf(inside) : null };
+  const machine = (page === "homelab" && second) || null;
+  return {
+    page,
+    machine,
+    inside: machine ? insideOf(third) : null,
+    model: (page === "models" && domainOf(second)) || "credit",
+  };
 }
 
-export function hrefTo(page: Page, machine?: string, inside?: Inside): string {
+export function hrefTo(page: Page, second?: string, inside?: Inside): string {
   if (page === "globe") return "#/";
-  return `#/${[page, machine, inside].filter(Boolean).join("/")}`;
+  return `#/${[page, second, inside].filter(Boolean).join("/")}`;
 }
 
-const NAMES: Record<Page, string | null> = {
+const NAMES: Record<Exclude<Page, "models">, string | null> = {
   globe: null,
   homelab: "Homelab",
   azure: "Azure",
-  models: "Models",
   alerts: "Alerts",
   services: "Services",
 };
 
 // What the browser's tab and history call the page.
-export function titleOf({ page, machine, inside }: Route): string {
+export function titleOf({ page, machine, inside, model }: Route): string {
+  if (page === "models") return `${WORDS[model].title} | Nexus`;
   const name = inside ? `${INSIDE_NAMES[inside]} on ${machine}` : (machine ?? NAMES[page]);
   return name ? `${name} | Nexus` : "Nexus";
 }
