@@ -438,3 +438,16 @@ export async function reviewRun(
   }
   return response.json();
 }
+
+// How many loan applications are in each stage of the Credit desk, which answers this itself
+// (docs/decisions/0025). Numbers only: Nexus never learns whose they are.
+export type Stage = "New" | "Scored" | "Decided" | "Letter sent";
+export type StageNumbers = Record<Stage, { count: number; oldest: string | null }>;
+
+export async function fetchStageNumbers(): Promise<StageNumbers> {
+  const response = await fetch("/desk/api/numbers");
+  if (!response.ok) {
+    throw new Error(await detailOf(response));
+  }
+  return (await response.json()).stages;
+}

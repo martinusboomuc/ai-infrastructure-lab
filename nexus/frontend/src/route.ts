@@ -3,7 +3,7 @@ import { type Domain, domainOf, WORDS } from "./bank/words";
 import { INSIDE_NAMES, type Inside, insideOf } from "./inside";
 
 // The page is in the address after the #, so the browser's back button and a shared link work.
-export const PAGES = ["globe", "homelab", "azure", "models", "alerts", "services"] as const;
+export const PAGES = ["globe", "homelab", "azure", "decisions", "models", "alerts", "services"] as const;
 export type Page = (typeof PAGES)[number];
 
 export interface Route {
@@ -12,8 +12,8 @@ export interface Route {
   machine: string | null;
   // Under a machine, the service shown from the inside.
   inside: Inside | null;
-  // Under models, the one that is open.
-  model: Domain;
+  // Under decisions and models, whether it is about loans or card payments.
+  domain: Domain;
 }
 
 export function parseRoute(hash: string): Route {
@@ -24,7 +24,7 @@ export function parseRoute(hash: string): Route {
     page,
     machine,
     inside: machine ? insideOf(third) : null,
-    model: (page === "models" && domainOf(second)) || "credit",
+    domain: ((page === "models" || page === "decisions") && domainOf(second)) || "credit",
   };
 }
 
@@ -33,7 +33,7 @@ export function hrefTo(page: Page, second?: string, inside?: Inside): string {
   return `#/${[page, second, inside].filter(Boolean).join("/")}`;
 }
 
-const NAMES: Record<Exclude<Page, "models">, string | null> = {
+const NAMES: Record<Exclude<Page, "decisions" | "models">, string | null> = {
   globe: null,
   homelab: "Homelab",
   azure: "Azure",
@@ -42,8 +42,9 @@ const NAMES: Record<Exclude<Page, "models">, string | null> = {
 };
 
 // What the browser's tab and history call the page.
-export function titleOf({ page, machine, inside, model }: Route): string {
-  if (page === "models") return `${WORDS[model].title} | Nexus`;
+export function titleOf({ page, machine, inside, domain }: Route): string {
+  if (page === "decisions") return `${WORDS[domain].cases} | Nexus`;
+  if (page === "models") return `${WORDS[domain].title} | Nexus`;
   const name = inside ? `${INSIDE_NAMES[inside]} on ${machine}` : (machine ?? NAMES[page]);
   return name ? `${name} | Nexus` : "Nexus";
 }

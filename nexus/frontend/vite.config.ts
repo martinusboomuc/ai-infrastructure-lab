@@ -14,6 +14,14 @@ export default defineConfig({
     // token of whoever ran `az login` (nexus/README.md). It stays in this process: the browser
     // never gets it.
     proxy: {
+      // The numbers of the Decisions page come from the Credit desk (docs/decisions/0025).
+      '/desk/api': {
+        target: process.env.CREDIT_DESK_TARGET ?? process.env.NEXUS_API_TARGET ?? 'http://localhost:3000',
+        changeOrigin: true,
+        headers: process.env.NEXUS_TOKEN
+          ? { Authorization: `Bearer ${process.env.NEXUS_TOKEN}` }
+          : undefined,
+      },
       '/api': {
         target: process.env.NEXUS_API_TARGET ?? 'http://localhost:8000',
         changeOrigin: true,
