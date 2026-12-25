@@ -1,0 +1,499 @@
+/* The Models page: a look inside each of the bank's two models, on the layout of inside-page */
+.models-page {
+  --raises: #e0557f;
+  --lowers: #25a6a8;
+}
+
+.models-page .inside-content {
+  max-width: 1040px;
+}
+
+.models-page .inside-content section + section {
+  margin-top: 88px;
+}
+
+.models-page h3 {
+  margin: 0;
+  font-size: 21px;
+  line-height: 1.3;
+}
+
+.models-page button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.models-page .missing {
+  margin-top: 24px;
+}
+
+.choices {
+  display: flex;
+  gap: 24px;
+  margin-bottom: 26px;
+}
+
+.choices a {
+  padding-bottom: 4px;
+  border-bottom: 1px solid transparent;
+  color: var(--soft);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.choices a:is(:hover, [aria-current]) {
+  color: var(--ink);
+}
+
+.choices a[aria-current] {
+  border-color: currentColor;
+}
+
+/* How good it is */
+.results {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 40px clamp(28px, 4vw, 56px);
+  margin-top: 26px;
+}
+
+.results b {
+  display: block;
+  margin-bottom: 10px;
+  font-size: 44px;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.results b.bad {
+  color: var(--bad);
+}
+
+.models-page .results p {
+  margin-top: 4px;
+  font-size: 17px;
+}
+
+/* Try a case */
+.try {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(280px, 0.8fr);
+  gap: 32px clamp(36px, 5vw, 64px);
+  margin-top: 28px;
+}
+
+.case {
+  display: flex;
+  align-items: baseline;
+  gap: 22px;
+  margin-bottom: 26px;
+}
+
+.case button,
+.ask button[type="button"] {
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 5px;
+}
+
+.case button:hover,
+.ask button[type="button"]:hover {
+  text-decoration-color: currentColor;
+}
+
+/* The same width for "Case 1" and "Case 50", so Next stays under the pointer. */
+.case span {
+  min-width: 7.2em;
+  color: var(--soft);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.try fieldset {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px 24px;
+  min-width: 0;
+  margin: 0 0 34px;
+  padding: 0;
+  border: 0;
+}
+
+.try legend {
+  margin-bottom: 14px;
+  padding: 0;
+  font-size: 21px;
+}
+
+.try label > span:first-child {
+  display: block;
+  margin-bottom: 5px;
+  color: var(--soft);
+  font-size: 16px;
+}
+
+.try .whole {
+  grid-column: 1 / -1;
+}
+
+.try :is(select, input:not([type="range"])) {
+  width: 100%;
+  height: 46px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #0b1126;
+  color: inherit;
+  font: inherit;
+}
+
+.try :is(select, input):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.try input:user-invalid {
+  border-color: var(--bad);
+}
+
+.with-unit {
+  position: relative;
+  display: block;
+}
+
+.with-unit i {
+  position: absolute;
+  top: 0;
+  right: 14px;
+  color: var(--soft);
+  font-style: normal;
+  line-height: 46px;
+  pointer-events: none;
+}
+
+.with-unit:has(i) input {
+  padding-right: 60px !important;
+  appearance: textfield;
+}
+
+.with-unit:has(i) input::-webkit-inner-spin-button {
+  display: none;
+}
+
+.slider {
+  display: grid;
+  grid-template-columns: 1fr 76px;
+  align-items: center;
+  gap: 16px;
+}
+
+.slider input {
+  width: 100%;
+  height: 26px;
+  margin: 0;
+  accent-color: #8f63d8;
+}
+
+.slider output {
+  font-variant-numeric: tabular-nums;
+}
+
+.models-page .try .history {
+  margin-bottom: 24px;
+  font-size: 17px;
+}
+
+.ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 24px;
+}
+
+.ask button[type="submit"] {
+  padding: 11px 28px;
+  border-radius: 99px;
+  background: var(--ink);
+  color: var(--ground);
+  font-size: 19px;
+}
+
+.ask button[type="submit"]:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.answer {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  min-height: 420px;
+  padding-left: 36px;
+  border-left: 1px solid var(--line);
+}
+
+.models-page .answer .score {
+  margin-top: 10px;
+  color: var(--ink);
+  font-size: clamp(48px, 6vw, 80px);
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.models-page .answer .long {
+  font-size: clamp(40px, 3.6vw, 56px);
+}
+
+.scale {
+  margin-top: 30px;
+}
+
+.scale div {
+  position: relative;
+  height: 10px;
+  border-radius: 9px;
+  background: linear-gradient(90deg, var(--lowers) var(--limit), var(--raises) var(--limit));
+}
+
+.scale i {
+  position: absolute;
+  top: -8px;
+  bottom: -8px;
+  left: var(--limit);
+  width: 2px;
+  background: var(--ink);
+}
+
+.scale b {
+  position: absolute;
+  top: -8px;
+  left: clamp(4px, var(--case), 100% - 4px);
+  width: 26px;
+  height: 26px;
+  margin-left: -13px;
+  border: 7px solid var(--ink);
+  border-radius: 50%;
+  background: var(--ground);
+}
+
+.models-page .scale p {
+  margin-top: 14px;
+  padding-left: min(var(--limit), 100% - 190px);
+  font-size: 16px;
+}
+
+.answer h4 {
+  margin: 30px 0 8px;
+  font-size: 19px;
+  font-weight: 400;
+}
+
+.reasons {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reasons li {
+  position: relative;
+  padding: 6px 0;
+}
+
+.reasons li > span,
+.reasons i {
+  display: block;
+}
+
+.reasons i {
+  height: 8px;
+  margin-top: 4px;
+  border-radius: 3px;
+}
+
+/* Each side has its half, from the middle outwards. */
+.reasons .raises {
+  margin-left: 50%;
+}
+
+.reasons .raises i {
+  background: var(--raises);
+}
+
+.reasons .lowers {
+  margin-right: 50%;
+  text-align: right;
+}
+
+.reasons .lowers i {
+  margin-left: auto;
+  background: var(--lowers);
+}
+
+.models-page .ends {
+  display: flex;
+  justify-content: space-between;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  font-size: 16px;
+}
+
+.models-page .answer .end {
+  margin-top: 26px;
+}
+
+/* The data behind it */
+.split {
+  display: flex;
+  gap: 3px;
+  height: 24px;
+  margin: 28px 0 24px;
+}
+
+.split i {
+  min-width: 4px;
+  border-radius: 4px;
+  background: var(--part);
+}
+
+.split .left-out {
+  background: repeating-linear-gradient(135deg, var(--part) 0 2px, transparent 2px 7px);
+}
+
+.parts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 32px;
+}
+
+.parts h3::before {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 10px;
+  border-radius: 2px;
+  background: var(--part);
+  content: "";
+}
+
+.parts b {
+  display: block;
+  margin-top: 4px;
+  font-size: 30px;
+  line-height: 1.3;
+}
+
+.parts span {
+  color: var(--soft);
+}
+
+.models-page .results p + p {
+  margin-top: 10px;
+}
+
+.models-page .parts p {
+  margin-top: 10px;
+  font-size: 17px;
+}
+
+.models-page .parts p + p {
+  margin-top: 4px;
+}
+
+/* What it looks at */
+.facts {
+  columns: 3;
+  column-gap: clamp(28px, 4vw, 56px);
+  margin-top: 28px;
+}
+
+.facts > div {
+  margin-bottom: 30px;
+  break-inside: avoid;
+}
+
+.facts h3 {
+  margin-bottom: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line);
+}
+
+.facts ul {
+  margin: 0;
+  padding: 0;
+  color: var(--soft);
+  line-height: 1.65;
+  list-style: none;
+}
+
+/* Versions */
+.models-page td:nth-child(2) {
+  max-width: 420px;
+  text-align: left;
+  white-space: normal;
+}
+
+.models-page thead th:nth-child(2) {
+  text-align: left;
+}
+
+.models-page table a {
+  text-decoration-color: var(--line);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 5px;
+}
+
+@media (max-width: 1149px) {
+  .answer {
+    min-height: 0;
+  }
+}
+
+@media (max-width: 900px) {
+  .results,
+  .try {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .results p {
+    max-width: 56ch;
+  }
+
+  .models-page .answer {
+    position: static;
+    padding: 28px 0 0;
+    border-top: 1px solid var(--line);
+    border-left: 0;
+  }
+
+  .parts {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .facts {
+    columns: 2;
+  }
+}
+
+@media (max-width: 560px) {
+  .try fieldset {
+    gap: 16px;
+  }
+
+  .facts {
+    columns: 1;
+  }
+
+  .parts b {
+    font-size: 26px;
+  }
+
+  /* The date is the least of it, and is in MLflow. */
+  .models-page :is(th, td):nth-child(4) {
+    display: none;
+  }
+}

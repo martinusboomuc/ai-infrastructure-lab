@@ -63,4 +63,9 @@ export const BRANDS: Record<string, Brand> = {
   cloudflare: mark(siCloudflare),
   tailscale: mark(siTailscale, INK),
 };
+// What the two models decide about, for the Models page.
+export const SUBJECTS: Record<string, Brand> = {
+  "loan-application": object("sheet", "#6a4bb0"),
+  "card-payment": object("card", "#1f8f9f"),
+};
 export const UNKNOWN_BRAND = object("container", "#8b93b5");

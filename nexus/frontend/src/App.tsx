@@ -2,11 +2,11 @@ import { useCallback, useState } from "react";
 import { AlertsView } from "./AlertsView";
 import { focusPage, useArrival } from "./arrival";
 import { fetchServices, fetchTopology, type Service } from "./api";
-import { BankmlView } from "./BankmlView";
 import { GlobePage } from "./globe/GlobePage";
 import { LIGHT_MODES, useLight } from "./light";
 import { AzurePage } from "./pages/AzurePage";
 import { HomelabPage } from "./pages/HomelabPage";
+import { ModelsPage } from "./pages/ModelsPage";
 import { InsidePage } from "./pages/InsidePage";
 import { ServicesPage } from "./pages/ServicesPage";
 import { hrefTo, type Page, useRoute } from "./route";
@@ -33,23 +33,25 @@ const TABS: { page: Page; name: string; holds: Page[] }[] = [
   { page: "services", name: "Services", holds: ["services"] },
 ];
 
-// Models and Alerts still have their first design, with nothing for the sun to light.
-const FIRST_DESIGN: Page[] = ["models", "alerts"];
+// The pages that show services, so they wait for the catalog.
+const SHOWS_SERVICES: Page[] = ["globe", "homelab", "azure", "services"];
 
 function App() {
   const route = useRoute();
-  const { page, machine, inside } = route;
+  const { page, machine, inside, model } = route;
   useArrival(route);
   const { mode, setMode, dark } = useLight();
   const onGlobe = page === "globe";
-  const firstDesign = FIRST_DESIGN.includes(page);
+  // Alerts still has its first design, with nothing for the sun to light.
+  const firstDesign = page === "alerts";
+  const showsServices = SHOWS_SERVICES.includes(page);
 
   const topology = usePolling(
     fetchTopology,
     onGlobe ? PRESENCE_POLL_MS : HEALTH_POLL_MS,
     onGlobe || page === "homelab",
   );
-  const catalog = usePolling(fetchServices, CATALOG_POLL_MS, !firstDesign);
+  const catalog = usePolling(fetchServices, CATALOG_POLL_MS, showsServices);
   const services = catalog.data ?? NONE;
 
   // A card belongs to the page it was opened on.
@@ -65,7 +67,7 @@ function App() {
   );
   const close = useCallback(() => setChosen(null), []);
 
-  const waiting = !onGlobe && !firstDesign && !catalog.data;
+  const waiting = !onGlobe && showsServices && !catalog.data;
 
   return (
     <StageProvider sunlit={!dark} sky={!onGlobe}>
@@ -127,11 +129,7 @@ function App() {
       )}
       {!waiting && page === "azure" && <AzurePage services={services} onChoose={choose} />}
       {!waiting && page === "services" && <ServicesPage services={services} />}
-      {page === "models" && (
-        <main className="app">
-          <BankmlView />
-        </main>
-      )}
+      {page === "models" && <ModelsPage key={model} domain={model} />}
       {page === "alerts" && (
         <main className="app">
           <AlertsView />

@@ -40,6 +40,8 @@ DOMAINS = {
     ),
 }
 _METRICS = ("pr_auc", "roc_auc", "recall_at_target_fpr", "expected_cost")
+# The parts the data was split into, in time order (mlops/configs).
+_GROUPS = ("train", "validation", "test")
 _PERFORMANCE = ("measured", "n_labeled", "n_positive", "roc_auc", "test_roc_auc", "roc_auc_drop")
 
 
@@ -55,6 +57,25 @@ class ModelVersion:
     metrics: dict[str, float]
     description: str
     mlflow_url: str
+    run_id: str
+
+
+@dataclass
+class Group:
+    rows: int
+    positive_rate: float
+
+
+@dataclass
+class Evidence:
+    """What the training run of the production version recorded about its data and its test."""
+
+    groups: dict[str, Group]
+    # Test cases the model sends to a person at the threshold it serves with, and how many of the
+    # real defaults or frauds were among them.
+    reviewed: int
+    caught: int
+    missed: int
 
 
 @dataclass
@@ -73,6 +94,7 @@ class Model:
     production_version: str | None
     versions: list[ModelVersion]
     monitoring: Monitoring
+    evidence: Evidence | None = None
     error: str | None = None
 
 
@@ -103,6 +125,7 @@ def _version(name: str, raw: dict) -> ModelVersion:
         metrics=metrics,
         description=raw.get("description", ""),
         mlflow_url=f"{MLFLOW_URL}/#/models/{name}/versions/{raw['version']}",
+        run_id=raw.get("run_id", ""),
     )
 
 
@@ -133,12 +156,10 @@ async def _gauges(client: httpx.AsyncClient, expr: str) -> list[dict]:
     return response.json()["data"]["result"]
 
 
-async def _monitoring(client: httpx.AsyncClient, domain: str, version: str | None) -> Monitoring:
+async def _monitoring(client: httpx.AsyncClient, domain: str, version: str) -> Monitoring:
     """The production version's own gauges only: after a promotion, the old version's values
     describe a model that no longer serves."""
     monitoring = Monitoring()
-    if version is None:
-        return monitoring
     names = "|".join(f"bankml_performance_{name}" for name in _PERFORMANCE)
     selector = f'{{__name__=~"{names}",domain="{domain}",model_version="{version}"}}'
     drift = f'bankml_drift_dataset_drift{{domain="{domain}"}}'
@@ -159,6 +180,34 @@ async def _monitoring(client: httpx.AsyncClient, domain: str, version: str | Non
     return monitoring
 
 
+# A finished run never changes, so each is read once.
+_evidence_cache: dict[str, Evidence] = {}
+
+
+async def _evidence(client: httpx.AsyncClient, run_id: str) -> Evidence | None:
+    if run_id in _evidence_cache:
+        return _evidence_cache[run_id]
+    try:
+        response = await client.get(
+            f"{MLFLOW_API_URL}/api/2.0/mlflow/runs/get", params={"run_id": run_id}
+        )
+        response.raise_for_status()
+        metrics = {m["key"]: m["value"] for m in response.json()["run"]["data"]["metrics"]}
+        evidence = Evidence(
+            groups={
+                name: Group(int(metrics[f"{name}_rows"]), float(metrics[f"{name}_positive_rate"]))
+                for name in _GROUPS
+            },
+            reviewed=int(metrics["test_true_positive"] + metrics["test_false_positive"]),
+            caught=int(metrics["test_true_positive"]),
+            missed=int(metrics["test_false_negative"]),
+        )
+    except (httpx.HTTPError, KeyError, ValueError):
+        return None
+    _evidence_cache[run_id] = evidence
+    return evidence
+
+
 async def _model(client: httpx.AsyncClient, domain: str) -> Model:
     title, purpose = DOMAINS[domain]
     name = f"{domain}-champion"
@@ -166,9 +215,13 @@ async def _model(client: httpx.AsyncClient, domain: str) -> Model:
         versions = await _versions(client, name)
     except httpx.HTTPError as exc:
         return Model(domain, title, purpose, name, None, [], Monitoring(), error=str(exc))
-    production = next((v.version for v in versions if "production" in v.aliases), None)
-    monitoring = await _monitoring(client, domain, production)
-    return Model(domain, title, purpose, name, production, versions, monitoring)
+    production = next((v for v in versions if "production" in v.aliases), None)
+    if production is None:
+        return Model(domain, title, purpose, name, None, versions, Monitoring())
+    monitoring, evidence = await asyncio.gather(
+        _monitoring(client, domain, production.version), _evidence(client, production.run_id)
+    )
+    return Model(domain, title, purpose, name, production.version, versions, monitoring, evidence)
 
 
 async def get_models() -> list[Model]:
@@ -200,6 +253,13 @@ def _examples_url(domain: str) -> str:
     return os.environ.get(f"BANKML_EXAMPLES_URL_{domain.upper()}", "")
 
 
+def _whole(digits: str) -> int | str:
+    """A browser rounds whole numbers above 2**53, and a card number is longer. The BankML API
+    accepts one written as text."""
+    value = int(digits)
+    return digits if abs(value) > 2**53 else value
+
+
 async def get_examples(domain: str) -> dict:
     """`{domain, id_field, examples: [{id, outcome, request}]}`, cached for an hour."""
     if domain not in DOMAINS:
@@ -217,7 +277,7 @@ async def get_examples(domain: str) -> dict:
             response.raise_for_status()
         except httpx.HTTPError as exc:
             raise TestBenchError(502, f"could not read the {domain} examples: {exc}") from exc
-    examples = response.json()
+    examples = json.loads(response.text, parse_int=_whole)
     _examples_cache[domain] = (now, examples)
     return examples
 

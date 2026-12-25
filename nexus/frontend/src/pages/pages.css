@@ -4,6 +4,8 @@
   inset: 0;
   overflow-y: auto;
   padding: 128px var(--edge) 96px;
+  /* What is scrolled to, or reached with the keyboard, stops under the header and not behind it. */
+  scroll-padding: 128px 0 40px;
   color: var(--ink);
   font: 18px/1.5 var(--nexus-font);
 }

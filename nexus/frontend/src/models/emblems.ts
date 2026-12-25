@@ -85,6 +85,23 @@ const BUILD = {
       group.add(mesh(box(width, 0.045, 0.03, 0.01), main, -0.27 + width / 2, y, 0.045));
     }
   },
+  card(group: Group, main: Material) {
+    const card = new Group();
+    const light = surface("#d3daf0");
+    card.add(
+      mesh(box(1.04, 0.66, 0.05, 0.025), main),
+      mesh(box(0.17, 0.13, 0.03, 0.012), surface("#e0b655"), -0.32, 0.08, 0.026),
+    );
+    for (const x of [-0.31, -0.1, 0.11, 0.32]) {
+      card.add(mesh(box(0.15, 0.04, 0.02, 0.008), light, x, -0.11, 0.026));
+    }
+    card.add(mesh(box(0.36, 0.035, 0.02, 0.008), light, -0.205, -0.22, 0.026));
+    for (const x of [0.27, 0.36]) {
+      card.add(mesh(new TorusGeometry(0.07, 0.014, 10, 40), light, x, 0.19, 0.028));
+    }
+    card.rotation.z = 0.12;
+    group.add(card);
+  },
   key(group: Group, main: Material) {
     const key = new Group();
     key.add(

@@ -83,30 +83,35 @@ production version, its test ROC-AUC, and its live ROC-AUC on replayed applicant
 outcomes, or how many of the 500 needed have arrived (mlops ADR-0021). The backend reads them from the gauges the performance job pushes.
 The Models page shows the same gauges.
 
-The **Models** page shows each model the bank runs, Credit Risk and Fraud
-Detection. For each one it shows:
+The **Models** page (`frontend/src/pages/ModelsPage.tsx`) has one side for loan applications and one
+for card payments. For the model that decides each it shows:
 
-- what the model decides;
-- which version serves, with its test metrics;
-- whether that version passed the promotion gate, or failed it and was promoted by hand with a
-  written reason (mlops ADR-0024);
-- its live ROC-AUC, or how far it is from being measured;
-- whether its inputs drifted;
-- every registered version, with its aliases and a link to it in MLflow.
+- **How good it is, in plain words:** how often it tells a good case from a bad one, how many
+  defaults or frauds are among the cases it sends to a person, and whether new cases still look like
+  the ones it learned from. In production it is measured on replayed cases with a known outcome.
+- **A case to try** (mlops ADR-0025), described below.
+- **The data behind it:** how many rows were for training, validation and test, how many were left
+  out, and why, with their dates and their share of defaults or frauds.
+- **Every fact it looks at,** by a readable name.
+- **Every version,** with its checks before release and the reason it was promoted (mlops ADR-0024).
 
-The backend reads the MLflow registry over the LAN (`MLFLOW_API_URL`) and the monitoring gauges
-from Prometheus. It only reads; promotion stays a command run on `docker-01`.
+The numbers are those of the MLflow run that made the version in production. The backend reads the
+registry and the run over the LAN (`MLFLOW_API_URL`), and the monitoring gauges from Prometheus. It
+only reads; promotion stays a command run on `docker-01`. The dates and the names are in
+`frontend/src/bank/words.ts`, and a test compares them with `mlops/configs`, so a model with a new
+feature fails the build until the page has a name for it.
 
-Below the models is a test bench (mlops ADR-0025). It offers 50 real held-out applicants or
-transactions per model, each with what actually happened to it. Any field can be changed before
-sending the case to the production model. The result shows the score, the threshold, the
-decision and the reason codes.
+The form offers 50 held-out applications or payments per model. Its fields have the words and units
+of the bank (`frontend/src/bank/form.ts`): an age in years, where the data counts days, and a
+distance from home, where it has coordinates. What is not changed is sent exactly as recorded. The
+answer shows the score against the limit for a review, what moved it and in which direction, and how
+the case really ended.
 
 - **The requests go through the backend,** with the `nexus` API key from the Secret
   `bankml-api-key`, and as `X-Traffic-Source: test`, which drift and performance monitoring skip.
 - **The browser never holds a key.**
 - **The examples are read through a read-only SAS URL per domain,** from the Secret
-  `bankml-examples`. Both Secrets are optional: without them the bench says what is missing.
+  `bankml-examples`. Both Secrets are optional: without them the page says what is missing.
 
 ## Who may do what
 
@@ -116,7 +121,7 @@ the sign-in and passes on the person's Entra ID token. The backend verifies that
 request: signature, audience, issuer, expiry and role (`backend/app/auth.py`). A request that
 reaches the backend some other way gets a 401.
 
-- **Analyst and administrator:** every page, and the test bench.
+- **Analyst and administrator:** every page, and trying a case.
 - **Administrator only:** starting the copilot, and approving or rejecting its message. The run
   records the names, taken from the token and never from the request.
 - **The copilot's tools** read as an analyst, with a token the backend makes for itself at every

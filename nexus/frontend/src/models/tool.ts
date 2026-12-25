@@ -7,7 +7,7 @@ import {
   Vector3,
 } from "three";
 import { SVGLoader } from "three/examples/jsm/loaders/SVGLoader.js";
-import { BRANDS, INK, UNKNOWN_BRAND } from "./brands";
+import { BRANDS, INK, SUBJECTS, UNKNOWN_BRAND } from "./brands";
 import { buildEmblem, mesh, surface } from "./emblems";
 
 // A logo as a bevelled solid.
@@ -54,7 +54,7 @@ export interface Tool {
 
 // A service as a small object, about one unit across and centred on its own origin.
 export function createTool(id: string, { base }: { base: boolean }): Tool {
-  const { path, emblem, color } = BRANDS[id] ?? UNKNOWN_BRAND;
+  const { path, emblem, color } = BRANDS[id] ?? SUBJECTS[id] ?? UNKNOWN_BRAND;
   const material = surface(color);
   const body = new Group();
   if (path) body.add(mesh(solid(path), material));
