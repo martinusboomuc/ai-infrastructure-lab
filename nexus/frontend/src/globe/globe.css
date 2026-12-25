@@ -363,6 +363,32 @@ button.globe-label:hover b {
   }
 }
 
+/* A phone whose browser keeps its bars open. The labels on the globe need the room, and say what
+   the list says. */
+@media (max-width: 700px) and (max-height: 700px) {
+  .globe-page:not(.plain) .globe-panel ul {
+    display: none;
+  }
+}
+
+/* Between the two there is room for the list and for the names. */
+@media (max-width: 700px) and (min-height: 701px) and (max-height: 760px) {
+  .globe-page:not(.plain) .globe-label:is(.left, .right) span {
+    display: none;
+  }
+}
+
+/* A small phone has no room for the title either. It is still read aloud. */
+@media (max-width: 700px) and (max-height: 650px) {
+  .globe-page:not(.plain) .globe-panel h1 {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+}
+
 /* A phone on its side has room for the globe and its labels only. */
 @media (max-height: 500px) and (max-width: 1149px) {
   .globe-page:not(.plain) .globe-panel,

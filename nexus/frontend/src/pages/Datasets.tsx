@@ -35,7 +35,10 @@ export function Datasets() {
   return (
     <section className="datasets" aria-labelledby="datasets">
       <h2 id="datasets">Datasets on this machine</h2>
-      <p>On its SSD, in the folder mlops/data. The models are trained here, next to them.</p>
+      <p>
+        In a normal folder (mlops/data) on this machine&apos;s part of the SSD, not inside a container.
+        Docker runs MLflow and its database beside it. The models are trained here, next to the data.
+      </p>
       <div className="hardware">
         {[...RAW_DATASETS, READY_DATASET].map((dataset, index) => (
           <Files key={dataset.title} dataset={dataset} color={COLORS[index]} />

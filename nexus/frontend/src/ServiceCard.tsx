@@ -5,8 +5,8 @@ import { insideOf } from "./inside";
 import { hrefTo } from "./route";
 import "./service-card.css";
 
-// The choice a service offers: its own page or a look inside it, or how the lab uses it. Opens beside what was
-// clicked and gives the focus back when it closes.
+// What a service is, and where to go from here: its own page or a look inside it, when it has one,
+// and its README. Opens beside what was clicked and gives the focus back when it closes.
 export function ServiceCard({
   service,
   anchor,
