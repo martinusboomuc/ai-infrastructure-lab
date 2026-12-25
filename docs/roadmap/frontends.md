@@ -49,7 +49,7 @@ following night succeed, and no Prometheus target is down.
       more calls to Tailscale's API than it allows
 - [x] The homelab opens into its three machines, and each machine into its own services
 - [x] The service catalog lists all 25 services, each with its page, where it has one, and its README
-- [ ] Docker, PostgreSQL and k3s get a read-only page inside Nexus with their live state from
+- [x] Docker, PostgreSQL and k3s get a read-only page inside Nexus with their live state from
       Prometheus. PostgreSQL needs an exporter with a user that can only read statistics
 - [x] The old 3D room and its code removed
 - [ ] A plain page with the same links when the browser cannot draw 3D, keyboard access to
