@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { type Inside, insideOf } from "./inside";
 
 // The page is in the address after the #, so the browser's back button and a shared link work.
 export const PAGES = ["globe", "homelab", "azure", "models", "alerts", "services"] as const;
@@ -8,17 +9,20 @@ export interface Route {
   page: Page;
   // Under homelab, the machine that is open.
   machine: string | null;
+  // Under a machine, the service shown from the inside.
+  inside: Inside | null;
 }
 
 export function parseRoute(hash: string): Route {
-  const [name, machine] = hash.replace(/^#\/?/, "").split("/");
+  const [name, machine, inside] = hash.replace(/^#\/?/, "").split("/");
   const page = PAGES.find((known) => known === name) ?? "globe";
-  return { page, machine: (page === "homelab" && machine) || null };
+  const open = (page === "homelab" && machine) || null;
+  return { page, machine: open, inside: open ? insideOf(inside) : null };
 }
 
-export function hrefTo(page: Page, machine?: string): string {
+export function hrefTo(page: Page, machine?: string, inside?: Inside): string {
   if (page === "globe") return "#/";
-  return machine ? `#/${page}/${machine}` : `#/${page}`;
+  return `#/${[page, machine, inside].filter(Boolean).join("/")}`;
 }
 
 export function navigate(page: Page, machine?: string) {

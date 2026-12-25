@@ -1,10 +1,13 @@
 import { useState } from "react";
 import type { Service } from "../api";
+import { insideOf } from "../inside";
 import { PLACES, servicesAt, stateOf } from "../places";
+import { hrefTo } from "../route";
 import { ServiceModel } from "../stage/Stage";
 
 function Cell({ service }: { service: Service }) {
   const [hovered, setHovered] = useState(false);
+  const inside = insideOf(service.id);
   return (
     <li
       className="service-cell"
@@ -19,6 +22,14 @@ function Cell({ service }: { service: Service }) {
         {service.page && (
           <a href={service.page} target="_blank" rel="noopener">
             Open {service.name}
+          </a>
+        )}
+        {inside && (
+          <a
+            href={hrefTo("homelab", service.place, inside)}
+            aria-label={`Look inside ${service.name}`}
+          >
+            Look inside
           </a>
         )}
         <a

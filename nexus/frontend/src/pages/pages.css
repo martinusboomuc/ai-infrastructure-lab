@@ -348,6 +348,99 @@
   margin-top: 28px;
 }
 
+/* A look inside a service: what it is on the left, what runs in it on the right, which scrolls */
+.inside-page {
+  --model: 190px;
+
+  display: grid;
+  grid-template-columns: 290px minmax(0, 1fr);
+  align-items: start;
+  gap: 40px clamp(48px, 7vw, 120px);
+}
+
+.inside-page .page-text {
+  position: sticky;
+  top: 0;
+}
+
+.inside-page .service-model {
+  width: 220px;
+  margin: 0 0 18px -10px;
+}
+
+.inside-content {
+  max-width: 900px;
+}
+
+.inside-content section + section {
+  margin-top: 72px;
+}
+
+.inside-content h2 {
+  margin: 0 0 4px;
+  font-size: 30px;
+  line-height: 1.2;
+}
+
+.inside-content section > p {
+  max-width: 68ch;
+}
+
+.inside-content .shares {
+  height: 18px;
+  margin: 26px 0 0;
+}
+
+.inside-content table {
+  width: 100%;
+  margin-top: 22px;
+  border-collapse: collapse;
+}
+
+.inside-content :is(th, td) {
+  padding: 12px 0 12px 24px;
+  border-bottom: 1px solid var(--line);
+  font-weight: 400;
+  text-align: right;
+  vertical-align: baseline;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.inside-content :is(th, td):first-child {
+  padding-left: 0;
+  text-align: left;
+  white-space: normal;
+}
+
+.inside-content thead th {
+  padding-block: 0 8px;
+  color: var(--soft);
+}
+
+.inside-content tbody th {
+  font-size: 21px;
+  line-height: 1.3;
+}
+
+.inside-content tbody th i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 10px;
+  border-radius: 2px;
+}
+
+.inside-content :is(th, td) span:not(.bad) {
+  display: block;
+  color: var(--soft);
+  font-size: 17px;
+}
+
+.inside-content .bad {
+  color: var(--bad);
+}
+
 .tiles {
   --model: 116px;
 
@@ -447,6 +540,17 @@
     gap: 32px;
   }
 
+  .inside-page {
+    --model: 150px;
+
+    grid-template-columns: minmax(0, 1fr);
+    padding-top: 136px;
+  }
+
+  .inside-page .page-text {
+    position: static;
+  }
+
   .section-head {
     position: static;
   }
@@ -479,6 +583,23 @@
 }
 
 @media (max-width: 700px) {
+  .inside-content :is(th, td) {
+    padding-left: 12px;
+    font-size: 16px;
+  }
+
+  .inside-content thead th {
+    white-space: normal;
+  }
+
+  .inside-content tbody th {
+    font-size: 18px;
+  }
+
+  .inside-content :is(th, td) span:not(.bad) {
+    font-size: 15px;
+  }
+
   .hardware {
     grid-template-columns: minmax(0, 1fr);
   }

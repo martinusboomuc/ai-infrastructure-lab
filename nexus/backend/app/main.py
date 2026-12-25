@@ -14,7 +14,7 @@ from ailayer import tools
 from fastapi import APIRouter, Depends, FastAPI, HTTPException
 from pydantic import BaseModel
 
-from app import copilot
+from app import copilot, inside
 from app.alerts import discord_channels, get_alerts
 from app.auth import COPILOT_TOKEN, Administrator, SignedIn, signed_in
 from app.bankml import TestBenchError, explain, get_examples, get_models, predict
@@ -50,6 +50,22 @@ async def topology():
 @api.get("/services")
 async def services():
     return {"services": [asdict(s) for s in await get_services(discord_channels())]}
+
+
+@api.get("/inside/docker")
+async def inside_docker():
+    try:
+        return {"containers": [asdict(c) for c in await inside.get_containers()]}
+    except inside.UNREADABLE as exc:
+        raise HTTPException(502, "Prometheus did not answer") from exc
+
+
+@api.get("/inside/k3s")
+async def inside_k3s():
+    try:
+        return asdict(await inside.get_cluster())
+    except inside.UNREADABLE as exc:
+        raise HTTPException(502, "Prometheus did not answer") from exc
 
 
 @api.get("/alerts")

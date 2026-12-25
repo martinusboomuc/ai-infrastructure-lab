@@ -63,6 +63,10 @@ status, and the alternative it was chosen over where an ADR records one.
 
 - **A service with a page of its own offers that page or its README.** One without goes to the
   README.
+- **Docker and k3s have no page of their own, so Nexus has a look inside each**
+  (`backend/app/inside.py`): the containers with their RAM and CPU, and the cluster's applications,
+  daily jobs and storage. It is read from Prometheus, so Nexus needs no access to either and can
+  change nothing in them.
 - **cAdvisor and Pushgateway have a page, but the catalog does not link it,** because neither has a
   sign-in.
 - **A status is measured or it is "not measured".** It comes from Prometheus, from Argo CD's health
@@ -228,6 +232,6 @@ port 80 there.
 
 ## Roadmap
 
-What comes next is in the [frontends roadmap](../docs/roadmap/frontends.md): read-only pages for
-Docker, PostgreSQL and k3s, then the Models and Alerts pages in the new design and a page that
+What comes next is in the [frontends roadmap](../docs/roadmap/frontends.md): a read-only
+page for PostgreSQL, then the Models and Alerts pages in the new design and a page that
 follows a decision from the application to the letter.

@@ -28,7 +28,7 @@ from app.links import (
     QuickLink,
 )
 from app.links import PROMETHEUS_URL as PROMETHEUS_UI_URL
-from app.prometheus import PROMETHEUS_URL
+from app.prometheus import query
 from app.tailscale import get_tailnet_status
 
 REPO_URL = "https://github.com/martinusboomuc/ai-infrastructure-lab"
@@ -433,17 +433,11 @@ _CATALOG: list[tuple[Service, _Check]] = [
 ]
 
 
-async def _query(client: httpx.AsyncClient, expr: str) -> list[dict]:
-    response = await client.get(f"{PROMETHEUS_URL}/api/v1/query", params={"query": expr})
-    response.raise_for_status()
-    return response.json()["data"]["result"]
-
-
 async def _up_by_job(client: httpx.AsyncClient) -> dict[str, bool]:
     # The last scrape within 25 hours, not `up`: the BankML API is scraped daily so it can scale
     # to zero, and an instant `up` query only looks back 5 minutes.
     up: dict[str, bool] = {}
-    for row in await _query(client, "last_over_time(up[25h])"):
+    for row in await query(client, "last_over_time(up[25h])"):
         job = row["metric"].get("job")
         if job:
             # A job with several targets counts as up only if every target is.
@@ -454,13 +448,13 @@ async def _up_by_job(client: httpx.AsyncClient) -> dict[str, bool]:
 async def _healthy_apps(client: httpx.AsyncClient) -> dict[str, bool]:
     return {
         row["metric"]["name"]: row["metric"]["health_status"] in ("Healthy", "Progressing")
-        for row in await _query(client, "argocd_app_info")
+        for row in await query(client, "argocd_app_info")
     }
 
 
 async def _running_containers(client: httpx.AsyncClient) -> dict[str, bool]:
     # cAdvisor drops a container that stopped, so its last sighting is what goes stale.
-    seen = await _query(client, 'time() - container_last_seen{job="cadvisor",name!=""} < bool 60')
+    seen = await query(client, 'time() - container_last_seen{job="cadvisor",name!=""} < bool 60')
     return {row["metric"]["name"]: row["value"][1] == "1" for row in seen}
 
 
@@ -505,16 +499,12 @@ def model_facts(samples: dict[str, tuple[str, float]]) -> list[Fact]:
 
 
 async def _performance_samples(client: httpx.AsyncClient) -> dict[str, tuple[str, float]]:
-    response = await client.get(
-        f"{PROMETHEUS_URL}/api/v1/query", params={"query": _PERFORMANCE_QUERY}
-    )
-    response.raise_for_status()
     return {
         row["metric"]["__name__"].removeprefix("bankml_performance_"): (
             row["metric"].get("model_version", ""),
             float(row["value"][1]),
         )
-        for row in response.json()["data"]["result"]
+        for row in await query(client, _PERFORMANCE_QUERY)
     }
 
 
