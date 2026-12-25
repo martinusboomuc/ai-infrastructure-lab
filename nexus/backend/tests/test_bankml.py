@@ -98,3 +98,56 @@ def test_a_card_number_reaches_the_browser_whole(monkeypatch):
     monkeypatch.setenv("BANKML_EXAMPLES_URL_FRAUD", "https://example.test/fraud.json")
     example = asyncio.run(bankml.get_examples("fraud"))["examples"][0]
     assert example == {"outcome": 1, "request": {"card_id": "4587657402165341815"}}
+
+
+CLIENT = httpx.AsyncClient
+
+
+def bankml_answers(monkeypatch, answer) -> None:
+    monkeypatch.setattr(
+        bankml.httpx, "AsyncClient", lambda **_: CLIENT(transport=httpx.MockTransport(answer))
+    )
+    monkeypatch.setattr(bankml, "_API_KEY", "a-key")
+
+
+def test_a_sleeping_api_is_not_ready_and_an_awake_one_is(monkeypatch):
+    def asleep(request: httpx.Request) -> httpx.Response:
+        raise httpx.ReadTimeout("", request=request)
+
+    bankml_answers(monkeypatch, asleep)
+    assert asyncio.run(bankml.ready()) is False
+    bankml_answers(monkeypatch, lambda _: httpx.Response(503))
+    assert asyncio.run(bankml.ready()) is False
+    bankml_answers(monkeypatch, lambda _: httpx.Response(200, json={"status": "ok"}))
+    assert asyncio.run(bankml.ready()) is True
+
+
+def test_a_case_goes_to_the_model_as_test_traffic(monkeypatch):
+    sent = []
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        sent.append((request.url.path, request.headers["X-Traffic-Source"]))
+        return httpx.Response(200, json={"decision": "pass"})
+
+    bankml_answers(monkeypatch, answer)
+    assert asyncio.run(bankml.predict("credit", {})) == {"decision": "pass"}
+    assert sent == [("/predict/credit", "test")]
+
+
+def test_a_prediction_that_takes_too_long_says_so(monkeypatch):
+    def slow(request: httpx.Request) -> httpx.Response:
+        raise httpx.ReadTimeout("", request=request)
+
+    bankml_answers(monkeypatch, slow)
+    with pytest.raises(bankml.TestBenchError, match="it took too long"):
+        asyncio.run(bankml.predict("fraud", {}))
+
+
+def test_the_signed_address_of_the_examples_is_never_in_an_error(monkeypatch):
+    monkeypatch.setenv("BANKML_EXAMPLES_URL_CREDIT", "https://blob.example/credit?sig=private")
+    monkeypatch.setattr(bankml, "_examples_cache", {})
+    bankml_answers(monkeypatch, lambda _: httpx.Response(403))
+    with pytest.raises(bankml.TestBenchError) as refused:
+        asyncio.run(bankml.get_examples("credit"))
+    assert "HTTP 403" in refused.value.detail
+    assert "private" not in refused.value.detail

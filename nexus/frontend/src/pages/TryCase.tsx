@@ -8,6 +8,7 @@ import {
   FORMS,
   withEdits,
 } from "../bank/form";
+import { untilReady } from "../bank/ready";
 import { type Domain, featuresOf, percent, sentence, WORDS } from "../bank/words";
 
 function Control({
@@ -119,6 +120,11 @@ export function TryCase({ domain }: { domain: Domain }) {
   // Answers that arrive after the case has changed are not about what is on the page.
   const question = useRef(0);
 
+  // Wakes the model while the case is being read. If that fails, asking says so.
+  useEffect(() => {
+    untilReady().catch(() => {});
+  }, []);
+
   useEffect(() => {
     let left = false;
     fetchExamples(domain).then(
@@ -167,6 +173,8 @@ export function TryCase({ domain }: { domain: Domain }) {
     setAsking(true);
     showPanel();
     try {
+      await untilReady();
+      if (asked !== question.current) return;
       const found = await predict(domain, withEdits(domain, current.request, edits));
       if (asked === question.current) setAnswer(found);
     } catch (error) {
@@ -242,8 +250,8 @@ export function TryCase({ domain }: { domain: Domain }) {
               <p>No answer: {failure}.</p>
             ) : asking ? (
               <p>
-                Asking the model. The first case can take up to a minute, because the service sleeps
-                when nobody uses it.
+                Asking the model. It sleeps when nobody uses it and can take a few minutes to start.
+                The answer appears here by itself.
               </p>
             ) : (
               <p>The answer appears here, with the reasons behind it.</p>

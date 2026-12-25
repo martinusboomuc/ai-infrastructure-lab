@@ -17,7 +17,7 @@ from pydantic import BaseModel
 from app import copilot, inside
 from app.alerts import discord_channels, get_alerts
 from app.auth import COPILOT_TOKEN, Administrator, SignedIn, signed_in
-from app.bankml import TestBenchError, explain, get_examples, get_models, predict
+from app.bankml import TestBenchError, explain, get_examples, get_models, predict, ready
 from app.services import get_services
 from app.topology import get_topology
 
@@ -92,6 +92,11 @@ async def bankml_examples(domain: str):
         return await get_examples(domain)
     except TestBenchError as exc:
         raise HTTPException(exc.status, exc.detail) from exc
+
+
+@api.get("/bankml/ready")
+async def bankml_ready():
+    return {"ready": await ready()}
 
 
 @api.post("/bankml/predict/{domain}")

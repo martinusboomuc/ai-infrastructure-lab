@@ -234,8 +234,9 @@ async def get_models() -> list[Model]:
 # own read-only SAS URL, so Nexus holds no account key and can read nothing else.
 # The `nexus` client key (mlops ADR-0017). Never sent to the browser.
 _API_KEY = os.environ.get("BANKML_API_KEY", "")
-# A scale-to-zero cold start loads both models before it answers.
 _PREDICT_TIMEOUT_S = 120.0
+# One look at whether the API is awake. The page asks again until it is.
+_READY_TIMEOUT_S = 8.0
 # One model call, after the API is already warm from the prediction it explains.
 _EXPLAIN_TIMEOUT_S = 60.0
 _EXAMPLES_TTL_S = 3600.0
@@ -247,6 +248,16 @@ class TestBenchError(Exception):
         super().__init__(detail)
         self.status = status
         self.detail = detail
+
+
+def _reason(exc: httpx.HTTPError) -> str:
+    """A timeout has no text of its own. Other errors may carry a URL, and one of the URLs read here
+    is signed, so only their kind is given."""
+    if isinstance(exc, httpx.TimeoutException):
+        return "it took too long"
+    if isinstance(exc, httpx.HTTPStatusError):
+        return f"HTTP {exc.response.status_code}"
+    return type(exc).__name__
 
 
 def _examples_url(domain: str) -> str:
@@ -276,10 +287,23 @@ async def get_examples(domain: str) -> dict:
             response = await client.get(url)
             response.raise_for_status()
         except httpx.HTTPError as exc:
-            raise TestBenchError(502, f"could not read the {domain} examples: {exc}") from exc
+            raise TestBenchError(
+                502, f"could not read the {domain} examples ({_reason(exc)})"
+            ) from exc
     examples = json.loads(response.text, parse_int=_whole)
     _examples_cache[domain] = (now, examples)
     return examples
+
+
+async def ready() -> bool:
+    """Whether the BankML API is awake. It scales to zero, and any request starts it: a request
+    given up on here still does. Starting takes from under one minute to over two, most of it
+    pulling the image, so the page waits on this and only then sends a case."""
+    async with httpx.AsyncClient(timeout=_READY_TIMEOUT_S) as client:
+        try:
+            return (await client.get(f"{BANKML_API_URL}/health")).status_code == 200
+        except httpx.HTTPError:
+            return False
 
 
 async def predict(domain: str, request: dict) -> dict:
@@ -297,7 +321,7 @@ async def predict(domain: str, request: dict) -> dict:
                 headers={"Authorization": f"Bearer {_API_KEY}", "X-Traffic-Source": "test"},
             )
         except httpx.HTTPError as exc:
-            raise TestBenchError(502, f"the BankML API did not answer: {exc}") from exc
+            raise TestBenchError(502, f"the BankML API did not answer ({_reason(exc)})") from exc
     if response.status_code != 200:
         try:
             detail = response.json().get("detail", response.text)
@@ -323,7 +347,7 @@ async def explain(domain: str, prediction: dict) -> dict:
                 headers={"Authorization": f"Bearer {_API_KEY}"},
             )
         except httpx.HTTPError as exc:
-            raise TestBenchError(502, f"the BankML API did not answer: {exc}") from exc
+            raise TestBenchError(502, f"the BankML API did not answer ({_reason(exc)})") from exc
     if response.status_code != 200:
         try:
             detail = response.json().get("detail", response.text)
