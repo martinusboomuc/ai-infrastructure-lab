@@ -380,7 +380,9 @@ export interface CopilotRun {
   model_calls?: { model: string; latency_ms: number }[];
   tokens?: { prompt: number; completion: number };
   duration_ms?: number;
-  stored?: boolean;
+  // Set when Azure did not take the record.
+  store_error?: string;
+  started_by?: string;
   review?: RunReview | null;
 }
 

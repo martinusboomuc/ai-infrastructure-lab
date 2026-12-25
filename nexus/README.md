@@ -8,9 +8,8 @@ system actually look like, and what's running where". It reads the same sources:
 presence, Prometheus for health, MLflow for the models.
 
 **Status:** running on the k3s cluster on `k8s-01` and reachable at
-`https://k8s-01.tailfb8c1f.ts.net/` over the tailnet, behind a sign-in. The globe, the homelab, Azure
-and the services have their final design. The Models and Alerts pages still have their first one
-([roadmap](../docs/roadmap/frontends.md)).
+`https://k8s-01.tailfb8c1f.ts.net/` over the tailnet, behind a sign-in. Every page
+has its final design; the page for decisions is still to come ([roadmap](../docs/roadmap/frontends.md)).
 
 ## Why a separate app, not another Grafana dashboard
 
@@ -129,9 +128,10 @@ reaches the backend some other way gets a 401.
 
 ## The incident copilot
 
-The **Alerts** page also holds the incident copilot
-([ADR-0014](../docs/decisions/0014-incident-copilot-with-its-own-tool-loop.md)). `Diagnose` on
-a firing alert starts a run:
+The **Alerts** page (`frontend/src/pages/AlertsPage.tsx`) says what Grafana finds wrong now, and
+holds the incident copilot
+([ADR-0014](../docs/decisions/0014-incident-copilot-with-its-own-tool-loop.md)). `Ask for a
+diagnosis` on a firing alert, which only an administrator sees, starts a run:
 
 - **It reads the alert again from Grafana,** so a run only sees what Grafana says.
 - **It gathers evidence** with the lab's four reading tools from `ailayer.tools`: firing alerts,
@@ -145,6 +145,7 @@ a firing alert starts a run:
 - **The run is bounded:** at most 6 tool calls, 8 model calls and 120 seconds, and one run at a
   time.
 
+The page shows what the run read, what gave no answer and why, and who decided about the message.
 The message can be edited, then approved or rejected. Only an approval posts it to
 `#homelab-alerts`, once, through the copilot's own webhook from the Secret
 `discord-copilot-webhook`, with every Discord mention disabled. Each run is one JSON record in the
@@ -239,6 +240,5 @@ port 80 there.
 
 ## Roadmap
 
-What comes next is in the [frontends roadmap](../docs/roadmap/frontends.md): the
-Models and Alerts pages in the new design, and a page that follows a decision from the application to
-the letter.
+What comes next is in the [frontends roadmap](../docs/roadmap/frontends.md): a
+page that follows a decision from the application to the letter.

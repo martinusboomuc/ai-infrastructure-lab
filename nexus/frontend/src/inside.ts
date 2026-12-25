@@ -28,6 +28,9 @@ const faro = (options: Intl.DateTimeFormatOptions) =>
 const TIME = faro({ hour: "2-digit", minute: "2-digit" });
 const DATE = faro({ day: "numeric", month: "short" });
 
+// The clock, in the seconds the functions here take.
+export const nowInSeconds = () => Date.now() / 1000;
+
 // "today 05:00", by the clock in Faro, where the server is and the schedules are written.
 export function when(at: number, now: number): string {
   const day = (seconds: number) => DATE.format(seconds * 1000);
