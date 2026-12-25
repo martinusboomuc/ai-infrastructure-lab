@@ -63,6 +63,43 @@ services:
         condition: service_healthy
     command: tunnel --no-autoupdate run --token ${CLOUDFLARE_TUNNEL_TOKEN}
 
+  # PostgreSQL's sizes and counters for Prometheus (docs/decisions/0024). It signs in as `metrics`,
+  # which create-metrics-user.sh creates and which can read statistics and no table.
+  postgres-exporter:
+    # v0.21.1
+    image: quay.io/prometheuscommunity/postgres-exporter@sha256:a88794758ad461c75f3825b51cde4bde730bdff04b3b24d00efe14217e41f615
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    # It has no sign-in, so it listens only on the local network's address, where the firewall admits
+    # monitoring-01 and nobody else. Not on the Tailscale address, unlike a port without one.
+    ports:
+      - "192.168.1.115:9187:9187"
+    environment:
+      DATA_SOURCE_USER: metrics
+      DATA_SOURCE_PASS: ${METRICS_PASSWORD}
+    # Only the collectors something reads. `wal` would also need a wider role.
+    command:
+      - --config.file=
+      - --datasource.uri=postgres:5432/${POSTGRES_DB}?sslmode=disable
+      - --collector.postmaster
+      - --no-collector.locks
+      - --no-collector.replication
+      - --no-collector.replication_slots
+      - --no-collector.roles
+      - --no-collector.stat_activity
+      - --no-collector.stat_archiver
+      - --no-collector.stat_bgwriter
+      - --no-collector.stat_progress_vacuum
+      - --no-collector.stat_replication
+      - --no-collector.statio_user_tables
+      - --no-collector.wal
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 64m
+
   # Not a long-running service: the `backup` profile keeps it out of `docker compose up`. The
   # mlflow-backup systemd timer runs it once a day (docs/decisions/0004). It reaches Postgres over
   # this stack's own network, so the database is never published on the host.

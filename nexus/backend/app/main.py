@@ -68,6 +68,14 @@ async def inside_k3s():
         raise HTTPException(502, "Prometheus did not answer") from exc
 
 
+@api.get("/inside/postgres")
+async def inside_postgres():
+    try:
+        return asdict(await inside.get_database())
+    except inside.UNREADABLE as exc:
+        raise HTTPException(502, "Prometheus did not answer") from exc
+
+
 @api.get("/alerts")
 async def alerts():
     return asdict(await get_alerts())

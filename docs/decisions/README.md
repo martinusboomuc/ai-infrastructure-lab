@@ -37,6 +37,7 @@ old one; the old one stays, marked as superseded.
 | [0021](0021-vm-firewall-on-proxmox.md) | Filter the VMs' local network at Proxmox, and admit only the VPN and each other | Accepted |
 | [0022](0022-sign-in-with-entra-id.md) | Sign in to the lab's applications with Entra ID, with roles only the owner assigns | Accepted |
 | [0023](0023-daily-vm-backups-on-the-hard-disk.md) | Back up the three VMs daily to the server's hard disk | Accepted |
+| [0024](0024-postgresql-measured-by-a-user-that-reads-no-table.md) | Measure PostgreSQL through an exporter whose user can read no table | Accepted |
 
 ## Template
 

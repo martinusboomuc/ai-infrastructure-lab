@@ -1,4 +1,4 @@
-"""The pages inside Docker and k3s: what they say when something stopped, failed or is unknown."""
+"""The pages inside Docker, k3s and PostgreSQL: what they say when something stopped, failed or is unknown."""
 
 from __future__ import annotations
 
@@ -112,3 +112,32 @@ def test_jobs_are_in_the_order_they_run(prometheus):
     ]
     cluster = asyncio.run(inside.get_cluster())
     assert [job.name for job in cluster.jobs] == ["replay-credit", "drift-credit"]
+
+
+def test_the_size_of_the_database_is_divided_with_nothing_left_out(prometheus):
+    prometheus["pg_database_size_bytes"] = [({}, 100)]
+    prometheus["pg_settings_server_version_num"] = [({}, 160011)]
+    prometheus["pg_stat_user_tables"] = [
+        ({"relname": "latest_metrics"}, 20),
+        ({"relname": "logged_model_metrics"}, 5),
+        ({"relname": "logged_model_params"}, 4),
+        ({"relname": "experiment_tags"}, 3),
+        ({"relname": "webhooks"}, 2),
+    ]
+    database = asyncio.run(inside.get_database())
+    assert database.version == "16.11"
+    assert {part.name: part.size_bytes for part in database.parts} == {
+        "results": 25,
+        "runs": 3,
+        "models": 4,
+        "other": 2,
+        "postgres": 66,
+    }
+
+
+def test_without_its_exporter_the_database_is_not_measured(prometheus):
+    prometheus["backup_last_success"] = [({}, 1000)]
+    database = asyncio.run(inside.get_database())
+    assert (database.size_bytes, database.connections, database.parts) == (None, None, [])
+    # The copy is reported by the backup itself.
+    assert database.last_copy_at == 1000
