@@ -70,6 +70,9 @@ fails the build if browser code imports them.
 - **BankML:** with its own client key, `crm`. Requests are marked as test traffic, so drift does
   not count them.
 - **Email:** Azure Communication Services, with the server's own identity and no key.
+- **Numbers for Nexus:** `/desk/api/numbers` says how many applications are in each stage, and since
+  when the oldest waits, to anyone with a role in the lab. It reads no name or amount from the CRM
+  ([ADR-0025](../docs/decisions/0025-nexus-reads-the-waiting-cases-from-the-credit-desk.md)).
 - **Failures:** when a service does not answer, the page says which one. Messages never hold an
   address, a key or a response body.
 
