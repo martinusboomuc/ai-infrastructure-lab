@@ -81,7 +81,7 @@ export function HomelabPage({
   const [proxmox] = servicesAt(services, SERVER.id);
 
   return (
-    <main className={`page split-page homelab-page ${selected ? "machine-open" : ""} ${selected?.id === DATA_MACHINE ? "with-data" : ""}`}>
+    <main className={`page split-page homelab-page ${selected ? "machine-open" : ""} ${drawable ? "" : "plain"} ${selected?.id === DATA_MACHINE ? "with-data" : ""}`}>
       <section className="page-text">
         <nav className="crumbs" aria-label="Where this is">
           <a href={hrefTo("globe")}>Globe</a>

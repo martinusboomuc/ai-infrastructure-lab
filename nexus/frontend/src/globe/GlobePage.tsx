@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useMemo, useRef, useState } from "react";
 import type { Service, TopologyNode } from "../api";
+import { Losses, whenVisible } from "../context-loss";
 import type { LightMode } from "../light";
 import type { Choose } from "../pages/ServiceTile";
 import { servicesAt } from "../places";
@@ -61,6 +62,8 @@ export function GlobePage({
   onChoose: Choose;
 }) {
   const [drawable, setDrawable] = useState(canDraw3d);
+  const [losses] = useState(() => new Losses());
+  const [attempt, setAttempt] = useState(0);
   const [near, setNear] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const globe = useRef<GlobeHandle>(null);
@@ -90,7 +93,11 @@ export function GlobePage({
     navigate(place);
     setLeaving(false);
   }, []);
-  const lost = useCallback(() => setDrawable(false), []);
+  const lost = useCallback(async () => {
+    if (!losses.tryAgain()) return setDrawable(false);
+    await whenVisible();
+    setAttempt((count) => count + 1);
+  }, [losses]);
 
   const homelabState = nodes
     ? `${running} of ${machines.length} machines on`
@@ -106,6 +113,7 @@ export function GlobePage({
       {drawable && (
         <Suspense fallback={null}>
           <Globe
+            key={attempt}
             handle={globe}
             light={light}
             devices={devices}

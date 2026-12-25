@@ -92,6 +92,7 @@ export class StageEngine {
   private readonly renderer: WebGLRenderer;
   private readonly calm: boolean;
   private readonly slots: Set<ModelSlot>;
+  private readonly onLost: () => void;
   private readonly flat = new Scene();
   private readonly flatCamera = new OrthographicCamera(-1, 1, 1, -1, -900, 900);
   private readonly room = new Scene();
@@ -116,14 +117,16 @@ export class StageEngine {
   private drawnAt = 0;
 
   // Throws when the browser cannot give a WebGL 2 context.
-  constructor(host: HTMLElement, slots: Set<ModelSlot>, calm: boolean) {
+  constructor(host: HTMLElement, slots: Set<ModelSlot>, calm: boolean, onLost: () => void) {
     this.slots = slots;
+    this.onLost = onLost;
     this.calm = calm;
     this.renderer = new WebGLRenderer({ antialias: true, alpha: true });
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     this.renderer.toneMapping = NeutralToneMapping;
     this.renderer.autoClear = false;
     host.append(this.renderer.domElement);
+    this.renderer.domElement.addEventListener("webglcontextlost", onLost);
 
     const generator = new PMREMGenerator(this.renderer);
     const environment = generator.fromScene(new RoomEnvironment(), 0.04).texture;
@@ -147,6 +150,7 @@ export class StageEngine {
   dispose() {
     cancelAnimationFrame(this.frameRequest);
     removeEventListener("resize", this.resize);
+    this.renderer.domElement.removeEventListener("webglcontextlost", this.onLost);
     this.renderer.dispose();
     this.renderer.forceContextLoss();
     this.renderer.domElement.remove();

@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { hrefTo, parseRoute } from "./route";
+import { hrefTo, parseRoute, titleOf } from "./route";
 
 it("reads the page from the address, and opens the globe for anything else", () => {
   expect(parseRoute("").page).toBe("globe");
@@ -25,4 +25,12 @@ it("opens a look inside a service, and the machine for one it does not know", ()
     machine: "docker-01",
     inside: null,
   });
+});
+
+it("names each page for the browser's tab", () => {
+  const title = (hash: string) => titleOf(parseRoute(hash));
+  expect(title("#/")).toBe("Nexus");
+  expect(title("#/services")).toBe("Services | Nexus");
+  expect(title("#/homelab/k8s-01")).toBe("k8s-01 | Nexus");
+  expect(title("#/homelab/docker-01/postgres")).toBe("PostgreSQL on docker-01 | Nexus");
 });

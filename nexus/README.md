@@ -40,8 +40,10 @@ and not a blue sky. A click on the homelab or Azure goes down to it.
   reach the internet through another country, so while the laptop is connected the phone is shown
   where the laptop is. The device's public address stays in the backend.
 - **The labels are HTML over the drawing,** so they can be reached with the keyboard and read aloud.
-  A browser without WebGL 2 gets the same places and links as a plain page, and a person who asks
-  for less motion gets none.
+  Opening a page moves the keyboard to its heading, and Escape goes back up.
+- **Nothing depends on 3D.** A browser without WebGL 2 gets the same places and links as plain
+  pages. When a phone takes the graphics away from a page in the background, the page draws again on
+  return. A person whose system asks for less motion gets none.
 - **The images are NASA's,** in the public domain
   ([sources](frontend/src/globe/textures/README.md)). The page loads nothing from outside the lab.
 

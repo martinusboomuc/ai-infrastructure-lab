@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { Losses, whenVisible } from "../context-loss";
 import { type Stage, StageContext, useStage } from "./context";
 import type { ModelSlot, RackSlot, StageEngine } from "./StageEngine";
 import "./stage.css";
@@ -27,10 +28,11 @@ export function StageProvider({
   const rack = useRef<RackSlot | null>(null);
   const loading = useRef(false);
   const alive = useRef(true);
+  const [losses] = useState(() => new Losses());
   const look = useRef({ sunlit, sky });
   const [drawable, setDrawable] = useState(true);
 
-  const wake = useCallback(async () => {
+  const wake = useCallback(async function start(): Promise<void> {
     if (engine.current) return engine.current.wake();
     if (loading.current) return;
     loading.current = true;
@@ -42,7 +44,13 @@ export function StageProvider({
       ]);
       if (!alive.current || !host.current) return;
       const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-      const created = new StageEngine(host.current, slots.current, calm);
+      const created = new StageEngine(host.current, slots.current, calm, async () => {
+        created.dispose();
+        engine.current = null;
+        if (!losses.tryAgain()) return setDrawable(false);
+        await whenVisible();
+        void start();
+      });
       engine.current = created;
       created.setSunlit(look.current.sunlit);
       created.setSky(look.current.sky);
@@ -53,7 +61,7 @@ export function StageProvider({
     } finally {
       loading.current = false;
     }
-  }, []);
+  }, [losses]);
 
   useEffect(() => {
     alive.current = true;

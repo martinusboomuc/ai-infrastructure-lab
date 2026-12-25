@@ -514,22 +514,57 @@
 }
 
 /* Beside the rack there is room for names only; the card says what each one does. */
-.homelab-page .service-tile span:not(.service-model) {
+.homelab-page:not(.plain) .service-tile span:not(.service-model) {
   display: none;
 }
 
-@media (max-width: 1149px) {
-  .page {
-    padding-top: 120px;
-  }
+/* Without 3D there is no rack and no object to click: the services are a list of links. */
+.homelab-page.plain:not(.machine-open) {
+  grid-template-columns: 290px minmax(0, 1fr);
+}
 
-  /* Clear of the soft edge under the header. */
-  .split-page {
+.homelab-page.plain.machine-open {
+  grid-template-columns: 270px minmax(0, 1fr);
+}
+
+.homelab-page.plain .tiles {
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  max-width: 820px;
+}
+
+.homelab-page.plain .tiles > * {
+  grid-column: auto;
+  text-align: left;
+}
+
+.homelab-page.plain .service-tile b {
+  font-size: 21px;
+}
+
+.homelab-page.plain .service-tile span {
+  margin-left: 0;
+}
+
+.page:not(:has(.service-model)) .service-tile b {
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 5px;
+}
+
+.page:not(:has(.service-model)) .service-tile:hover b {
+  text-decoration-color: currentColor;
+}
+
+@media (max-width: 1149px) {
+  /* Clear of the header and the soft edge under it. */
+  .page {
     padding-top: 136px;
   }
 
   .homelab-page,
   .homelab-page.machine-open,
+  .homelab-page.plain:is(.machine-open, :not(.machine-open)),
   .azure-page {
     grid-template-columns: minmax(0, 1fr);
     align-content: start;
@@ -544,7 +579,6 @@
     --model: 150px;
 
     grid-template-columns: minmax(0, 1fr);
-    padding-top: 136px;
   }
 
   .inside-page .page-text {
