@@ -61,7 +61,7 @@ the keyboard alone. A phone that joins the VPN appears within five seconds.
 
 ## Task 3: Nexus, decisions, models and alerts
 
-- [ ] **Decisions:** the path of a loan application and of a card payment, step by step, with the
+- [x] **Decisions:** the path of a loan application and of a card payment, step by step, with the
       number of cases waiting. Nexus reads numbers only, never who the applicants are
 - [x] **Models:** results in plain words, the versions, and the data behind each model: training,
       validation, test and left-out rows, their dates and rate of positives, and every feature. The

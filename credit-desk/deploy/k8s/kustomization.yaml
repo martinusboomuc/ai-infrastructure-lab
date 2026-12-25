@@ -15,4 +15,4 @@ resources:
 # release is a commit that changes this tag.
 images:
   - name: ghcr.io/martinusboomuc/ai-infrastructure-lab/credit-desk
-    newTag: f1d223f7d0aa
+    newTag: 44f9a3c0d2da
