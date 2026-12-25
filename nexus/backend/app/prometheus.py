@@ -20,6 +20,22 @@ _DISK_QUERY = (
     '(1 - (node_filesystem_avail_bytes{mountpoint="/"} / '
     'node_filesystem_size_bytes{mountpoint="/"})) * 100'
 )
+# Sizes, for the page that shows how the server is divided. The used space of a disk is what files
+# take; the percentage above also counts what ext4 keeps back for root, as Grafana does.
+_SIZE_QUERIES = {
+    "memory_total_bytes": "node_memory_MemTotal_bytes",
+    "memory_used_bytes": "node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes",
+    "disk_total_bytes": 'node_filesystem_size_bytes{mountpoint="/"}',
+    "disk_used_bytes": (
+        'node_filesystem_size_bytes{mountpoint="/"} - node_filesystem_free_bytes{mountpoint="/"}'
+    ),
+    # Only the physical server has it.
+    "hdd_total_bytes": 'node_filesystem_size_bytes{mountpoint="/mnt/hdd-storage"}',
+    "hdd_used_bytes": (
+        'node_filesystem_size_bytes{mountpoint="/mnt/hdd-storage"}'
+        ' - node_filesystem_free_bytes{mountpoint="/mnt/hdd-storage"}'
+    ),
+}
 _UP_QUERY = 'up{job=~"node-.*"}'
 
 
@@ -29,6 +45,12 @@ class HostHealth:
     memory_pct: float | None = None
     disk_pct: float | None = None
     up: bool | None = None
+    memory_total_bytes: float | None = None
+    memory_used_bytes: float | None = None
+    disk_total_bytes: float | None = None
+    disk_used_bytes: float | None = None
+    hdd_total_bytes: float | None = None
+    hdd_used_bytes: float | None = None
 
 
 async def _query_by_role(client: httpx.AsyncClient, expr: str) -> dict[str, float]:
@@ -48,11 +70,12 @@ async def get_health_by_role() -> dict[str, HostHealth]:
     the caller treats a missing role as unknown, not as a zero.
     """
     async with httpx.AsyncClient() as client:
-        cpu, memory, disk, up = await asyncio.gather(
+        cpu, memory, disk, up, *sizes = await asyncio.gather(
             _query_by_role(client, _CPU_QUERY),
             _query_by_role(client, _MEMORY_QUERY),
             _query_by_role(client, _DISK_QUERY),
             _query_by_role(client, _UP_QUERY),
+            *(_query_by_role(client, query) for query in _SIZE_QUERIES.values()),
         )
 
     roles = set(cpu) | set(memory) | set(disk) | set(up)
@@ -62,6 +85,7 @@ async def get_health_by_role() -> dict[str, HostHealth]:
             memory_pct=memory.get(role),
             disk_pct=disk.get(role),
             up=bool(up[role]) if role in up else None,
+            **{name: found.get(role) for name, found in zip(_SIZE_QUERIES, sizes, strict=True)},
         )
         for role in roles
     }

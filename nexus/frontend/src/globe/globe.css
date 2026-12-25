@@ -112,8 +112,7 @@
   text-align: left;
 }
 
-/* The outside services stand in the sky, so their names follow its light. The padding covers the
-   logo above the name, which makes both one target. */
+/* The padding covers the logo above the name, which makes both one target. */
 .globe-page .globe-label.below {
   margin-top: -44px;
   padding: 88px 14px 4px;
@@ -231,13 +230,6 @@ button.globe-label:hover b {
 
 :is(.globe-panel, .globe-zoom) {
   z-index: 2;
-}
-
-.shell-header.over-globe:has(~ .near) {
-  --ink: #fff;
-  --soft: #d5def5;
-  --line: #ffffff4d;
-  --ground: #0a0f2a;
 }
 
 .globe-zoom {

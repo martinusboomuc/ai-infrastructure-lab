@@ -47,6 +47,18 @@ body {
   pointer-events: auto;
 }
 
+/* The stars end softly below it, and so does a page that scrolls. */
+.shell-header.over-stars::after {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: 0;
+  height: 44px;
+  background: linear-gradient(var(--ground), transparent);
+  content: "";
+  pointer-events: none;
+}
+
 .shell-header strong {
   font-size: 30px;
   font-weight: 400;
@@ -118,6 +130,10 @@ body {
     flex-wrap: wrap;
     padding-top: 16px;
     font-size: 17px;
+  }
+
+  .shell-header.over-stars::after {
+    height: 14px;
   }
 
   .shell-header strong {

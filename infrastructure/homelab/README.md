@@ -21,6 +21,10 @@ not on his behalf.
   follow-up module is an open question, not a decision made here.
 - Does not manage DNS, TLS, or the Cloudflare Tunnel ADR-0013 calls for on `docker-01` — that's
   configuration inside the VM, not a Proxmox-level resource.
+- Does not put the hard disk to use. It gives `monitoring-01` a 30 GB disk there for Prometheus, as
+  ADR-0002 decided, but nobody has formatted or mounted it, so Prometheus still writes to the SSD.
+- Does not back up the VMs. No backup job exists on the host. MLflow's database has its own daily
+  backup; the rest would have to be rebuilt if the SSD failed.
 
 ## Prerequisites on the Proxmox host itself
 

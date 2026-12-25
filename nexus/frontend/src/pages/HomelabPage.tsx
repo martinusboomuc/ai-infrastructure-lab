@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Service, TopologyNode } from "../api";
 import type { Machine } from "../models/rack";
+import { amount, inGb, MACHINE_SIZES, SERVER_CORES } from "../hardware";
 import { countOf, MACHINES, SERVER, servicesAt, stateOf } from "../places";
 import { hrefTo, navigate } from "../route";
 import { useStage } from "../stage/context";
+import { Hardware } from "./Hardware";
 import { type Choose, ServiceTile } from "./ServiceTile";
 
 const machineOf = (id: string, node: TopologyNode | undefined): Machine => ({
@@ -67,6 +69,7 @@ export function HomelabPage({
   }, [machine]);
 
   const health = selected && node(selected.id)?.health;
+  const sizes = selected && MACHINE_SIZES[selected.id];
   const here = selected ? servicesAt(services, selected.id) : [];
   const [proxmox] = servicesAt(services, SERVER.id);
 
@@ -78,7 +81,7 @@ export function HomelabPage({
           {selected ? <a href={hrefTo("homelab")}>Homelab</a> : <span>Homelab</span>}
           {selected && <span aria-current="page">{selected.id}</span>}
         </nav>
-        {selected ? (
+        {selected && sizes ? (
           <>
             <h1>{selected.title}</h1>
             <p>{selected.text}</p>
@@ -86,19 +89,21 @@ export function HomelabPage({
               <dt>Services</dt>
               <dd>{stateOf(here)}</dd>
               <dt>CPU</dt>
-              <dd>{percent(health?.cpu_pct)}</dd>
-              <dt>Memory</dt>
-              <dd>{percent(health?.memory_pct)}</dd>
-              <dt>Disk</dt>
-              <dd>{percent(health?.disk_pct)}</dd>
+              <dd>
+                {percent(health?.cpu_pct)} of {sizes.cores === 1 ? "1 core" : `${sizes.cores} cores`}
+              </dd>
+              <dt>RAM</dt>
+              <dd>{amount(inGb(health?.memory_used_bytes), sizes.ram)}</dd>
+              <dt>SSD</dt>
+              <dd>{amount(inGb(health?.disk_used_bytes), sizes.ssd)}</dd>
             </dl>
           </>
         ) : (
           <>
             <h1>Homelab</h1>
             <p>
-              Faro, Portugal. One physical server, split into three machines. Choose one to see what
-              runs on it.
+              Faro, Portugal. One physical server with {SERVER_CORES} cores, split into three machines.
+              Choose one to see what runs on it.
             </p>
             {proxmox && (
               <>
@@ -141,7 +146,7 @@ export function HomelabPage({
       )}
 
       {selected ? (
-        <section className="tiles" aria-label={`Services on ${selected.id}`}>
+        <section className={here.length === 4 ? "tiles pairs" : "tiles"} aria-label={`Services on ${selected.id}`}>
           {here.map((service) => (
             <ServiceTile key={service.id} service={service} onChoose={onChoose} />
           ))}
@@ -160,16 +165,17 @@ export function HomelabPage({
               }}
             >
               <b>{id}</b>
-              <span>{text.split(".")[0]}</span>
               <span>
+                {text.split(".")[0]},{" "}
                 {node(id)?.online === false
-                  ? "Not answering"
+                  ? "not answering"
                   : countOf(servicesAt(services, id).length)}
               </span>
             </a>
           ))}
         </section>
       )}
+      {!selected && <Hardware health={(id) => node(id)?.health} />}
     </main>
   );
 }

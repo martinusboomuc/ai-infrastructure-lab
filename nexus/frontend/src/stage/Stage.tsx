@@ -11,14 +11,25 @@ import type { ModelSlot, RackSlot, StageEngine } from "./StageEngine";
 import "./stage.css";
 
 // Holds the canvas the service pages draw on. three.js loads with the first object a page asks for.
-export function StageProvider({ dark, children }: { dark: boolean; children: ReactNode }) {
+export function StageProvider({
+  sunlit,
+  darkPage,
+  space,
+  children,
+}: {
+  sunlit: boolean;
+  darkPage: boolean;
+  // Whether the page has stars behind it.
+  space: boolean;
+  children: ReactNode;
+}) {
   const host = useRef<HTMLDivElement>(null);
   const engine = useRef<StageEngine | null>(null);
   const slots = useRef(new Set<ModelSlot>());
   const rack = useRef<RackSlot | null>(null);
   const loading = useRef(false);
   const alive = useRef(true);
-  const isDark = useRef(dark);
+  const look = useRef({ sunlit, darkPage, space });
   const [drawable, setDrawable] = useState(true);
 
   const wake = useCallback(async () => {
@@ -35,7 +46,8 @@ export function StageProvider({ dark, children }: { dark: boolean; children: Rea
       const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
       const created = new StageEngine(host.current, slots.current, calm);
       engine.current = created;
-      created.setDark(isDark.current);
+      created.setLight(look.current.sunlit, look.current.darkPage);
+      created.setSpace(look.current.space);
       created.setRack(rack.current);
       created.wake();
     } catch {
@@ -55,9 +67,10 @@ export function StageProvider({ dark, children }: { dark: boolean; children: Rea
   }, []);
 
   useEffect(() => {
-    isDark.current = dark;
-    engine.current?.setDark(dark);
-  }, [dark]);
+    look.current = { sunlit, darkPage, space };
+    engine.current?.setLight(sunlit, darkPage);
+    engine.current?.setSpace(space);
+  }, [sunlit, darkPage, space]);
 
   const stage = useMemo<Stage>(
     () => ({
