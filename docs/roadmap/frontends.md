@@ -68,7 +68,7 @@ the keyboard alone. A phone that joins the VPN appears within five seconds.
       numbers come from the MLflow run of the version in production, not from text in the page
 - [x] **Models, try a case:** a form with readable names and units, the answer against the
       threshold, and what moved it
-- [ ] **Alerts:** what is firing, and the copilot's diagnoses with what it read, what it could not
+- [x] **Alerts:** what is firing, and the copilot's diagnoses with what it read, what it could not
       read, and who approved the message
 
 **Exit criteria:** the row counts shown for both models equal those of their MLflow runs. A case
