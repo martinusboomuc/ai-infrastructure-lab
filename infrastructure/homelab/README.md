@@ -21,10 +21,9 @@ not on his behalf.
   follow-up module is an open question, not a decision made here.
 - Does not manage DNS, TLS, or the Cloudflare Tunnel ADR-0013 calls for on `docker-01` — that's
   configuration inside the VM, not a Proxmox-level resource.
-- Does not put the hard disk to use. It gives `monitoring-01` a 30 GB disk there for Prometheus, as
+- Does not move Prometheus to the hard disk. It gives `monitoring-01` a 30 GB disk there, as
   ADR-0002 decided, but nobody has formatted or mounted it, so Prometheus still writes to the SSD.
-- Does not back up the VMs. No backup job exists on the host. MLflow's database has its own daily
-  backup; the rest would have to be rebuilt if the SSD failed.
+- Does not keep a copy of the VMs outside the server. The daily backups are on its hard disk.
 
 ## Prerequisites on the Proxmox host itself
 
@@ -88,6 +87,13 @@ ssh pve01 'systemctl daemon-reload && systemctl restart node_exporter'
 If a VM's address changes, its entry in `firewall.tf` changes with the targets in
 `monitoring/prometheus.yml`. If a rule is wrong, remove `/etc/pve/firewall/cluster.fw` on the host:
 everything is admitted again within seconds.
+
+## Backups
+
+Proxmox copies the three VMs to the hard disk every day at 02:00
+([ADR-0023](../../docs/decisions/0023-daily-vm-backups-on-the-hard-disk.md)). The job is in
+[`backup.tf`](backup.tf). The host needs four commands once, before the job exists. They are in
+[the runbook](../../docs/runbooks/vm-backup-restore.md), with how to check the copies and restore one.
 
 ## Usage
 

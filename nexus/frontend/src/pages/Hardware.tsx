@@ -91,8 +91,10 @@ export function Hardware({ health }: { health: (id: string) => HostHealth | null
           shares={[{ name: "In use", color: "#1f9f9f", size: hddUsed, used: null }]}
           rest={["Free", `${Math.round(hdd - hddUsed)} GB`]}
         >
-          The large, slower disk, for data that is rarely read.
-          {hddUsed < 1 && " Nothing is stored on it yet."}
+          The large, slower disk, for data that is rarely read.{" "}
+          {hddUsed < 1
+            ? "Nothing is stored on it yet."
+            : "It keeps the daily backups of the three machines."}
         </Part>
       )}
     </div>
