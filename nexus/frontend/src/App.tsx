@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { AlertsView } from "./AlertsView";
 import { fetchServices, fetchTopology, type Service } from "./api";
 import { BankmlView } from "./BankmlView";
@@ -31,9 +31,7 @@ const TABS: { page: Page; name: string; holds: Page[] }[] = [
   { page: "services", name: "Services", holds: ["services"] },
 ];
 
-// These stand in space, which is dark at any hour: there, day and night only move the sun.
-const IN_SPACE: Page[] = ["globe", "homelab", "azure"];
-// Models and Alerts still have their first design, which is dark only.
+// Models and Alerts still have their first design, with nothing for the sun to light.
 const FIRST_DESIGN: Page[] = ["models", "alerts"];
 
 function App() {
@@ -41,8 +39,6 @@ function App() {
   const { mode, setMode, dark } = useLight();
   const onGlobe = page === "globe";
   const firstDesign = FIRST_DESIGN.includes(page);
-  const inSpace = IN_SPACE.includes(page);
-  const darkPage = dark || firstDesign || inSpace;
 
   const topology = usePolling(
     fetchTopology,
@@ -68,15 +64,11 @@ function App() {
   );
   const close = useCallback(() => setChosen(null), []);
 
-  useEffect(() => {
-    document.documentElement.dataset.light = darkPage ? "night" : "day";
-  }, [darkPage]);
-
   const waiting = !onGlobe && !firstDesign && !catalog.data;
 
   return (
-    <StageProvider sunlit={!dark} darkPage={darkPage} space={inSpace && !onGlobe}>
-      <header className={`shell-header ${onGlobe ? "over-globe" : inSpace ? "over-stars" : ""}`}>
+    <StageProvider sunlit={!dark} sky={!onGlobe}>
+      <header className={`shell-header ${onGlobe ? "over-globe" : "over-stars"}`}>
         <strong>Nexus</strong>
         <nav aria-label="Pages">
           {TABS.map((tab) => (

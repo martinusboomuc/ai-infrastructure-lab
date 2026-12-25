@@ -16,10 +16,8 @@ import {
 } from "simple-icons";
 import type { EmblemKind } from "./emblems";
 
-// "ink" is black or white, whichever reads on the page behind it.
-export const INK = "ink";
-export const INK_ON_DARK = "#e4e9fa";
-export const INK_ON_LIGHT = "#1a2147";
+// For the marks that are black or white, whichever reads on the page.
+export const INK = "#e4e9fa";
 
 export interface Brand {
   color: string;

@@ -16,7 +16,7 @@ function stored(): LightMode {
   }
 }
 
-// Day or night for the whole page. "auto" follows the sun over the homelab.
+// Where the sun is, on every page that has something for it to light. "auto" follows the sun over the homelab.
 export function useLight() {
   const [mode, setMode] = useState<LightMode>(stored);
   const [night, setNight] = useState(() => isNight(HOMELAB, new Date()));
