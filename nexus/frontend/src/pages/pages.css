@@ -60,8 +60,8 @@
 
 .section-head {
   position: sticky;
-  /* The page's own space above the first section, so the title stays clear of the header. */
-  top: 128px;
+  /* Counted from inside the page's own padding, so this is already clear of the header. */
+  top: 0;
   align-self: start;
 }
 
@@ -194,7 +194,95 @@
 }
 
 .rack {
+  height: min(47vh, 540px);
+}
+
+.machine-open .rack {
   height: min(68vh, 640px);
+}
+
+/* What the server is made of, under the rack */
+.hardware {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 40px clamp(32px, 5vw, 80px);
+  margin-top: 12px;
+}
+
+.hardware h2 {
+  margin: 0;
+  font-size: 25px;
+  line-height: 1.25;
+}
+
+.hardware h2 span {
+  color: var(--soft);
+}
+
+.hardware p {
+  min-height: 3em;
+  margin-top: 4px;
+}
+
+.shares {
+  display: flex;
+  gap: 2px;
+  height: 14px;
+  margin: 16px 0 12px;
+  background: linear-gradient(var(--line), var(--line)) center / 100% 1px no-repeat;
+}
+
+.shares > i {
+  position: relative;
+  flex: none;
+  border-radius: 3px;
+  /* The page's own ground first, so the line behind does not show through. */
+  background: linear-gradient(
+      color-mix(in srgb, currentColor 34%, transparent),
+      color-mix(in srgb, currentColor 34%, transparent)
+    ),
+    var(--ground);
+  overflow: hidden;
+}
+
+.shares > i > i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: currentColor;
+}
+
+.hardware dl {
+  margin: 0;
+}
+
+.hardware dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.hardware dt {
+  color: var(--soft);
+}
+
+.hardware dt i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 10px;
+  border-radius: 2px;
+}
+
+.hardware dt .rest {
+  height: 1px;
+  background: var(--soft);
+  vertical-align: middle;
+}
+
+.hardware dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
 }
 
 .machines {
@@ -250,6 +338,10 @@
   max-width: 620px;
 }
 
+.tiles.pairs {
+  grid-template-columns: repeat(2, minmax(0, 200px));
+}
+
 .tiles.large {
   --model: 176px;
 
@@ -301,6 +393,11 @@
     padding-top: 120px;
   }
 
+  /* Clear of the soft edge under the header. */
+  .split-page {
+    padding-top: 136px;
+  }
+
   .homelab-page,
   .homelab-page.machine-open,
   .azure-page {
@@ -321,8 +418,13 @@
     font-size: 34px;
   }
 
-  .rack {
+  .rack,
+  .machine-open .rack {
     height: 44vh;
+  }
+
+  .hardware p {
+    min-height: 0;
   }
 
   .machines a {
@@ -340,6 +442,10 @@
 }
 
 @media (max-width: 700px) {
+  .hardware {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .tiles,
   .tiles.large {
     --model: 116px;

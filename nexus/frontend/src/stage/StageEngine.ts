@@ -16,6 +16,7 @@ import {
 } from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { mix } from "../globe/motion";
+import { createSky } from "../globe/sky";
 import { type Machine, Rack } from "../models/rack";
 import { createTool, type Tool } from "../models/tool";
 
@@ -39,27 +40,50 @@ const FIELD_OF_VIEW = 28;
 const DEPTH_IN_FRONT = 0.9;
 const VISIBLE_PER_UNIT = 2 * Math.tan((FIELD_OF_VIEW / 2) * (Math.PI / 180));
 
-function groundShadow(): Mesh {
+// A pool of mist at the foot of the rack: soft puffs, thinner towards the edge.
+function mistTexture(): CanvasTexture {
   const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = 256;
+  canvas.width = canvas.height = 512;
   const context = canvas.getContext("2d");
   if (context) {
-    const fade = context.createRadialGradient(128, 128, 10, 128, 128, 128);
-    fade.addColorStop(0, "rgba(10,16,50,.55)");
-    fade.addColorStop(1, "rgba(10,16,50,0)");
-    context.fillStyle = fade;
-    context.fillRect(0, 0, 256, 256);
+    // A fixed seed: the same mist on every visit.
+    let seed = 7;
+    const random = () => {
+      seed = (seed * 16807) % 2147483647;
+      return seed / 2147483647;
+    };
+    for (let i = 0; i < 90; i++) {
+      const angle = random() * Math.PI * 2;
+      const away = random() ** 0.7 * 165;
+      const size = 34 + random() * 56;
+      const x = 256 + Math.cos(angle) * away;
+      const y = 256 + Math.sin(angle) * away;
+      const puff = context.createRadialGradient(x, y, 0, x, y, size);
+      const strength = 0.16 * (1 - away / 200);
+      puff.addColorStop(0, `rgba(120,146,226,${strength})`);
+      puff.addColorStop(1, "rgba(120,146,226,0)");
+      context.fillStyle = puff;
+      context.fillRect(0, 0, 512, 512);
+    }
   }
-  const shadow = new Mesh(
-    new PlaneGeometry(4.6, 3.2).rotateX(-Math.PI / 2),
-    new MeshBasicMaterial({
-      map: new CanvasTexture(canvas),
-      transparent: true,
-      depthWrite: false,
-    }),
-  );
-  shadow.position.y = 0.005;
-  return shadow;
+  return new CanvasTexture(canvas);
+}
+
+function createMist() {
+  const map = mistTexture();
+  return [0.02, 0.2, 0.36].map((height) => {
+    const layer = new Mesh(
+      new PlaneGeometry(9.5, 9.5).rotateX(-Math.PI / 2),
+      new MeshBasicMaterial({
+        map,
+        transparent: true,
+        depthWrite: false,
+        toneMapped: false,
+      }),
+    );
+    layer.position.y = height;
+    return layer;
+  });
 }
 
 // One canvas behind the page. The page lays out empty boxes (slots) and this draws a service, or
@@ -77,7 +101,12 @@ export class StageEngine {
   private readonly raycaster = new Raycaster();
   private readonly pointer = new Vector2();
   private readonly point = new Vector3();
-  private readonly shadow = groundShadow();
+  private readonly mist = createMist();
+  private readonly space = new Scene();
+  // Wider than the rack's, to hold more stars.
+  private readonly spaceCamera = new PerspectiveCamera(48, 1, 0.1, 60);
+  private readonly sky: ReturnType<typeof createSky>;
+  private inSpace = false;
   private rack: Rack | null = null;
   private rackSlot: RackSlot | null = null;
   private hoveredMachine: string | null = null;
@@ -107,10 +136,12 @@ export class StageEngine {
       scene.environment = environment;
     }
     this.flatCamera.position.z = 10;
-    this.room.add(this.shadow);
+    this.room.add(...this.mist);
+    this.sky = createSky(this.renderer.getPixelRatio());
+    this.space.add(this.sky.backdrop, this.sky.stars);
     this.resize();
     addEventListener("resize", this.resize);
-    this.setDark(true);
+    this.setLight(false, true);
   }
 
   dispose() {
@@ -127,13 +158,28 @@ export class StageEngine {
     this.frameRequest = requestAnimationFrame(this.draw);
   }
 
-  setDark(dark: boolean) {
-    this.dark = dark;
-    for (const light of this.lights) light.intensity = dark ? 1.1 : 1.7;
-    for (const scene of [this.flat, this.room]) scene.environmentIntensity = dark ? 0.8 : 1.05;
-    // On a dark page there is nothing for a shadow to darken.
-    this.shadow.visible = !dark;
-    for (const tool of this.tools.values()) tool.setDark(dark);
+  // `sunlit` is how the objects are lit, `darkPage` what stands behind them. They differ in space,
+  // which is dark at noon as well.
+  setLight(sunlit: boolean, darkPage: boolean) {
+    this.dark = darkPage;
+    const [toolLight, roomLight] = this.lights;
+    toolLight.intensity = sunlit ? 1.7 : 1.1;
+    this.flat.environmentIntensity = sunlit ? 1.05 : 0.8;
+    // The rack stands in the open: the sun is strong and a little warm, the night has only the sky.
+    roomLight.intensity = sunlit ? 5 : 0.5;
+    roomLight.color.set(sunlit ? "#ffeccd" : "#b9c8ff");
+    this.room.environmentIntensity = sunlit ? 1.1 : 0.5;
+    this.mist.forEach((layer, index) => {
+      layer.material.opacity = (sunlit ? 1 : 0.6) * (1 - index * 0.28);
+    });
+    for (const tool of this.tools.values()) tool.setDark(darkPage);
+  }
+
+  // Stars behind the page, as behind the globe. They come in slowly, since the globe's faded out.
+  setSpace(inSpace: boolean) {
+    if (inSpace && !this.inSpace) this.sky.uniforms.shown.value = 0;
+    this.inSpace = inSpace;
+    if (inSpace) this.wake();
   }
 
   setRack(slot: RackSlot | null) {
@@ -153,11 +199,7 @@ export class StageEngine {
   // The machine under a point of the page, if any.
   machineAt(x: number, y: number): string | null {
     if (!this.rack || !this.rackSlot) return null;
-    const box = this.rackSlot.element.getBoundingClientRect();
-    this.pointer.set(
-      ((x - box.left) / box.width) * 2 - 1,
-      1 - ((y - box.top) / box.height) * 2,
-    );
+    this.pointer.set((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2);
     this.raycaster.setFromCamera(this.pointer, this.roomCamera);
     const [hit] = this.raycaster.intersectObject(this.rack.group, true);
     this.hoveredMachine = hit?.object.userData.machine ?? null;
@@ -173,8 +215,11 @@ export class StageEngine {
     const unit = this.rack?.units.get(id);
     if (!unit || !this.rackSlot) return null;
     this.point.set(1.6, unit.group.position.y, 0.9).project(this.roomCamera);
-    const { clientWidth, clientHeight } = this.rackSlot.element;
-    return [((this.point.x + 1) / 2) * clientWidth, ((1 - this.point.y) / 2) * clientHeight];
+    const box = this.rackSlot.element.getBoundingClientRect();
+    return [
+      ((this.point.x + 1) / 2) * innerWidth - box.left,
+      ((1 - this.point.y) / 2) * innerHeight - box.top,
+    ];
   }
 
   private readonly resize = () => {
@@ -184,18 +229,31 @@ export class StageEngine {
     this.flatCamera.top = innerHeight / 2;
     this.flatCamera.bottom = -innerHeight / 2;
     this.flatCamera.updateProjectionMatrix();
+    this.spaceCamera.aspect = innerWidth / innerHeight;
+    this.spaceCamera.updateProjectionMatrix();
   };
 
   private readonly draw = (now: number) => {
     const { renderer } = this;
-    renderer.setScissorTest(false);
-    renderer.setViewport(0, 0, innerWidth, innerHeight);
     renderer.clear();
-    if (this.slots.size === 0 && !this.rackSlot) return;
+    if (this.slots.size === 0 && !this.rackSlot && !this.inSpace) return;
     this.frameRequest = requestAnimationFrame(this.draw);
-    if (this.rackSlot) this.drawRack(this.rackSlot);
+    if (this.inSpace) this.drawSpace(now);
+    if (this.rackSlot) this.drawRack(this.rackSlot, now);
     this.drawTools(now);
   };
+
+  private drawSpace(now: number) {
+    const { uniforms } = this.sky;
+    uniforms.shown.value = mix(uniforms.shown.value, 1, this.calm ? 1 : 0.05);
+    uniforms.aspect.value = innerWidth / innerHeight;
+    if (!this.calm) {
+      uniforms.drift.value.x = Math.sin(now * 0.000012) * 0.035;
+      this.spaceCamera.rotation.y = now * 0.000004;
+    }
+    this.renderer.render(this.space, this.spaceCamera);
+    this.renderer.clearDepth();
+  }
 
   private drawTools(now: number) {
     for (const tool of this.tools.values()) tool.group.visible = false;
@@ -228,7 +286,7 @@ export class StageEngine {
     this.renderer.render(this.flat, this.flatCamera);
   }
 
-  private drawRack(slot: RackSlot) {
+  private drawRack(slot: RackSlot, now: number) {
     const { rack, roomCamera: camera, renderer } = this;
     if (!rack) return;
     const follow = this.calm ? 1 : 0.12;
@@ -242,6 +300,12 @@ export class StageEngine {
       front.material.opacity = mix(front.material.opacity, opacity, follow);
     }
 
+    if (!this.calm) {
+      this.mist.forEach((layer, index) => {
+        layer.rotation.y = now * 0.00003 * (index % 2 ? -1 : 1) + index * 2;
+      });
+    }
+
     const box = slot.element.getBoundingClientRect();
     if (box.width > 0 && box.height > 0 && box.bottom > 0 && box.top < innerHeight) {
       const aspect = box.width / box.height;
@@ -252,11 +316,10 @@ export class StageEngine {
       camera.aspect = aspect;
       camera.position.set(Math.sin(turn) * distance, 2.45, Math.cos(turn) * distance);
       camera.lookAt(0, 1.72, 0);
-      camera.updateProjectionMatrix();
+      // Framed by the box and drawn on the whole canvas, so the mist does not end at its edge.
+      camera.setViewOffset(box.width, box.height, -box.left, -box.top, innerWidth, innerHeight);
       camera.updateMatrixWorld();
-      renderer.setViewport(box.left, innerHeight - box.bottom, box.width, box.height);
       renderer.render(this.room, camera);
-      renderer.setViewport(0, 0, innerWidth, innerHeight);
     }
     slot.onFrame();
   }

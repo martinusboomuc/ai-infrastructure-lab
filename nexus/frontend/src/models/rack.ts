@@ -8,6 +8,7 @@ import {
   PlaneGeometry,
   SRGBColorSpace,
 } from "three";
+import { MACHINE_INKS } from "../hardware";
 import { box, mesh } from "./emblems";
 
 export interface Machine {
@@ -22,18 +23,12 @@ const HEIGHT = 3.5;
 const DEPTH = 1.7;
 const FONT = '"Libertinus Sans", Optima, sans-serif';
 
-const INKS: Record<string, [string, string]> = {
-  "k8s-01": ["#7a4fc0", "#d13d78"],
-  "docker-01": ["#d9607f", "#c9962a"],
-  "monitoring-01": ["#c9962a", "#1f8f8f"],
-};
-
 const figures = ({ online, cpu, memory }: Machine) =>
   !online
     ? "off"
     : cpu === null || memory === null
       ? "on, no metrics"
-      : `CPU ${Math.round(cpu)}%, memory ${Math.round(memory)}%`;
+      : `CPU ${Math.round(cpu)}%, RAM ${Math.round(memory)}%`;
 
 // The front of a machine: its name, its load, and an engraving whose height is its memory in use.
 function drawFront(canvas: HTMLCanvasElement, machine: Machine) {
@@ -51,7 +46,7 @@ function drawFront(canvas: HTMLCanvasElement, machine: Machine) {
   context.fillText(figures(machine), width - 34, 82);
   context.textAlign = "left";
 
-  const [edge, middle] = INKS[machine.id] ?? ["#7a86b8", "#aeb8e0"];
+  const [edge, middle] = MACHINE_INKS[machine.id] ?? ["#7a86b8", "#aeb8e0"];
   const ink = context.createLinearGradient(34, 0, width - 34, 0);
   ink.addColorStop(0, edge);
   ink.addColorStop(0.5, middle);

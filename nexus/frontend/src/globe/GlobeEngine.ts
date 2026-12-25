@@ -38,7 +38,6 @@ import day4k from "./textures/day-4k.webp";
 import day8k from "./textures/day-8k.webp";
 import night4k from "./textures/night-4k.webp";
 import night8k from "./textures/night-8k.webp";
-import skyUrl from "./textures/sky.webp";
 
 export interface Device {
   id: string;
@@ -109,7 +108,6 @@ export class GlobeEngine {
   private zoomTarget = 0;
 
   private mode: LightMode = "auto";
-  private dark = true;
   private readonly sunTarget = new Vector3();
   private sunCheckedAt = 0;
 
@@ -177,13 +175,13 @@ export class GlobeEngine {
   async start(): Promise<void> {
     const pixels = Math.max(this.width, this.height) * this.renderer.getPixelRatio();
     const large = this.renderer.capabilities.maxTextureSize >= 8192 && pixels > 1600;
-    const [day, night, clouds, daySky] = await Promise.all(
-      [large ? day8k : day4k, large ? night8k : night4k, cloudsUrl, skyUrl].map((url) =>
+    const [day, night, clouds] = await Promise.all(
+      [large ? day8k : day4k, large ? night8k : night4k, cloudsUrl].map((url) =>
         this.loader.loadAsync(url),
       ),
     );
     if (this.disposed) {
-      for (const texture of [day, night, clouds, daySky]) texture.dispose();
+      for (const texture of [day, night, clouds]) texture.dispose();
       return;
     }
     for (const texture of [day, night, clouds]) {
@@ -200,8 +198,7 @@ export class GlobeEngine {
     this.addDot(HOMELAB, COLORS.homelab, 0.0066);
     this.addDot(AZURE, COLORS.azure, 0.0056);
 
-    this.sky = createSky(daySky, this.renderer.getPixelRatio());
-    this.sky.uniforms.night.value = this.dark ? 1 : 0;
+    this.sky = createSky(this.renderer.getPixelRatio());
     this.backScene.add(this.sky.backdrop, this.sky.stars);
 
     this.intro.go(1, this.calm ? 0 : 2400);
@@ -219,7 +216,6 @@ export class GlobeEngine {
       this.earth?.uniforms.dayMap,
       this.earth?.uniforms.nightMap,
       this.earth?.uniforms.cloudMap,
-      this.sky?.uniforms.dayMap,
     ]) {
       uniform?.value.dispose();
     }
@@ -384,10 +380,9 @@ export class GlobeEngine {
           ? SUN_NIGHT
           : subsolarPoint(new Date());
     this.sunTarget.copy(onGlobe(place));
-    this.dark = this.mode === "night" || (this.mode === "auto" && isNight(HOMELAB, new Date()));
-    this.flatLight.intensity = this.dark ? 1.1 : 1.7;
-    this.flatScene.environmentIntensity = this.dark ? 0.8 : 1.05;
-    for (const logo of this.logos.values()) logo.setDark(this.dark);
+    const night = this.mode === "night" || (this.mode === "auto" && isNight(HOMELAB, new Date()));
+    this.flatLight.intensity = night ? 1.1 : 1.7;
+    this.flatScene.environmentIntensity = night ? 0.8 : 1.05;
   }
 
   private resize() {
@@ -489,8 +484,6 @@ export class GlobeEngine {
     // Halfway between opposite suns there is no direction; go round over the pole.
     if (sun.length() < 0.2) sun.y += 0.2;
     sun.normalize();
-    const { night } = this.sky.uniforms;
-    night.value += ((this.dark ? 1 : 0) - night.value) * follow;
 
     this.placeCamera(now);
     this.drawDevices(now);
@@ -523,14 +516,13 @@ export class GlobeEngine {
       this.earth.uniforms.cloudiness.value = clamp((view.distance - 0.8) / 0.6, 0, 1);
     }
     if (this.sky) {
-      const { uniforms, stars } = this.sky;
+      const { uniforms } = this.sky;
       uniforms.aspect.value = width / height;
       uniforms.shown.value = clamp(1 - this.dive.value * 1.4, 0, 1);
       uniforms.drift.value.set(
         (this.calm ? 0 : Math.sin(now * 0.000012) * 0.035) + this.dragLongitude.value * 0.0004,
         -this.dragLatitude.value * 0.0004,
       );
-      stars.visible = uniforms.night.value > 0.02;
     }
   }
 

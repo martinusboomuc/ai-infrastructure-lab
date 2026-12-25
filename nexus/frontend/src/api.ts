@@ -3,6 +3,13 @@ export interface HostHealth {
   memory_pct: number | null;
   disk_pct: number | null;
   up: boolean | null;
+  memory_total_bytes: number | null;
+  memory_used_bytes: number | null;
+  disk_total_bytes: number | null;
+  disk_used_bytes: number | null;
+  // The physical server's second disk.
+  hdd_total_bytes: number | null;
+  hdd_used_bytes: number | null;
 }
 
 export interface QuickLink {

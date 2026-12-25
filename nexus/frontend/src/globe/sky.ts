@@ -7,15 +7,13 @@ import {
   PlaneGeometry,
   Points,
   ShaderMaterial,
-  type Texture,
   Vector2,
   Vector3,
 } from "three";
 
 const BACKDROP = `
-uniform sampler2D dayMap;
 uniform vec2 drift;
-uniform float night, aspect, shown;
+uniform float aspect, shown;
 varying vec2 vUv;
 
 float hash(vec3 p) {
@@ -34,9 +32,6 @@ float noise(vec3 x) {
 const mat3 TURN = mat3(0.0, 0.8, 0.6, -0.8, 0.36, -0.48, -0.6, -0.48, 0.64);
 
 void main() {
-  vec2 crop = vec2(min(1.0, aspect / 1.7778), min(1.0, 1.7778 / aspect)) * 0.9;
-  vec3 dayColor = texture2D(dayMap, (vUv - 0.5) * crop + 0.5 + drift).rgb;
-
   // The Milky Way: noise gathered along one diagonal band.
   vec2 q = (vUv - 0.5) * vec2(aspect, 1.0) - drift * 3.0;
   float band = q.y * 0.82 + q.x * 0.50 - 0.12;
@@ -44,11 +39,11 @@ void main() {
   float sum = 0.0, weight = 0.5;
   for (int i = 0; i < 6; i++) { sum += weight * noise(z); z = TURN * z * 2.1; weight *= 0.55; }
   float glow = exp(-band * band * 22.0) * smoothstep(0.28, 0.85, sum + 0.16);
-  vec3 nightColor = vec3(0.016, 0.026, 0.066) + vec3(0.10, 0.115, 0.19) * glow * 0.62
+  vec3 color = vec3(0.016, 0.026, 0.066) + vec3(0.10, 0.115, 0.19) * glow * 0.62
     + vec3(0.05, 0.035, 0.05) * glow * glow;
   // Breaks up the bands an 8-bit screen shows in a gradient this dark.
-  nightColor += (hash(vec3(gl_FragCoord.xy, 3.0)) - 0.5) * 0.006;
-  gl_FragColor = vec4(mix(dayColor, nightColor, night), shown);
+  color += (hash(vec3(gl_FragCoord.xy, 3.0)) - 0.5) * 0.006;
+  gl_FragColor = vec4(color, shown);
 }`;
 
 const STARS = 9000;
@@ -94,13 +89,10 @@ function starGeometry(): BufferGeometry {
   return geometry;
 }
 
-// By day a painted sky with clouds, by night stars. The clouds are one image, so they cost the
-// graphics card nothing.
-export function createSky(day: Texture, pixelRatio: number) {
+// Space: stars at any hour. Day and night are the sun on the Earth, not a different sky.
+export function createSky(pixelRatio: number) {
   const uniforms = {
-    dayMap: { value: day },
     drift: { value: new Vector2() },
-    night: { value: 1 },
     aspect: { value: 1.6 },
     shown: { value: 0 },
     pixelRatio: { value: pixelRatio },
@@ -141,11 +133,11 @@ export function createSky(day: Texture, pixelRatio: number) {
           gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
         }`,
       fragmentShader: `
-        uniform float night, shown;
+        uniform float shown;
         varying vec3 vColor;
         void main() {
           float r = length(gl_PointCoord - 0.5) * 2.0;
-          gl_FragColor = vec4(vColor * exp(-r * r * 2.4) * step(r, 1.0) * night * shown, 0.0);
+          gl_FragColor = vec4(vColor * exp(-r * r * 2.4) * step(r, 1.0) * shown, 0.0);
         }`,
     }),
   );
