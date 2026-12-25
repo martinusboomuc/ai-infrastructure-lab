@@ -1,9 +1,9 @@
 import { useCallback, useState } from "react";
-import { AlertsView } from "./AlertsView";
 import { focusPage, useArrival } from "./arrival";
 import { fetchServices, fetchTopology, type Service } from "./api";
 import { GlobePage } from "./globe/GlobePage";
 import { LIGHT_MODES, useLight } from "./light";
+import { AlertsPage } from "./pages/AlertsPage";
 import { AzurePage } from "./pages/AzurePage";
 import { HomelabPage } from "./pages/HomelabPage";
 import { ModelsPage } from "./pages/ModelsPage";
@@ -13,7 +13,6 @@ import { hrefTo, type Page, useRoute } from "./route";
 import { ServiceCard } from "./ServiceCard";
 import { StageProvider } from "./stage/Stage";
 import { usePolling } from "./usePolling";
-import "./App.css";
 import "./shell.css";
 import "./pages/pages.css";
 
@@ -42,8 +41,6 @@ function App() {
   useArrival(route);
   const { mode, setMode, dark } = useLight();
   const onGlobe = page === "globe";
-  // Alerts still has its first design, with nothing for the sun to light.
-  const firstDesign = page === "alerts";
   const showsServices = SHOWS_SERVICES.includes(page);
 
   const topology = usePolling(
@@ -87,15 +84,13 @@ function App() {
             </a>
           ))}
         </nav>
-        {!firstDesign && (
-          <div className="shell-light" role="group" aria-label="Light">
-            {LIGHT_MODES.map((option) => (
-              <button key={option} aria-pressed={option === mode} onClick={() => setMode(option)}>
-                {option[0].toUpperCase() + option.slice(1)}
-              </button>
-            ))}
-          </div>
-        )}
+        <div className="shell-light" role="group" aria-label="Light">
+          {LIGHT_MODES.map((option) => (
+            <button key={option} aria-pressed={option === mode} onClick={() => setMode(option)}>
+              {option[0].toUpperCase() + option.slice(1)}
+            </button>
+          ))}
+        </div>
       </header>
 
       {/* Kept while other pages show, so coming back does not load the textures again. */}
@@ -130,11 +125,7 @@ function App() {
       {!waiting && page === "azure" && <AzurePage services={services} onChoose={choose} />}
       {!waiting && page === "services" && <ServicesPage services={services} />}
       {page === "models" && <ModelsPage key={model} domain={model} />}
-      {page === "alerts" && (
-        <main className="app">
-          <AlertsView />
-        </main>
-      )}
+      {page === "alerts" && <AlertsPage />}
       {chosen && chosen.where === where && (
         <ServiceCard service={chosen.service} anchor={chosen.anchor} onClose={close} />
       )}

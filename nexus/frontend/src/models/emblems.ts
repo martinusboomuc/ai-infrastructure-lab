@@ -2,13 +2,16 @@ import {
   type BufferGeometry,
   CapsuleGeometry,
   CylinderGeometry,
+  DoubleSide,
   ExtrudeGeometry,
   Group,
+  LatheGeometry,
   type Material,
   Mesh,
   MeshPhysicalMaterial,
   Shape,
   SphereGeometry,
+  SplineCurve,
   TorusGeometry,
   Vector2,
   Vector3,
@@ -84,6 +87,28 @@ const BUILD = {
     ]) {
       group.add(mesh(box(width, 0.045, 0.03, 0.01), main, -0.27 + width / 2, y, 0.045));
     }
+  },
+  bell(group: Group, main: Material) {
+    const bell = new Group();
+    const outline = [
+      [0.03, 0.34],
+      [0.13, 0.31],
+      [0.2, 0.2],
+      [0.23, 0.02],
+      [0.27, -0.14],
+      [0.38, -0.27],
+      [0.38, -0.32],
+      [0.32, -0.32],
+    ].map(([x, y]) => new Vector2(x, y));
+    const body = new LatheGeometry(new SplineCurve(outline).getPoints(40), 56);
+    bell.add(
+      mesh(body, main),
+      mesh(new TorusGeometry(0.07, 0.025, 12, 32), main, 0, 0.4),
+      mesh(new SphereGeometry(0.085, 28, 20), surface("#f0d48a"), 0, -0.36),
+    );
+    main.side = DoubleSide;
+    bell.rotation.z = 0.16;
+    group.add(bell);
   },
   card(group: Group, main: Material) {
     const card = new Group();

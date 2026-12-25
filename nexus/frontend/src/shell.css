@@ -140,14 +140,6 @@ body {
   outline-offset: 1px;
 }
 
-/* Models and Alerts keep their first design for now. They start under the header. */
-.shell-header ~ .app {
-  position: relative;
-  z-index: 1;
-  background: none;
-  padding-top: 88px;
-}
-
 @media (max-width: 700px) {
   .shell-header {
     flex-wrap: wrap;
@@ -170,9 +162,5 @@ body {
 
   .shell-light button {
     padding: 4px 12px;
-  }
-
-  .shell-header ~ .app {
-    padding-top: 116px;
   }
 }
