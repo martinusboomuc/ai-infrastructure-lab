@@ -14,6 +14,11 @@ contactPoints:
         settings:
           url: $DISCORD_BANKML_WEBHOOK_URL
           use_discord_username: true
+          # Grafana's own message, after a link to where a diagnosis can be asked for. First, because
+          # Discord cuts a long message at the end. Only while something is firing.
+          message: |-
+            {{ if gt (len .Alerts.Firing) 0 }}[Open in Nexus, to ask for a diagnosis](https://k8s-01.tailfb8c1f.ts.net/#/alerts)
+            {{ end }}{{ template "default.message" . }}
         disableResolveMessage: false
   - orgId: 1
     name: discord-homelab-alerts
@@ -23,6 +28,9 @@ contactPoints:
         settings:
           url: $DISCORD_HOMELAB_WEBHOOK_URL
           use_discord_username: true
+          message: |-
+            {{ if gt (len .Alerts.Firing) 0 }}[Open in Nexus, to ask for a diagnosis](https://k8s-01.tailfb8c1f.ts.net/#/alerts)
+            {{ end }}{{ template "default.message" . }}
         disableResolveMessage: false
 
 # The whole notification tree. BankML's alerts fall through to the root receiver (#bankml-alerts);

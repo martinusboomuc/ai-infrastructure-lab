@@ -89,6 +89,10 @@ host's `.env` (`DISCORD_BANKML_WEBHOOK_URL`, `DISCORD_HOMELAB_WEBHOOK_URL`; see
 `.env.example`). `docker-compose.yml` uses `${VAR:?}` for both, so Compose refuses to start
 Grafana when either is missing instead of provisioning an empty URL over a working one.
 
+Each message about a firing alert starts with a link to the Alerts page in Nexus, where an
+administrator can ask the incident copilot for a diagnosis. It opens only on a device on the
+tailnet, and after a sign-in.
+
 Until 2026-11-15 these were created once through Grafana's API and lived only in its database,
 because a committed file seemed to need either the secret itself or a placeholder that would
 overwrite it on restart. Environment interpolation removes both problems, and with it the last
