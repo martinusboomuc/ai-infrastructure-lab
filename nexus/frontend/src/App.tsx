@@ -5,7 +5,9 @@ import { BankmlView } from "./BankmlView";
 import { GlobePage } from "./globe/GlobePage";
 import { LIGHT_MODES, useLight } from "./light";
 import { AzurePage } from "./pages/AzurePage";
+import { hasDoor } from "./inside";
 import { HomelabPage } from "./pages/HomelabPage";
+import { InsidePage } from "./pages/InsidePage";
 import { ServicesPage } from "./pages/ServicesPage";
 import { hrefTo, type Page, useRoute } from "./route";
 import { ServiceCard } from "./ServiceCard";
@@ -35,7 +37,7 @@ const TABS: { page: Page; name: string; holds: Page[] }[] = [
 const FIRST_DESIGN: Page[] = ["models", "alerts"];
 
 function App() {
-  const { page, machine } = useRoute();
+  const { page, machine, inside } = useRoute();
   const { mode, setMode, dark } = useLight();
   const onGlobe = page === "globe";
   const firstDesign = FIRST_DESIGN.includes(page);
@@ -54,10 +56,10 @@ function App() {
     anchor: HTMLElement;
     where: string;
   } | null>(null);
-  const where = `${page}/${machine}`;
+  const where = `${page}/${machine}/${inside}`;
   const choose = useCallback(
     (service: Service, anchor: HTMLElement) => {
-      if (service.page) setChosen({ service, anchor, where });
+      if (hasDoor(service)) setChosen({ service, anchor, where });
       else open(service.readme, "_blank", "noopener");
     },
     [where],
@@ -110,7 +112,10 @@ function App() {
           </p>
         </main>
       )}
-      {!waiting && page === "homelab" && (
+      {!waiting && page === "homelab" && inside && (
+        <InsidePage key={inside} id={inside} service={services.find(({ id }) => id === inside)} />
+      )}
+      {!waiting && page === "homelab" && !inside && (
         <HomelabPage
           nodes={topology.data ?? []}
           services={services}

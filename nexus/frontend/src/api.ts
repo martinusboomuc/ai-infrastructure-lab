@@ -97,6 +97,63 @@ export async function fetchServices(): Promise<Service[]> {
   return data.services;
 }
 
+// When this browser got the answer, in seconds: what "3 days ago" is counted from.
+interface Read {
+  read_at: number;
+}
+
+export interface Container {
+  name: string;
+  title: string;
+  text: string;
+  // Null when nothing measures the containers.
+  running: boolean | null;
+  memory_bytes: number | null;
+  cpu_cores: number | null;
+  started_at: number | null;
+}
+
+export async function fetchContainers(): Promise<Read & { containers: Container[] }> {
+  const response = await fetch("/api/inside/docker");
+  if (!response.ok) {
+    throw new Error(await detailOf(response));
+  }
+  return { ...(await response.json()), read_at: Date.now() / 1000 };
+}
+
+export interface Job {
+  name: string;
+  title: string;
+  text: string;
+  state: "succeeded" | "failed" | "running" | "paused" | "waiting";
+  last_run: number | null;
+  next_run: number | null;
+}
+
+export interface Cluster {
+  version: string | null;
+  system: string | null;
+  pods: number;
+  apps: {
+    name: string;
+    title: string;
+    text: string;
+    health: string;
+    synced: boolean;
+    pods: number;
+  }[];
+  jobs: Job[];
+  volumes: { name: string; title: string; size_bytes: number }[];
+}
+
+export async function fetchCluster(): Promise<Read & Cluster> {
+  const response = await fetch("/api/inside/k3s");
+  if (!response.ok) {
+    throw new Error(await detailOf(response));
+  }
+  return { ...(await response.json()), read_at: Date.now() / 1000 };
+}
+
 export interface Alert {
   name: string;
   folder: string;

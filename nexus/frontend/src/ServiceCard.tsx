@@ -1,9 +1,11 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 import type { Service } from "./api";
 import { clamp } from "./globe/motion";
+import { insideOf } from "./inside";
+import { hrefTo } from "./route";
 import "./service-card.css";
 
-// The choice a service offers: its own page, or how the lab uses it. Opens beside what was
+// The choice a service offers: its own page or a look inside it, or how the lab uses it. Opens beside what was
 // clicked and gives the focus back when it closes.
 export function ServiceCard({
   service,
@@ -15,6 +17,7 @@ export function ServiceCard({
   onClose: () => void;
 }) {
   const card = useRef<HTMLDivElement>(null);
+  const inside = insideOf(service.id);
 
   useLayoutEffect(() => {
     const element = card.current;
@@ -54,6 +57,11 @@ export function ServiceCard({
         {service.page && (
           <a href={service.page} target="_blank" rel="noopener" onClick={onClose}>
             Open {service.name}
+          </a>
+        )}
+        {inside && (
+          <a href={hrefTo("homelab", service.place, inside)} onClick={onClose}>
+            Look inside
           </a>
         )}
         <a href={service.readme} target="_blank" rel="noopener" onClick={onClose}>

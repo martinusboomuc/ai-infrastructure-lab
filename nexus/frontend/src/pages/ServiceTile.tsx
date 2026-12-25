@@ -1,10 +1,11 @@
 import { useState } from "react";
 import type { Service } from "../api";
+import { hasDoor } from "../inside";
 import { ServiceModel } from "../stage/Stage";
 
 export type Choose = (service: Service, anchor: HTMLElement) => void;
 
-// A service as one thing to click. With a page of its own it offers that page or the README;
+// A service as one thing to click. With a page, or a look inside, it offers that or the README;
 // without one it goes straight to the README.
 export function ServiceTile({ service, onChoose }: { service: Service; onChoose: Choose }) {
   const [hovered, setHovered] = useState(false);
@@ -22,7 +23,7 @@ export function ServiceTile({ service, onChoose }: { service: Service; onChoose:
       {service.status === "down" && <em>Not answering</em>}
     </>
   );
-  return service.page ? (
+  return hasDoor(service) ? (
     <button
       className="service-tile"
       aria-haspopup="dialog"

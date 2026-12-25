@@ -53,14 +53,19 @@ class HostHealth:
     hdd_used_bytes: float | None = None
 
 
-async def _query_by_role(client: httpx.AsyncClient, expr: str) -> dict[str, float]:
+async def query(client: httpx.AsyncClient, expr: str) -> list[dict]:
     response = await client.get(
         f"{PROMETHEUS_URL}/api/v1/query", params={"query": expr}, timeout=5.0
     )
     response.raise_for_status()
-    result = response.json()["data"]["result"]
+    return response.json()["data"]["result"]
+
+
+async def _query_by_role(client: httpx.AsyncClient, expr: str) -> dict[str, float]:
     return {
-        row["metric"]["role"]: float(row["value"][1]) for row in result if "role" in row["metric"]
+        row["metric"]["role"]: float(row["value"][1])
+        for row in await query(client, expr)
+        if "role" in row["metric"]
     }
 
 
