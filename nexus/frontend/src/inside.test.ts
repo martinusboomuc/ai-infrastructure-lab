@@ -10,7 +10,7 @@ it("says how long something has been running", () => {
   expect(since(now - 47 * 3600, now)).toBe("47 hours");
   expect(since(now - 95 * 3600, now)).toBe("3 days");
   // The server's clock can be a little ahead of this one.
-  expect(since(now + 5, now)).toBe("0 minutes");
+  expect(since(now + 5, now)).toBe("less than a minute");
 });
 
 it("names the day by the clock in Faro", () => {

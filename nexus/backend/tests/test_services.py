@@ -32,8 +32,9 @@ def lab(monkeypatch):
         query = request.url.params["query"]
         rows = []
         for _, check in services._CATALOG:
-            if check.job and "up[" in query:
-                rows.append(row("0" if check.job in down else "1", job=check.job))
+            for job in (check.job, *check.any_job):
+                if job and "up[" in query:
+                    rows.append(row("0" if job in down else "1", job=job))
             if check.app and query == "argocd_app_info":
                 health = "Degraded" if check.app in down else "Healthy"
                 rows.append(row(name=check.app, health_status=health))
@@ -93,6 +94,7 @@ def test_everything_up(lab):
         ("odoo", "odoo"),
         ("mlflow-postgres-1", "postgres"),
         ("pushgateway", "pushgateway"),
+        ("cadvisor", "cadvisor"),
         ("mlflow.homelab-boom.com", "cloudflare"),
         ("tailscale", "tailscale"),
     ],
@@ -102,10 +104,15 @@ def test_a_failure_shows_on_its_service_only(lab, failure, service):
     assert [name for name, status in statuses().items() if status == "down"] == [service]
 
 
+def test_docker_is_down_when_nothing_on_it_answers(lab):
+    lab.update({"cadvisor", "postgres"})
+    assert statuses()["docker"] == "down"
+
+
 def test_without_prometheus_nothing_is_called_down(lab):
     lab.add("prometheus")
     found = statuses()
-    assert found["odoo"] == found["postgres"] == found["k3s"] == "unknown"
+    assert found["odoo"] == found["docker"] == found["postgres"] == found["k3s"] == "unknown"
     assert "down" not in found.values()
 
 

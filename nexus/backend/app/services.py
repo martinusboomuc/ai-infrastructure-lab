@@ -91,6 +91,8 @@ class _Check:
 
     # The Prometheus scrape job whose `up` series says whether it is reachable.
     job: str | None = None
+    # Several jobs whose targets run on the service. One of them answering means it runs.
+    any_job: tuple[str, ...] = ()
     # The Argo CD application, whose health covers every workload in it.
     app: str | None = None
     # The container on docker-01, seen by cAdvisor.
@@ -210,10 +212,10 @@ _CATALOG: list[tuple[Service, _Check]] = [
             "Runs what stays outside the cluster.",
             _repo(f"{_HOMELAB}README.md"),
         ),
-        # Docker exports no metrics of its own here. cAdvisor is a container on this engine, so
-        # its scrape answering means the engine is running; a cAdvisor-only failure reads as
-        # Docker down, which is the cost of not running a separate engine exporter.
-        _Check(job="cadvisor"),
+        # Docker exports no metrics of its own here. Two exporters are containers on this engine,
+        # in different Compose projects, so it is down only when neither answers. With cAdvisor
+        # alone, the incident copilot blamed Docker for a stopped cAdvisor.
+        _Check(any_job=("cadvisor", "postgres")),
     ),
     (
         Service(
@@ -537,6 +539,9 @@ async def get_services(discord_links: list[QuickLink]) -> list[Service]:
             ):
                 if name:
                     return {True: "up", False: "down", None: "unknown"}[found.get(name)]
+            if check.any_job:
+                known_jobs = [jobs[job] for job in check.any_job if job in jobs]
+                return "unknown" if not known_jobs else "up" if any(known_jobs) else "down"
             if check.http:
                 return "up" if await _http_ok(client, check.http, check.http_ok) else "down"
             if check.tailscale:

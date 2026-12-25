@@ -116,8 +116,8 @@ function Message({
         onChange={(event) => setMessage(event.target.value)}
       />
       <p className="count">
-        {number(message.length)} of {number(MAX_MESSAGE_CHARS)} characters. Change it as you like before
-        it goes to #homelab-alerts.
+        {number(message.length)} of {number(MAX_MESSAGE_CHARS)} characters. The alert itself is already
+        on Discord. This adds the diagnosis to #homelab-alerts, with any change you make here.
         {!discord && " Discord is not connected: an approval is recorded and nothing is sent."}
       </p>
       <div className="doors">
