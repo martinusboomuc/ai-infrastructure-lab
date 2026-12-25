@@ -9,7 +9,7 @@ export interface PlaceInfo {
 
 export const MACHINES: PlaceInfo[] = [
   { id: "k8s-01", title: "k8s-01", text: "Applications. The part of the homelab people use." },
-  { id: "docker-01", title: "docker-01", text: "Models and containers." },
+  { id: "docker-01", title: "docker-01", text: "Models and containers. A virtual machine: the training data is on its own disk, and Docker is one of the programs it runs." },
   { id: "monitoring-01", title: "monitoring-01", text: "Metrics and alerts." },
 ];
 export const SERVER: PlaceInfo = {

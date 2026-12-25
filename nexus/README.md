@@ -63,8 +63,8 @@ The **Services** page lists the 25 services the lab runs or depends on, by where
 from one catalog, `backend/app/services.py`. For each service it has the page, the README, a live
 status, and the alternative it was chosen over where an ADR records one.
 
-- **A service with a page of its own offers that page or its README.** One without goes to the
-  README.
+- **A click on a service opens a card** that says what it is, with its README and, when it has one,
+  its own page.
 - **Docker, PostgreSQL and k3s have no page of their own, so Nexus has a look inside each**
   (`backend/app/inside.py`): the containers with their RAM and CPU, what takes the space in MLflow's
   database, and the cluster's applications, daily jobs and storage. It is read from Prometheus, so

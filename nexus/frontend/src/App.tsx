@@ -6,7 +6,6 @@ import { BankmlView } from "./BankmlView";
 import { GlobePage } from "./globe/GlobePage";
 import { LIGHT_MODES, useLight } from "./light";
 import { AzurePage } from "./pages/AzurePage";
-import { hasDoor } from "./inside";
 import { HomelabPage } from "./pages/HomelabPage";
 import { InsidePage } from "./pages/InsidePage";
 import { ServicesPage } from "./pages/ServicesPage";
@@ -61,10 +60,7 @@ function App() {
   } | null>(null);
   const where = `${page}/${machine}/${inside}`;
   const choose = useCallback(
-    (service: Service, anchor: HTMLElement) => {
-      if (hasDoor(service)) setChosen({ service, anchor, where });
-      else open(service.readme, "_blank", "noopener");
-    },
+    (service: Service, anchor: HTMLElement) => setChosen({ service, anchor, where }),
     [where],
   );
   const close = useCallback(() => setChosen(null), []);

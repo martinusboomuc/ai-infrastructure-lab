@@ -1,5 +1,3 @@
-import type { Service } from "./api";
-
 // The services with no page of their own that Nexus shows from the inside.
 export const INSIDE = ["docker", "k3s", "postgres"] as const;
 export type Inside = (typeof INSIDE)[number];
@@ -12,9 +10,6 @@ export const INSIDE_NAMES: Record<Inside, string> = {
 
 export const insideOf = (id: string | null | undefined): Inside | null =>
   INSIDE.find((known) => known === id) ?? null;
-
-// Whether a click on the service has something to offer besides the README.
-export const hasDoor = (service: Service) => service.page !== null || insideOf(service.id) !== null;
 
 const MINUTE = 60;
 const HOUR = 60 * MINUTE;

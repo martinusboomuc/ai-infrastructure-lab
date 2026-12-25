@@ -3,6 +3,7 @@ import type { Service } from "../api";
 import type { LightMode } from "../light";
 import { countOf, servicesAt } from "../places";
 import { isNarrow } from "./framing";
+import { type Box, clearOf } from "./labels";
 import { type Device, GlobeEngine } from "./GlobeEngine";
 import { AZURE, HOMELAB } from "./places";
 
@@ -23,7 +24,7 @@ interface Label {
 }
 
 const DEVICE_OFFSETS: Record<string, Pick<Label, "offset" | "narrowOffset">> = {
-  macbook: { offset: [120, -64], narrowOffset: [26, -72] },
+  macbook: { offset: [120, -64], narrowOffset: [26, -52] },
   iphone: { offset: [150, 26], narrowOffset: [40, -14] },
 };
 
@@ -69,14 +70,15 @@ export default function Globe({
   const leaders = useRef(new Map<string, SVGPathElement>());
   const labels = useRef<Label[]>([]);
   const near = useRef(false);
-  const widths = useRef(new Map<string, number>());
+  const sizes = useRef(new Map<string, [width: number, height: number]>());
   const [ready, setReady] = useState(false);
 
   const place = useCallback(() => {
     const current = engine.current;
     if (!current || !host.current) return;
     const narrow = isNarrow(host.current.clientWidth, host.current.clientHeight);
-    for (const { anchor, offset, narrowOffset, side } of labels.current) {
+    const devicesPlaced: Box[] = [];
+    for (const { anchor, offset, narrowOffset, side, onClick } of labels.current) {
       const element = elements.current.get(anchor);
       if (!element) continue;
       const spot = current.spot(anchor);
@@ -89,12 +91,20 @@ export default function Globe({
       if (side === "right") {
         // Measured once per text, since asking the browser in every frame would slow it down.
         const key = `${anchor}:${narrow}:${element.textContent}`;
-        const labelWidth = widths.current.get(key) ?? element.offsetWidth;
-        widths.current.set(key, labelWidth);
+        const size = sizes.current.get(key) ?? [element.offsetWidth, element.offsetHeight];
+        sizes.current.set(key, size);
+        const [width, height] = size;
         // Moved back when it would run off the page, and under its place when there is no room
         // left beside it.
-        dx = Math.min(dx, host.current.clientWidth - spot.x - labelWidth - 12);
+        dx = Math.min(dx, host.current.clientWidth - spot.x - width - 12);
         if (dx < 12) dy = 40;
+        // Two devices in one city have one spot, and their names need two.
+        if (!onClick) {
+          const box = { x: spot.x + dx, y: spot.y + dy, width, height };
+          box.y = clearOf(devicesPlaced, box);
+          dy = box.y - spot.y;
+          devicesPlaced.push(box);
+        }
       }
       const x = side === "left" ? "-100%" : side === "right" ? "0" : "-50%";
       const y = side === "below" ? "0" : "-50%";
