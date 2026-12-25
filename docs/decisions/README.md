@@ -36,6 +36,7 @@ old one; the old one stays, marked as superseded.
 | [0020](0020-more-memory-for-k8s-01.md) | Give k8s-01 5 GB of memory | Accepted |
 | [0021](0021-vm-firewall-on-proxmox.md) | Filter the VMs' local network at Proxmox, and admit only the VPN and each other | Accepted |
 | [0022](0022-sign-in-with-entra-id.md) | Sign in to the lab's applications with Entra ID, with roles only the owner assigns | Accepted |
+| [0023](0023-daily-vm-backups-on-the-hard-disk.md) | Back up the three VMs daily to the server's hard disk | Accepted |
 
 ## Template
 

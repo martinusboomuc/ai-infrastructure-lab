@@ -56,6 +56,7 @@ groups:
           severity: critical
         annotations:
           summary: >-
-            The last successful backup of {{ $labels.target }} is more than 36 hours old. Check
-            `systemctl status mlflow-backup.service` and `journalctl -u mlflow-backup.service` on
-            docker-01 (docs/runbooks/mlflow-backup-restore.md).
+            The last successful backup of {{ $labels.target }} is more than 36 hours old. For
+            mlflow_postgres, check `journalctl -u mlflow-backup.service` on docker-01
+            (docs/runbooks/mlflow-backup-restore.md). For a VM, check the backup task in Proxmox
+            (docs/runbooks/vm-backup-restore.md).
