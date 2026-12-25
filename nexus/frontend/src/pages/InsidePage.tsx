@@ -8,7 +8,7 @@ import {
 } from "../api";
 import { size } from "../datasets";
 import { MACHINE_SIZES } from "../hardware";
-import { type Inside, since, when } from "../inside";
+import { INSIDE_NAMES, type Inside, since, when } from "../inside";
 import { hrefTo, navigate } from "../route";
 import { ServiceModel } from "../stage/Stage";
 import { usePolling } from "../usePolling";
@@ -260,7 +260,7 @@ export function InsidePage({ id, service }: { id: Inside; service: Service | und
           <a href={hrefTo("homelab", machine)}>{machine}</a>
         </nav>
         <ServiceModel id={id} hovered={false} />
-        <h1>{service?.name ?? id}</h1>
+        <h1>{INSIDE_NAMES[id]}</h1>
         <p>{text}</p>
         {id === "docker" && docker.data && (
           <dl className="figures">

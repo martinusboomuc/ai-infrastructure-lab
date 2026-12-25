@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
 import { AlertsView } from "./AlertsView";
+import { focusPage, useArrival } from "./arrival";
 import { fetchServices, fetchTopology, type Service } from "./api";
 import { BankmlView } from "./BankmlView";
 import { GlobePage } from "./globe/GlobePage";
@@ -37,7 +38,9 @@ const TABS: { page: Page; name: string; holds: Page[] }[] = [
 const FIRST_DESIGN: Page[] = ["models", "alerts"];
 
 function App() {
-  const { page, machine, inside } = useRoute();
+  const route = useRoute();
+  const { page, machine, inside } = route;
+  useArrival(route);
   const { mode, setMode, dark } = useLight();
   const onGlobe = page === "globe";
   const firstDesign = FIRST_DESIGN.includes(page);
@@ -70,6 +73,9 @@ function App() {
 
   return (
     <StageProvider sunlit={!dark} sky={!onGlobe}>
+      <button className="skip" onClick={focusPage}>
+        Skip to the page
+      </button>
       <header className={`shell-header ${onGlobe ? "over-globe" : "over-stars"}`}>
         <strong>Nexus</strong>
         <nav aria-label="Pages">
@@ -126,14 +132,14 @@ function App() {
       {!waiting && page === "azure" && <AzurePage services={services} onChoose={choose} />}
       {!waiting && page === "services" && <ServicesPage services={services} />}
       {page === "models" && (
-        <div className="app">
+        <main className="app">
           <BankmlView />
-        </div>
+        </main>
       )}
       {page === "alerts" && (
-        <div className="app">
+        <main className="app">
           <AlertsView />
-        </div>
+        </main>
       )}
       {chosen && chosen.where === where && (
         <ServiceCard service={chosen.service} anchor={chosen.anchor} onClose={close} />

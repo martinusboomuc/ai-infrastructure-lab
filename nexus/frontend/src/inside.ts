@@ -4,6 +4,12 @@ import type { Service } from "./api";
 export const INSIDE = ["docker", "k3s", "postgres"] as const;
 export type Inside = (typeof INSIDE)[number];
 
+export const INSIDE_NAMES: Record<Inside, string> = {
+  docker: "Docker",
+  k3s: "k3s",
+  postgres: "PostgreSQL",
+};
+
 export const insideOf = (id: string | null | undefined): Inside | null =>
   INSIDE.find((known) => known === id) ?? null;
 

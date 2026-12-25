@@ -15,6 +15,35 @@ body {
   color-scheme: dark;
 }
 
+/* The page's heading takes the focus when the page opens. It is not something to press. */
+[tabindex="-1"]:focus {
+  outline: none;
+}
+
+/* The first thing the Tab key reaches, and shown only then. */
+.skip {
+  position: fixed;
+  z-index: 6;
+  top: 16px;
+  left: var(--edge);
+  padding: 8px 18px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--ink);
+  color: var(--ground);
+  font: 18px/1.5 var(--nexus-font);
+}
+
+.skip:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.skip:not(:focus-visible) {
+  clip-path: inset(50%);
+  pointer-events: none;
+}
+
 .shell-header {
   position: fixed;
   z-index: 3;

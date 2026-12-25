@@ -37,6 +37,14 @@ export function ServiceCard({
       if (!card.current?.contains(target) && !anchor.contains(target)) onClose();
     };
     const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Tab") {
+        // The Tab key goes around inside the card, as Escape is the way out of it.
+        const links = card.current?.querySelectorAll("a") ?? [];
+        const [end, start] = event.shiftKey ? [0, links.length - 1] : [links.length - 1, 0];
+        if (document.activeElement !== links[end]) return;
+        event.preventDefault();
+        links[start].focus();
+      }
       if (event.key !== "Escape") return;
       onClose();
       anchor.focus({ preventScroll: true });
