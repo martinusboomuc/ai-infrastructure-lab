@@ -302,6 +302,15 @@ export async function fetchExamples(domain: string): Promise<ExamplesResponse> {
   return response.json();
 }
 
+// Whether the BankML API is awake. Asking also wakes it.
+export async function fetchReady(): Promise<boolean> {
+  const response = await fetch("/api/bankml/ready");
+  if (!response.ok) {
+    throw new Error(await detailOf(response));
+  }
+  return (await response.json()).ready;
+}
+
 export async function predict(
   domain: string,
   request: Record<string, unknown>,

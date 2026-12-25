@@ -106,6 +106,10 @@ distance from home, where it has coordinates. What is not changed is sent exactl
 answer shows the score against the limit for a review, what moved it and in which direction, and how
 the case really ended.
 
+The BankML API scales to zero, and starting it takes from under one minute to over two, most of it
+Azure pulling the image. So opening the page already wakes it (`/api/bankml/ready`), and a case is
+sent only when it answers.
+
 - **The requests go through the backend,** with the `nexus` API key from the Secret
   `bankml-api-key`, and as `X-Traffic-Source: test`, which drift and performance monitoring skip.
 - **The browser never holds a key.**
