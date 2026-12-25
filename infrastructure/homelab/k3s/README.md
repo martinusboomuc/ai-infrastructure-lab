@@ -32,7 +32,8 @@ from pods failed or came back with IPv6 addresses only, depending on which upstr
 picked. Pods have no IPv6 route, so those lookups failed too.
 
 `node/` holds the fix, installed on `k8s-01` as `/etc/rancher/k3s/config.yaml` and
-`/etc/rancher/k3s/resolv.conf`. It gives k3s a resolver file that lists only the router:
+`/etc/rancher/k3s/resolv.conf`. It gives k3s a resolver file that lists the router and Cloudflare's
+`1.1.1.1`:
 
 ```bash
 sudo install -m 0644 node/config.yaml /etc/rancher/k3s/config.yaml
@@ -40,6 +41,13 @@ sudo install -m 0644 node/resolv.conf /etc/rancher/k3s/resolv.conf
 sudo systemctl restart k3s
 sudo k3s kubectl -n kube-system rollout restart deploy/coredns
 ```
+
+After a change to `resolv.conf` alone, restarting CoreDNS is enough.
+
+The second resolver is there because the router stopped answering for a few seconds on 2026-12-25,
+and the incident copilot lost its search of the documentation to it. CoreDNS uses both, and asks
+the other when one gives no answer. So Cloudflare sees part of the public names the cluster looks
+up, never the names inside it.
 
 Pods cannot resolve tailnet names (`*.ts.net`) as a result. Nothing in the cluster needs them:
 Nexus reads presence through the Tailscale API and reaches the other VMs by LAN address.

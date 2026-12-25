@@ -20,6 +20,7 @@ export function since(started: number, now: number): string {
   const seconds = Math.max(0, now - started);
   const [size, unit] = seconds < HOUR ? [MINUTE, "minute"] : seconds < 2 * DAY ? [HOUR, "hour"] : [DAY, "day"];
   const count = Math.floor(seconds / size);
+  if (count === 0) return "less than a minute";
   return `${count} ${unit}${count === 1 ? "" : "s"}`;
 }
 

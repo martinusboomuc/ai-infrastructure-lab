@@ -23,7 +23,15 @@ const ME_POLL_MS = 300_000;
 
 const seconds = (iso: string) => Date.parse(iso) / 1000;
 
-function Firing({ alert, onDiagnose }: { alert: Alert; onDiagnose: (() => void) | null }) {
+function Firing({
+  alert,
+  busy,
+  onDiagnose,
+}: {
+  alert: Alert;
+  busy: boolean;
+  onDiagnose: (() => void) | null;
+}) {
   const now = nowInSeconds();
   return (
     <li>
@@ -42,7 +50,11 @@ function Firing({ alert, onDiagnose }: { alert: Alert; onDiagnose: (() => void) 
       {alert.summary && <p>{alert.summary.replaceAll("`", "")}</p>}
       {(onDiagnose || alert.runbook_url) && (
         <div className="doors">
-          {onDiagnose && <button onClick={onDiagnose}>Ask for a diagnosis</button>}
+          {onDiagnose && (
+            <button disabled={busy} onClick={onDiagnose}>
+              {busy ? "Writing a diagnosis" : "Ask for a diagnosis"}
+            </button>
+          )}
           {alert.runbook_url && (
             <a href={alert.runbook_url} target="_blank" rel="noopener">
               Runbook
@@ -58,11 +70,16 @@ function Now({
   data,
   error,
   administrator,
+  busy,
+  refusal,
   onDiagnose,
 }: {
   data: AlertsResponse | null;
   error: string | null;
   administrator: boolean;
+  // The copilot writes one diagnosis at a time.
+  busy: boolean;
+  refusal: string | null;
   onDiagnose: (alert: Alert) => void;
 }) {
   const problem = !data
@@ -95,7 +112,7 @@ function Now({
             <p>
               {old
                 ? `This is the last answer. Nexus is not answering now: ${error}.`
-                : "Grafana checks the lab every minute, and Nexus asks it every 30 seconds. An alert also arrives on Discord."}
+                : "Grafana checks the lab every minute and sends each alert to Discord by itself, without waiting for anyone."}
             </p>
           </>
         )}
@@ -106,6 +123,7 @@ function Now({
             <Firing
               key={`${alert.name}-${alert.target}-${alert.starts_at}`}
               alert={alert}
+              busy={busy}
               onDiagnose={administrator ? () => onDiagnose(alert) : null}
             />
           ))}
@@ -113,6 +131,11 @@ function Now({
       )}
       {data && data.alerts.length > 0 && !administrator && (
         <p className="missing">Only an administrator can ask for a diagnosis.</p>
+      )}
+      {refusal && (
+        <p className="missing bad" role="alert">
+          The diagnosis did not start: {refusal}.
+        </p>
       )}
     </section>
   );
@@ -147,24 +170,28 @@ function Diagnoses({
   data,
   error,
   open,
+  run,
+  onRun,
   onOpen,
   administrator,
 }: {
   data: RunsResponse | null;
   error: string | null;
   open: string | null;
+  run: CopilotRun | null;
+  onRun: (run: CopilotRun) => void;
   onOpen: (id: string) => void;
   administrator: boolean;
 }) {
-  const [run, setRun] = useState<CopilotRun | null>(null);
   const runs = withRun(data?.runs ?? [], run);
   const shown = open ?? runs[0]?.id;
   return (
     <section aria-labelledby="diagnoses">
       <h2 id="diagnoses">Diagnoses</h2>
       <p>
-        When an administrator asks, a language model reads the lab and drafts what went wrong. It can
-        change nothing, and nothing is sent until a person approves it.
+        An extra, for when an alert is not clear. An administrator asks, and a language model reads the
+        lab and drafts what went wrong. It can be wrong and it can change nothing, so its text is
+        sent only when a person approves it.
       </p>
       {!data && <p className="missing">{error ? `Nexus did not answer: ${error}.` : "Reading the diagnoses."}</p>}
       {data?.error && (
@@ -179,7 +206,7 @@ function Diagnoses({
           key={shown}
           id={shown}
           run={run}
-          onRun={setRun}
+          onRun={onRun}
           discord={data?.discord ?? false}
           administrator={administrator}
         />
@@ -196,16 +223,28 @@ export function AlertsPage() {
   const administrator = me?.roles.includes("administrator") ?? false;
   // The diagnosis a person opened or asked for. Until then, the newest.
   const [open, setOpen] = useState<string | null>(null);
+  // The last run read, as it is now.
+  const [run, setRun] = useState<CopilotRun | null>(null);
+  const [asking, setAsking] = useState(false);
   const [refusal, setRefusal] = useState<string | null>(null);
+  const running = runs.data?.running;
+  const busy = asking || run?.status === "running" || (running != null && running !== run?.id);
 
   async function diagnose(alert: Alert) {
+    setAsking(true);
+    setRefusal(null);
     try {
-      setRefusal(null);
-      setOpen((await startRun(alert)).id);
-      document.getElementById("diagnoses")?.scrollIntoView({ block: "start" });
+      const { id } = await startRun(alert);
+      setRun({ id, alert, started_at: new Date().toISOString(), status: "running" });
+      setOpen(id);
+      const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      document
+        .getElementById("diagnoses")
+        ?.scrollIntoView({ block: "start", behavior: calm ? "auto" : "smooth" });
     } catch (error) {
       setRefusal(error instanceof Error ? error.message : String(error));
     }
+    setAsking(false);
   }
 
   return (
@@ -232,17 +271,16 @@ export function AlertsPage() {
           data={alerts.data}
           error={alerts.error}
           administrator={administrator}
+          busy={busy}
+          refusal={refusal}
           onDiagnose={diagnose}
         />
-        {refusal && (
-          <p className="missing bad" role="alert">
-            The diagnosis did not start: {refusal}.
-          </p>
-        )}
         <Diagnoses
           data={runs.data}
           error={runs.error}
           open={open}
+          run={run}
+          onRun={setRun}
           onOpen={setOpen}
           administrator={administrator}
         />
