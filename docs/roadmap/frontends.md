@@ -52,7 +52,7 @@ following night succeed, and no Prometheus target is down.
 - [x] Docker, PostgreSQL and k3s get a read-only page inside Nexus with their live state from
       Prometheus. PostgreSQL needs an exporter with a user that can only read statistics
 - [x] The old 3D room and its code removed
-- [ ] A plain page with the same links when the browser cannot draw 3D, keyboard access to
+- [x] A plain page with the same links when the browser cannot draw 3D, keyboard access to
       everything, and no movement for people who ask for less of it
 - [x] Self-hosted fonts and textures: the page loads nothing from outside the lab
 
