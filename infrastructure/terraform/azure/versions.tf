@@ -1,5 +1,5 @@
 terraform {
-  required_version = ">= 1.7"
+  required_version = ">= 1.9"
 
   # Same state account as infrastructure/homelab (docs/decisions/0005), its own key. That account
   # is the bootstrap and stays outside this configuration: it does not manage itself.

@@ -60,10 +60,11 @@ def test_every_api_route_refuses_a_request_without_a_token():
             assert client.request(method, url, json={}).status_code == 401, (method, path)
 
 
-def test_a_signed_in_person_sees_who_they_are():
-    response = client.get("/api/me", headers=bearer("analyst"))
+@pytest.mark.parametrize("role", ["analyst", "fraud-analyst"])
+def test_a_signed_in_person_sees_who_they_are(role):
+    response = client.get("/api/me", headers=bearer(role))
 
-    assert response.json() == {"name": "Ana Reis", "roles": ["analyst"]}
+    assert response.json() == {"name": "Ana Reis", "roles": [role]}
 
 
 @pytest.mark.parametrize(
@@ -120,6 +121,7 @@ def test_only_an_administrator_uses_the_copilot(monkeypatch, path, body):
     monkeypatch.setattr(main.copilot, "review", record)
 
     assert client.post(path, json=body, headers=bearer("analyst")).status_code == 403
+    assert client.post(path, json=body, headers=bearer("fraud-analyst")).status_code == 403
     assert calls == []
     assert client.post(path, json=body, headers=bearer("administrator")).status_code < 300
     # The name comes from the token, not from the request.
