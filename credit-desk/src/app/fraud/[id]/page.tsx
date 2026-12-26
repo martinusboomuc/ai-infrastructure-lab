@@ -60,6 +60,9 @@ export default async function PaymentPage({ params }: PageProps<"/fraud/[id]">) 
           <p className="sub">
             Card ending <span className="number">{cardEnding}</span>,{" "}
             {formatPaidAt(transaction.trans_date_trans_time)}. Stopped {formatMoment(receivedAt)}.
+            <br />
+            The model stops the riskiest 1 in 100 payments, which starts at a chance of fraud of{" "}
+            {formatChance(estimate.threshold)}.
           </p>
           <CardChart
             purchases={purchases}
@@ -94,9 +97,6 @@ export default async function PaymentPage({ params }: PageProps<"/fraud/[id]">) 
               <Facts facts={cardFacts(transaction.category, purchases, km)} />
             </div>
           </div>
-          <p className="note">
-            The model stops a payment from {formatChance(estimate.threshold)}, marked on the ring.
-          </p>
         </div>
         <Decision payment={payment} attempt={attempt} />
       </div>
