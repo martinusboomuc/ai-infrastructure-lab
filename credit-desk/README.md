@@ -8,6 +8,10 @@ Where a person decides what a model only estimated
   ([ADR-0018](../docs/decisions/0018-credit-applications-from-a-crm-through-a-credit-desk.md)).
 - **Fraud.** Card payments that the model stopped. The analyst releases or blocks each one.
 
+![A loan application: the estimate, what moved it, and the letter with the analyst's decision](../docs/images/desk-credit.webp)
+
+![A stopped card payment: the card's last 30 days, the estimate and what moved it](../docs/images/desk-fraud.webp)
+
 Next.js and TypeScript, on k3s at `https://k8s-01.tailfb8c1f.ts.net/desk`, on the tailnet only and
 behind the lab's sign-in. The directory, the image and the namespace keep the name `credit-desk`.
 
@@ -114,8 +118,10 @@ fails the build if browser code imports them.
 - **Cases:** from the credit examples of the test bench, kept in memory for an hour. The file also
   holds what really happened to each applicant. The server drops it, so the analyst cannot see it.
 - **BankML:** with its own client key, `crm`. Requests are marked as test traffic, so drift does
-  not count them. The API scales to zero, and a start has taken 152 seconds. Opening a case already
-  wakes it, and the server waits for it for up to five minutes before it sends anything.
+  not count them. The API scales to zero, and a start usually takes one to three minutes. Opening a
+  case already wakes it, and the server waits for it for up to five minutes before it sends
+  anything. A start has once taken seven: the page then says that the model did not start, and
+  asking again works once it is up.
 - **Email:** Azure Communication Services, with the server's own identity and no key.
 - **Numbers for Nexus:** `/desk/api/numbers` and `/desk/api/numbers/payments` say how many cases are
   in each stage, and since when the oldest waits, to anyone with a role in the lab. They hold no

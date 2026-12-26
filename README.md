@@ -5,6 +5,11 @@ services worth running myself, and Azure for the managed ones. Everything here i
 running, not mocked. Each design decision is recorded as an architecture decision record (ADR),
 and known limitations are written down rather than left out.
 
+![Nexus: a globe with the homelab in Portugal, Azure in Spain, and the outside services the lab uses](docs/images/nexus-globe.webp)
+
+The images in this repository are of the running lab. The people in them are invented and the card
+payments are simulated.
+
 The lab contains five projects. Each one is documented on its own and can be read on its own.
 
 | Project | What it is | What it demonstrates |
@@ -81,9 +86,11 @@ Four features use a language model on Microsoft Foundry: plain-language explanat
 decisions, answers from this repository's documentation with their sources, an MCP server that gives
 Claude Code tools over the lab, and a copilot that diagnoses a firing alert.
 
+![The Ask page of Nexus: an answer with a source number after each statement, and the sections it rests on](docs/images/nexus-ask.webp)
+
 - **No keys.** Every caller signs in with its own Entra ID identity and the roles it needs.
-- **Checked in code.** An answer that cites nothing is rejected, and so is an explanation that names a
-  factor the model was not given.
+- **Checked in code.** An answer with a statement that cites nothing is rejected, and so is an
+  explanation that names a factor the model was not given.
 - **Approved by a person.** The model cannot send anything.
 - **Evaluated.** 28 fixed cases are scored in code and logged to MLflow, two of them prompt
   injections. A full run costs about 0.024 USD.
@@ -100,7 +107,7 @@ cover unreachable targets, sustained CPU and memory pressure, full disks and fai
 route to Discord.
 
 The VMs admit the VPN and each other, and nothing else from the local network. The lab's applications
-share one sign-in with Entra ID, with two roles that only the owner assigns
+share one sign-in with Entra ID, with three roles that only the owner assigns
 ([ADR-0021](docs/decisions/0021-vm-firewall-on-proxmox.md),
 [ADR-0022](docs/decisions/0022-sign-in-with-entra-id.md)).
 
@@ -117,13 +124,16 @@ One page for the whole lab. It opens on a globe that shows where the lab runs: t
 Portugal, Azure in Spain, and the devices on the VPN, each of which appears within seconds of
 connecting. The homelab opens into its three machines with their live load, and each machine into
 its services. A Services page lists all 25 services with their status, their page and their README.
-Other pages show the models, a test bench for them, and the alerts with the incident copilot.
+Other pages follow a case from its arrival to its decision, show the models with cases to try, show
+the alerts with the incident copilot, and answer questions from the lab's documentation.
+
+![The Decisions page of Nexus: the five steps of a loan application and how many wait at each](docs/images/nexus-decisions.webp)
 
 A FastAPI backend combines Tailscale presence with Prometheus health, using the same PromQL as the
 Grafana dashboards so the two never disagree. The frontend is React with three.js, and everything
-in it can be reached as plain text and links. Nexus runs on the k3s cluster on `k8s-01`, deployed from Kustomize manifests
-with images built by CI ([ADR-0003](docs/decisions/0003-nexus-on-k3s.md)). Argo CD keeps the
-cluster in sync with `main`, so a release is a single commit
+in it can be reached as plain text and links. Nexus runs on the k3s cluster on `k8s-01`, deployed
+from Kustomize manifests with images built by CI ([ADR-0003](docs/decisions/0003-nexus-on-k3s.md)).
+Argo CD keeps the cluster in sync with `main`, so a release is a single commit
 ([ADR-0007](docs/decisions/0007-argocd-gitops-on-k3s.md)).
 Details: [nexus/README.md](nexus/).
 
@@ -135,20 +145,25 @@ goes back to the CRM and the applicant gets a letter by email. The model never d
 decision is stored with the model version and the name of the reviewer. n8n tells the analysts on
 Discord when applications are waiting. The applicants are invented, on anonymised cases.
 
+![A loan application in the Desk: the estimate, what moved it, and the letter with the analyst's decision](docs/images/desk-credit.webp)
+
 Card payments that the fraud model stops wait in the same application, in an area that only fraud
 analysts open. They release or block each one, and the decision is stored the same way. The payments
 come from a simulator.
 
+![A stopped card payment in the Desk: the card's last 30 days, the estimate and what moved it](docs/images/desk-fraud.webp)
+
 The design is [ADR-0018](docs/decisions/0018-credit-applications-from-a-crm-through-a-credit-desk.md)
-and [ADR-0026](docs/decisions/0026-one-desk-for-credit-and-fraud.md), and the demo is described in [credit-desk/README.md](credit-desk/README.md).
+and [ADR-0026](docs/decisions/0026-one-desk-for-credit-and-fraud.md), and the demo is described in
+[credit-desk/README.md](credit-desk/README.md).
 
 ## How the work is done
 
 - **Decisions:** 57 ADRs across the lab and BankML, each written before or alongside the change
   it justifies.
 - **CI/CD:** GitHub Actions lints and tests every pull request that touches BankML (41 pytest
-  modules), and builds, pushes and deploys the serving image. Others test the
-  Credit desk on every pull request, and build the Nexus and Credit desk images.
+  modules), and builds, pushes and deploys the serving image. Others test the Desk and the AI layer
+  on every pull request that touches them, and build the Nexus and Desk images.
 - **Commits:** small, one logical change each, with plain imperative messages.
 - **Learning log:** every working session is recorded with the problems hit, the exact error
   messages, and why each fix worked. A one-way sync (`scripts/sync_notion.py`) publishes project

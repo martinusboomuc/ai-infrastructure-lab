@@ -3,6 +3,8 @@
 > One page for the whole lab: where it runs, what runs on it, whether it is up, and the way into
 > each service.
 
+![The globe: the homelab in Portugal, Azure in Spain, and the outside services the lab uses](../docs/images/nexus-globe.webp)
+
 Grafana already answers "is anything broken." Nexus answers a different question: "what does my
 system actually look like, and what's running where". It reads the same sources: Tailscale for
 presence, Prometheus for health, MLflow for the models.
@@ -51,6 +53,8 @@ The homelab opens as a rack (`frontend/src/pages/HomelabPage.tsx`): the physical
 three machines, each with its live CPU and memory on the front. A machine slides out and shows the
 services it runs. Azure has a page of the same kind.
 
+![The homelab as a rack with three machines, and the shares of memory and disk below it](../docs/images/nexus-homelab.webp)
+
 Under the rack is how the server is divided: the 16 GB of RAM, the SSD and the hard disk, with the
 share of each machine and how much of it is in use. The use comes from Prometheus. The shares are in
 `frontend/src/hardware.ts`, and a test compares them with the homelab's Terraform.
@@ -91,6 +95,8 @@ whose they are
 ([ADR-0025](../docs/decisions/0025-nexus-reads-the-waiting-cases-from-the-credit-desk.md)). The
 two paths ask separately, so one still has its numbers when the CRM or the Desk's database is down.
 
+![The five steps of a loan application, with 16 waiting for an analyst](../docs/images/nexus-decisions.webp)
+
 The **Models** page (`frontend/src/pages/ModelsPage.tsx`) has one side for loan applications and one
 for card payments. For the model that decides each it shows:
 
@@ -102,6 +108,8 @@ for card payments. For the model that decides each it shows:
   out, and why, with their dates and their share of defaults or frauds.
 - **Every fact it looks at,** by a readable name.
 - **Every version,** with its checks before release and the reason it was promoted (mlops ADR-0024).
+
+![The credit model: how good it is in plain words, and a case to try](../docs/images/nexus-models.webp)
 
 The numbers are those of the MLflow run that made the version in production. The backend reads the
 registry and the run over the LAN (`MLFLOW_API_URL`), and the monitoring gauges from Prometheus. It
@@ -115,9 +123,9 @@ distance from home, where it has coordinates. What is not changed is sent exactl
 answer shows the score against the limit for a review, what moved it and in which direction, and how
 the case really ended.
 
-The BankML API scales to zero, and starting it takes from under one minute to over two, most of it
-Azure pulling the image. So opening the page already wakes it (`/api/bankml/ready`), and a case is
-sent only when it answers.
+The BankML API scales to zero, and starting it usually takes one to three minutes, most of it Azure
+pulling the image. It has taken seven. So opening the page already wakes it (`/api/bankml/ready`),
+and a case is sent only when it answers.
 
 - **The requests go through the backend,** with the `nexus` API key from the Secret
   `bankml-api-key`, and as `X-Traffic-Source: test`, which drift and performance monitoring skip.
@@ -128,6 +136,8 @@ sent only when it answers.
 The **Ask** page (`frontend/src/pages/AskPage.tsx`) answers a question from the lab's documentation
 ([ADR-0027](../docs/decisions/0027-questions-about-the-lab-in-nexus.md)). `backend/app/ask.py` calls
 `ailayer.ask`, which finds the sections, asks the language model and checks what it cites.
+
+![An answer with a source number after each statement, and the sections it rests on](../docs/images/nexus-ask.webp)
 
 - **Each answer shows the sections it rests on,** with their text and a link to the document. A
   decision that another one replaced is marked.
@@ -267,5 +277,4 @@ port 80 there.
 
 ## Roadmap
 
-What comes next is in the [frontends roadmap](../docs/roadmap/frontends.md): one desk where people
-decide loans and card payments.
+What comes next is in the [frontends roadmap](../docs/roadmap/frontends.md).
