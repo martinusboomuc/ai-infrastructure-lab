@@ -38,6 +38,7 @@ export function Thread({ waiting }: { waiting: number }) {
           <i key={index} />
         ))}
       </span>
+      {waiting > 0 && <span className="queue-name">{waiting} waiting</span>}
     </span>
   );
 }
