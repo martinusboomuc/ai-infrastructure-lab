@@ -15,12 +15,18 @@ Each request is sent once unless the API certainly did not receive it (ADR-0027)
 to zero, and the ingress holds a request through a cold start even after the client has given up,
 so a request retried after a timeout is scored twice. The run waits on `/health` until the API is
 up before sending anything, and a timed-out request counts as failed rather than being resent.
+
+With `DESK_URL` set, each case the model stops is handed to the desk, where a person decides it
+(lab ADR-0026). The desk gets the request and the model's answer, so nothing is scored again. The
+job proves who it is with its Kubernetes service account token, read from `DESK_TOKEN_FILE`. The
+request file has no outcomes, so none can be sent.
 """
 
 from __future__ import annotations
 
 import argparse
 import gzip
+import http.client
 import io
 import json
 import os
@@ -48,6 +54,7 @@ _RETRY_STATUSES = {502, 503}
 # A cold start that loads both models has taken up to about 150 s; the ingress holds a request
 # for 240 s.
 _READY_TIMEOUT_SECONDS = 240
+_DESK_TIMEOUT_SECONDS = 15
 
 
 def _requests_blob(domain: str) -> str:
@@ -154,8 +161,8 @@ def wait_until_ready(api_url: str) -> bool:
     return False
 
 
-def post_request(api_url: str, endpoint: str, body: str, api_key: str) -> int:
-    """POST one request. Returns the final HTTP status, or 0 when there was no answer.
+def post_request(api_url: str, endpoint: str, body: str, api_key: str) -> tuple[int, bytes]:
+    """POST one request. Returns the final HTTP status and the answer, or 0 when there was none.
 
     It is retried only when the API certainly did not score it: the connection failed before the
     request was sent, or the ingress answered 502 or 503. A timeout or a dropped connection after
@@ -175,23 +182,68 @@ def post_request(api_url: str, endpoint: str, body: str, api_key: str) -> int:
     for attempt in range(_RETRIES + 1):
         try:
             with urllib.request.urlopen(request, timeout=_TIMEOUT_SECONDS) as response:
-                return response.status
+                return response.status, response.read()
         except urllib.error.HTTPError as exc:
             status = exc.code
             if status not in _RETRY_STATUSES:
-                return status
+                return status, b""
         except urllib.error.URLError:
             # urlopen raises URLError only while connecting and sending, before any answer.
             status = 0
-        except OSError:
+        except (OSError, http.client.HTTPException):
             # A timeout or a dropped connection while waiting for the answer.
-            return 0
+            return 0, b""
         time.sleep(2**attempt)
-    return status
+    return status, b""
+
+
+class Desk:
+    """Where the cases the model stops wait for a person."""
+
+    def __init__(self, url: str, token_file: str):
+        self._url = f"{url.rstrip('/')}/api/payments"
+        self._token_file = Path(token_file)
+
+    def hand_over(self, body: str, answer: dict) -> bool:
+        """Give the desk one case. False when it did not take it.
+
+        Trying again is safe, because the desk adds a payment once.
+        """
+        request = json.loads(body)
+        # Longer than a JavaScript number can hold exactly.
+        request["card_id"] = str(request["card_id"])
+        data = json.dumps({"request": request, "answer": answer}).encode("utf-8")
+        for attempt in range(_RETRIES + 1):
+            if attempt:
+                time.sleep(2**attempt)
+            post = urllib.request.Request(
+                self._url,
+                data=data,
+                headers={
+                    "Content-Type": "application/json",
+                    # Read each time: Kubernetes replaces the token while the job runs.
+                    "Authorization": f"Bearer {self._token_file.read_text().strip()}",
+                },
+                method="POST",
+            )
+            try:
+                with urllib.request.urlopen(post, timeout=_DESK_TIMEOUT_SECONDS):
+                    return True
+            except urllib.error.HTTPError as exc:
+                if exc.code < 500:
+                    print(f"the desk refused a payment: HTTP {exc.code}", file=sys.stderr)
+                    return False
+            except (OSError, http.client.HTTPException):
+                pass
+        return False
 
 
 def run_replay(
-    domain: str, api_url: str, api_key: str, batch_size: int = DEFAULT_BATCH_SIZE
+    domain: str,
+    api_url: str,
+    api_key: str,
+    batch_size: int = DEFAULT_BATCH_SIZE,
+    desk: Desk | None = None,
 ) -> dict:
     if not wait_until_ready(api_url):
         raise RuntimeError(f"{api_url} did not answer /health; nothing was sent")
@@ -200,9 +252,16 @@ def run_replay(
     batch, next_position = next_batch(lines, position, batch_size)
 
     statuses: dict[int, int] = {}
+    stopped = handed_over = 0
     for body in batch:
-        status = post_request(api_url, f"/predict/{domain}", body, api_key)
+        status, content = post_request(api_url, f"/predict/{domain}", body, api_key)
         statuses[status] = statuses.get(status, 0) + 1
+        if desk is None or status != 200:
+            continue
+        answer = json.loads(content)
+        if answer["decision"] == "flag":
+            stopped += 1
+            handed_over += desk.hand_over(body, answer)
 
     sent = statuses.get(200, 0)
     failed = len(batch) - sent
@@ -218,6 +277,7 @@ def run_replay(
         "position": position,
         "next_position": next_position,
         "file_size": len(lines),
+        **({} if desk is None else {"stopped": stopped, "handed_over": handed_over}),
     }
 
 
@@ -227,12 +287,19 @@ def main() -> None:
     parser.add_argument("--batch-size", type=int, default=DEFAULT_BATCH_SIZE)
     args = parser.parse_args()
 
+    desk_url = os.environ.get("DESK_URL")
     result = run_replay(
-        args.domain, os.environ["BANKML_API_URL"], os.environ["BANKML_API_KEY"], args.batch_size
+        args.domain,
+        os.environ["BANKML_API_URL"],
+        os.environ["BANKML_API_KEY"],
+        args.batch_size,
+        Desk(desk_url, os.environ["DESK_TOKEN_FILE"]) if desk_url else None,
     )
     print(json.dumps(result, indent=2))
     if result["requested"] and result["failed"] / result["requested"] > MAX_FAILURE_RATE:
         sys.exit(1)
+    if result.get("handed_over", 0) < result.get("stopped", 0):
+        sys.exit("the desk did not take every stopped payment")
 
 
 if __name__ == "__main__":

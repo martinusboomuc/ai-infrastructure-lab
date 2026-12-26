@@ -26,6 +26,12 @@ with `X-Traffic-Source: replay`, and moves the cursor in the `replay` blob conta
 --batch-size 1000` ([ADR-0023](../../docs/decisions/0023-serve-fraud-from-the-same-api.md)). A
 Fraud request carries the card's last 30 days, so the file is larger, and the sender streams it.
 
+It also hands each payment the model stops, about ten a day, to the desk, where a fraud analyst
+decides it ([lab ADR-0026](../../../docs/decisions/0026-one-desk-for-credit-and-fraud.md)). It shows
+the desk a service account token made for the desk only, so there is no key to keep. If the desk
+does not take one, the job finishes the rest and ends as failed. Its log counts `stopped` and
+`handed_over`.
+
 `drift-fraud` at 07:00 and `performance-fraud` at 07:30 run the same two jobs with `--domain
 fraud` ([ADR-0026](../../docs/decisions/0026-monitor-fraud-with-a-sampled-reference.md)), an hour
 after Credit Risk's so the two never hold memory on the node at once. Fraud's training split has
