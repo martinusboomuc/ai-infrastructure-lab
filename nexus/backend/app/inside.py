@@ -54,7 +54,7 @@ class App:
 
 # In the order the page lists them: what people use first, then what keeps it running.
 _APPS = {
-    "credit-desk": ("Credit desk", "Where an analyst decides."),
+    "credit-desk": ("Desk", "Where analysts decide, and its database."),
     "odoo": ("Odoo", "The CRM and its database."),
     "n8n": ("n8n", "The 09:00 message to the team."),
     "nexus": ("Nexus", "This page and its API."),

@@ -439,15 +439,31 @@ export async function reviewRun(
   return response.json();
 }
 
-// How many loan applications are in each stage of the Credit desk, which answers this itself
-// (docs/decisions/0025). Numbers only: Nexus never learns whose they are.
+// How many cases are at each step in the Desk, which answers this itself (docs/decisions/0025).
+// Numbers only: Nexus never learns whose they are.
+async function fetchDeskNumbers(path: string) {
+  const response = await fetch(`/desk/api/${path}`);
+  if (!response.ok) {
+    throw new Error(await detailOf(response));
+  }
+  return response.json();
+}
+
 export type Stage = "New" | "Scored" | "Decided" | "Letter sent";
 export type StageNumbers = Record<Stage, { count: number; oldest: string | null }>;
 
 export async function fetchStageNumbers(): Promise<StageNumbers> {
-  const response = await fetch("/desk/api/numbers");
-  if (!response.ok) {
-    throw new Error(await detailOf(response));
-  }
-  return (await response.json()).stages;
+  return (await fetchDeskNumbers("numbers")).stages;
+}
+
+export interface PaymentNumbers {
+  waiting: number;
+  released: number;
+  blocked: number;
+  // When the payment that has waited longest was stopped.
+  oldest: string | null;
+}
+
+export async function fetchPaymentNumbers(): Promise<PaymentNumbers> {
+  return (await fetchDeskNumbers("numbers/payments")).payments;
 }

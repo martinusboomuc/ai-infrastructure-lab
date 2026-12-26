@@ -35,4 +35,4 @@ configMapGenerator:
 # release is a commit that changes this tag.
 images:
   - name: ghcr.io/martinusboomuc/ai-infrastructure-lab/bankml-serving
-    newTag: c0704968d40b
+    newTag: a945dea64f1d

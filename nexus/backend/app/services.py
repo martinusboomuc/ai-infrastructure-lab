@@ -108,9 +108,9 @@ _CATALOG: list[tuple[Service, _Check]] = [
     (
         Service(
             "credit-desk",
-            "Credit desk",
+            "Desk",
             "k8s-01",
-            "Where an analyst reads the model's estimate and decides.",
+            "Where analysts decide loan applications and card payments.",
             _repo("credit-desk/README.md"),
             CREDIT_DESK_URL,
         ),

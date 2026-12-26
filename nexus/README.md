@@ -85,12 +85,11 @@ The Models page shows the same gauges.
 
 The **Decisions** page (`frontend/src/pages/DecisionsPage.tsx`) shows what happens to a loan
 application and to a card payment, step by step, with the service that does each one. The sheets on
-the line between two steps are the applications waiting there. The browser asks the Credit desk for
+the line between two steps are the cases waiting there. The browser asks the Desk for
 those numbers, with the viewer's own session, so Nexus holds no access to the CRM and never learns
 whose they are
-([ADR-0025](../docs/decisions/0025-nexus-reads-the-waiting-cases-from-the-credit-desk.md)). Card
-payments show how many were stopped in testing. A person's step for them does not exist yet, and the
-page says so.
+([ADR-0025](../docs/decisions/0025-nexus-reads-the-waiting-cases-from-the-credit-desk.md)). The
+two paths ask separately, so one still has its numbers when the CRM or the Desk's database is down.
 
 The **Models** page (`frontend/src/pages/ModelsPage.tsx`) has one side for loan applications and one
 for card payments. For the model that decides each it shows:
