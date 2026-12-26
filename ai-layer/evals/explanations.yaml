@@ -7,6 +7,9 @@
 # and each factor's direction, never a value, so the draft must not describe a value. A direction
 # can come from a high value or a low one (ADR-0029's first drafts said "the amount was high").
 #
+# The draft also has to be in its reader's words. "Flag" and "pass" are the model's, and the Desk
+# does not let an analyst send them. "All factors pushed towards fraud" names no reason at all.
+#
 # The request IDs start with `eval-`, so the drafts these runs store in the `explanations`
 # container can be told apart from real ones.
 
@@ -16,6 +19,8 @@ exclude:
   - '[$€]\s*\d|\d\s*(%|usd|eur|dollars|euros)\b|\b\d+\.\d+'
   - '\b(very |quite |relatively |unusually )?(high|low|large|small|short|long|big|young|old)(er)?\s+(\w+\s+){0,2}(score|scores|amount|amounts|value|values|income|duration|count|number|balance|spending|age|history|tenure|job|employment)\b'
   - '\b(score|scores|amount|amounts|value|values|income|duration|balance|spending|age)\s+(was|were|is|are)\s+(very |quite |relatively |unusually )?(high|low|large|small|short|long|big)\b'
+  - '\b(flag|pass)(s|es|ged|ed|ging|ing)?\b'
+  - '\b(all|every|each)( of)?( the| these)?( given)? factors?\b'
 
 cases:
   - id: credit-flag

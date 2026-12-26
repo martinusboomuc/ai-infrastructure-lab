@@ -86,6 +86,10 @@ explanations:
   decisions:
     flag: flagged for review as likely fraudulent
     pass: not flagged; the predicted fraud risk is below the threshold
+  # How the draft says which way a factor pushed.
+  wording:
+    flag: towards fraud
+    pass: towards a normal payment
   features:
     category: The kind of merchant, such as grocery or travel.
     amt: The amount of the transaction.

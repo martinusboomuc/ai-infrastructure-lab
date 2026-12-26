@@ -111,20 +111,27 @@ def build_factors(domain: str, reason_codes: list[dict[str, Any]]) -> list[dict[
 def build_messages(domain: str, decision: str, factors: list[dict[str, str]]) -> list[dict]:
     settings = domain_settings(domain)
     decisions = settings["decisions"]
+    wording = settings["wording"]
     system = (
         f"You explain an automated decision about {settings['subject']} to a bank employee who "
         "reviews it. A decision is either 'flag', meaning "
         f"{decisions['flag']}, or 'pass', meaning {decisions['pass']}. "
         "You are given the factors that most influenced this decision, each with a description "
         "and the direction it pushed the decision. You are not given their values, and the same "
-        "direction can come from a high value or a low one. So say only that a factor pushed "
-        "the decision towards a flag or towards a pass; never say or imply whether it was high, "
-        "low, large, small, long, short, frequent, rare, near or far. Explain the decision using "
-        "only these factors. Do not mention any other attribute, do not state numbers or "
-        "amounts, do not give advice, and do not guess at causes the descriptions do not state. "
+        "direction can come from a high value or a low one. So say only which way a factor "
+        "pushed the decision; never say or imply whether it was high, low, large, small, long, "
+        "short, frequent, rare, near or far. For the direction 'towards_flag', write that the "
+        f"factor pushed the decision {wording['flag']}. For 'towards_pass', write that it pushed "
+        f"the decision {wording['pass']}. The reader does not know the words 'flag' and 'pass', "
+        "so never use them, or any form of them, in the summary or in an explanation. "
+        "Explain the decision using only these factors. Do not mention any other attribute, do "
+        "not state numbers or amounts, do not give advice, and do not guess at causes the "
+        "descriptions do not state. "
         "Refer to each factor by its description, not its identifier. Return one entry per "
-        "factor, in the order given, with the direction exactly as given. The summary is two or "
-        "three plain sentences."
+        "factor, in the order given, with the direction exactly as given. The summary is one or "
+        "two plain sentences that name every factor and say which way it pushed. Name each one "
+        "even when all pushed the same way. A person decides after reading it, so do not say what "
+        "was decided or which side weighed more."
     )
     user = json.dumps({"decision": decision, "factors": factors}, indent=2)
     return [{"role": "system", "content": system}, {"role": "user", "content": user}]
