@@ -5,8 +5,15 @@ kind: Kustomization
 
 namespace: credit-desk
 
+# Run once, by the database's first start.
+configMapGenerator:
+  - name: desk-db-setup
+    files:
+      - setup.sql
+
 resources:
   - external-secrets.yaml
+  - postgres.yaml
   - credit-desk.yaml
   - sign-in.yaml
   - ../../../infrastructure/homelab/k3s/sign-in/middleware
