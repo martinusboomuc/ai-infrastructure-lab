@@ -6,6 +6,7 @@ prompt, decides whether a draft reaches a reviewer.
 from __future__ import annotations
 
 import json
+import re
 from datetime import datetime
 
 import pandas as pd
@@ -172,13 +173,31 @@ def test_the_model_sees_descriptions_and_directions_only():
     assert sent["decision"] == "flag"
     assert sent["factors"][0] == {
         "feature": "EXT_SOURCE_2",
-        "description": "A normalised credit score from the second external data source.",
+        "description": "A credit score from the second external data source.",
         "direction": "towards_flag",
     }
     prompt = json.dumps(messages)
     assert "0.41" not in prompt and "req-1" not in prompt and "shap" not in prompt
     feature_enum = schema["properties"]["factors"]["items"]["properties"]["feature"]["enum"]
     assert feature_enum == ["EXT_SOURCE_2", "AMT_CREDIT"]
+
+
+@pytest.mark.parametrize(
+    ("domain", "against", "in_favour"),
+    [
+        ("credit", "against granting the credit", "in favour of granting the credit"),
+        ("fraud", "towards fraud", "towards a normal payment"),
+    ],
+)
+def test_the_model_is_told_to_write_in_the_readers_words(domain, against, in_favour):
+    system = explanations.build_messages(domain, "flag", [])[0]["content"]
+
+    assert f"'towards_flag', write that the factor pushed the decision {against}." in system
+    assert f"'towards_pass', write that it pushed the decision {in_favour}." in system
+    assert "Name each one even when all pushed the same way." in system
+    # The analyst cannot send these words, so the descriptions must not suggest them.
+    glossary = " ".join(explanations.domain_settings(domain)["features"].values())
+    assert not re.search(r"\b(flag|pass|normali[sz]ed)", glossary, re.IGNORECASE)
 
 
 @pytest.mark.parametrize("domain", ["credit", "fraud"])

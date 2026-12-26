@@ -114,6 +114,10 @@ explanations:
   decisions:
     flag: referred for review as likely to default
     pass: not referred; the predicted default risk is below the threshold
+  # How the draft says which way a factor pushed. Its reader is the applicant.
+  wording:
+    flag: against granting the credit
+    pass: in favour of granting the credit
   features:
     DAYS_BIRTH: The applicant's age.
     DAYS_EMPLOYED: How long the applicant has been in their current job.
@@ -124,9 +128,9 @@ explanations:
     NAME_FAMILY_STATUS: The applicant's family status.
     NAME_HOUSING_TYPE: The applicant's housing situation, such as renting or owning.
     CNT_CHILDREN: The number of children in the applicant's household.
-    EXT_SOURCE_1: A normalised credit score from the first external data source.
-    EXT_SOURCE_2: A normalised credit score from the second external data source.
-    EXT_SOURCE_3: A normalised credit score from the third external data source.
+    EXT_SOURCE_1: A credit score from the first external data source.
+    EXT_SOURCE_2: A credit score from the second external data source.
+    EXT_SOURCE_3: A credit score from the third external data source.
     DAYS_EMPLOYED_IS_SENTINEL: Whether the record shows no current employment, as for pensioners.
     BUREAU_COUNT: How many earlier credits the credit bureau reports for the applicant.
     BUREAU_AMT_CREDIT_SUM_MEAN: The average size of the applicant's credits reported by the bureau.
