@@ -43,6 +43,7 @@ These apply to every command below.
 | Sign-in cookie key | Key Vault `boomlab-k3s-kv`, `sign-in-cookie-secret`, which creates k3s `sign-in/sign-in` | Generated, with the command in the [sign-in README](../../infrastructure/homelab/k3s/sign-in/README.md). A new one signs everyone out |
 | n8n owner password | The owner's password manager | Typed in n8n's UI |
 | Odoo admin password | Key Vault `boomlab-k3s-kv`, `odoo-admin-password`, which creates k3s `odoo/odoo-admin`; the owner's password manager | Typed, applied by the `odoo-init` Job (Odoo README) |
+| Desk database password | Key Vault `boomlab-k3s-kv`, `desk-db-password`, which creates k3s `credit-desk/desk-db` | Generated, `openssl rand -hex 32` ([Credit desk README](../../credit-desk/README.md#deploying)). PostgreSQL reads it on its first start only |
 | Odoo database and master passwords | Key Vault `boomlab-k3s-kv`, `odoo-db-password` and `odoo-conf`, which create k3s `odoo/odoo-db` and `odoo/odoo-conf` | Generated, `openssl rand -hex 32` (Odoo README) |
 
 Not credentials, and so not in the table: the Nexus backend, the metrics exporter and the Credit

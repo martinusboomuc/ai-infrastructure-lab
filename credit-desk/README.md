@@ -153,6 +153,13 @@ ssh k8s-01 'sudo k3s kubectl -n credit-desk annotate externalsecret credit-desk 
 The `crm` key is copied the same way, from the Keychain's `bankml-api-key` to the entry
 `credit-desk-bankml-api-key`.
 
+The desk's database password is generated once, before the first deploy, and is never shown.
+PostgreSQL sets it when its volume is empty:
+
+```
+openssl rand -hex 32 | tr -d '\n' | az keyvault secret set --vault-name boomlab-k3s-kv --name desk-db-password --file /dev/stdin --encoding utf-8 -o none
+```
+
 ## Checks
 
 `npm run lint`, `npm run typecheck`, `npm test` and `npm run build`. CI runs them on every pull

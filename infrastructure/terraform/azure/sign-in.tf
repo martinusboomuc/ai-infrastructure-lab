@@ -3,6 +3,16 @@
 
 data "azuread_client_config" "current" {}
 
+# Chosen here rather than read back from Entra ID, which only knows a new role after the apply that
+# creates it. The plan can then give a role to someone in the same change that adds the role.
+locals {
+  sign_in_role_ids = {
+    administrator = "bd072fa6-504c-4151-adf5-56f4faae2129"
+    analyst       = "8c578b77-fb41-4a54-887f-24c5e416337f"
+    fraud-analyst = "fe1356f8-9881-464b-9938-538004deed89"
+  }
+}
+
 resource "azuread_application" "sign_in" {
   display_name = "Homelab sign-in"
   owners       = [data.azuread_client_config.current.object_id]
@@ -31,18 +41,27 @@ resource "azuread_application" "sign_in" {
   }
 
   app_role {
-    id                   = "bd072fa6-504c-4151-adf5-56f4faae2129"
+    id                   = local.sign_in_role_ids["administrator"]
     value                = "administrator"
     display_name         = "Administrator"
-    description          = "Everything an analyst can do, plus the incident copilot and the internal tools."
+    description          = "Everything both analysts can do, plus the incident copilot and the internal tools."
     allowed_member_types = ["User"]
   }
 
   app_role {
-    id                   = "8c578b77-fb41-4a54-887f-24c5e416337f"
+    id                   = local.sign_in_role_ids["analyst"]
     value                = "analyst"
     display_name         = "Analyst"
-    description          = "Reads the lab's pages and decides cases on the desk."
+    description          = "Reads the lab's pages and decides loan applications on the desk."
+    allowed_member_types = ["User"]
+  }
+
+  # Separate from the credit analyst on purpose (docs/decisions/0026).
+  app_role {
+    id                   = local.sign_in_role_ids["fraud-analyst"]
+    value                = "fraud-analyst"
+    display_name         = "Fraud analyst"
+    description          = "Reads the lab's pages and decides stopped card payments on the desk."
     allowed_member_types = ["User"]
   }
 }
@@ -86,7 +105,7 @@ resource "azuread_application_federated_identity_credential" "sign_in" {
 }
 
 resource "azuread_app_role_assignment" "owner_is_administrator" {
-  app_role_id         = azuread_service_principal.sign_in.app_role_ids["administrator"]
+  app_role_id         = local.sign_in_role_ids["administrator"]
   principal_object_id = data.azuread_client_config.current.object_id
   resource_object_id  = azuread_service_principal.sign_in.object_id
 }
@@ -94,7 +113,15 @@ resource "azuread_app_role_assignment" "owner_is_administrator" {
 resource "azuread_app_role_assignment" "analyst" {
   for_each = var.analyst_object_ids
 
-  app_role_id         = azuread_service_principal.sign_in.app_role_ids["analyst"]
+  app_role_id         = local.sign_in_role_ids["analyst"]
+  principal_object_id = each.value
+  resource_object_id  = azuread_service_principal.sign_in.object_id
+}
+
+resource "azuread_app_role_assignment" "fraud_analyst" {
+  for_each = var.fraud_analyst_object_ids
+
+  app_role_id         = local.sign_in_role_ids["fraud-analyst"]
   principal_object_id = each.value
   resource_object_id  = azuread_service_principal.sign_in.object_id
 }

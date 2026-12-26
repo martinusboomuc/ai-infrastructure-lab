@@ -134,7 +134,7 @@ the sign-in and passes on the person's Entra ID token. The backend verifies that
 request: signature, audience, issuer, expiry and role (`backend/app/auth.py`). A request that
 reaches the backend some other way gets a 401.
 
-- **Analyst and administrator:** every page, and trying a case.
+- **Any of the three roles** (analyst, fraud analyst, administrator): every page, and trying a case.
 - **Administrator only:** starting the copilot, and approving or rejecting its message. The run
   records the names, taken from the token and never from the request.
 - **The copilot's tools** read as an analyst, with a token the backend makes for itself at every

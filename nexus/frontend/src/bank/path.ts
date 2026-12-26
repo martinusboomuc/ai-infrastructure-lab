@@ -9,8 +9,9 @@ export interface Step {
   // with neither does not exist yet.
   service?: string;
   object?: string;
-  // The stage of the cases that wait for this step.
+  // The stage of the cases that wait for this step, and what they wait for.
   waiting?: Stage;
+  until?: string;
 }
 
 // What happens to a case, in order.
@@ -29,6 +30,7 @@ export const PATHS: Record<Domain, { title: string; text: string; steps: Step[] 
         text: "It answers with the risk that the loan is not repaid, and what moved it. It refuses nobody.",
         service: "bankml-api",
         waiting: "New",
+        until: "waiting for an analyst to open them and ask the model",
       },
       {
         title: "The reasons are drafted",
@@ -40,6 +42,7 @@ export const PATHS: Record<Domain, { title: string; text: string; steps: Step[] 
         text: "They read the case, correct the reasons, and grant or decline. They can disagree with the model.",
         service: "credit-desk",
         waiting: "Scored",
+        until: "waiting for the analyst to decide",
       },
       {
         title: "A letter goes out",
@@ -106,7 +109,7 @@ export interface Count {
 
 // What the numbers say at one step of a loan application.
 export function countAt(step: number, numbers: StageNumbers, now: number): Count | null {
-  const { waiting } = PATHS.credit.steps[step];
+  const { waiting, until } = PATHS.credit.steps[step];
   if (step === 0) {
     const all = Object.values(numbers).reduce((sum, { count }) => sum + count, 0);
     return { number: all, text: all === 1 ? "application so far" : "applications so far" };
@@ -119,5 +122,5 @@ export function countAt(step: number, numbers: StageNumbers, now: number): Count
     return { number: sent, text: `${sent === 1 ? "letter" : "letters"} sent${late}` };
   }
   const since = oldest ? `. The oldest arrived ${when(Date.parse(oldest) / 1000, now)}` : "";
-  return { number: count, text: `waiting for this${since}` };
+  return { number: count, text: `${until}${since}` };
 }

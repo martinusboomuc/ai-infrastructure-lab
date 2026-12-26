@@ -24,6 +24,7 @@ CLIENT_ID = os.environ.get("SIGN_IN_CLIENT_ID", "")
 TENANT_ID = os.environ.get("SIGN_IN_TENANT_ID", "")
 
 ANALYST = "analyst"
+FRAUD_ANALYST = "fraud-analyst"
 ADMINISTRATOR = "administrator"
 
 # The copilot's tools call this backend from inside the process. The token is made at every start
@@ -77,7 +78,7 @@ def signed_in(authorization: Annotated[str, Header()] = "") -> Person:
         raise HTTPException(503, "Entra ID's signing keys could not be read") from exc
     except jwt.PyJWTError as exc:
         raise _refuse("the session is not valid; sign in again") from exc
-    roles = frozenset(claims.get("roles") or []) & {ANALYST, ADMINISTRATOR}
+    roles = frozenset(claims.get("roles") or []) & {ANALYST, FRAUD_ANALYST, ADMINISTRATOR}
     if not roles:
         raise HTTPException(403, "this account has no role in the lab")
     return Person(claims["oid"], claims.get("name") or claims["oid"], roles)

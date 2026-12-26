@@ -37,9 +37,9 @@ it("says how many wait for each step", () => {
   });
   expect(said).toEqual([
     "20 applications so far",
-    "14 waiting for this. The oldest arrived 22 Dec 20:10",
+    "14 waiting for an analyst to open them and ask the model. The oldest arrived 22 Dec 20:10",
     null,
-    "1 waiting for this. The oldest arrived 22 Dec 20:10",
+    "1 waiting for the analyst to decide. The oldest arrived 22 Dec 20:10",
     "5 letters sent",
   ]);
 });
