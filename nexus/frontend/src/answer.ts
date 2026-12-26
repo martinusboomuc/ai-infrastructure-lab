@@ -12,6 +12,26 @@ export const EXAMPLES = [
   "How do workloads on k3s authenticate to Azure?",
 ];
 
+// What `ailayer.ask` does with a question, in order (docs/decisions/0012).
+export const HOW = [
+  {
+    title: "Search by meaning",
+    text: "The question is turned into numbers that stand for what it means. Azure AI Search finds the closest sections.",
+  },
+  {
+    title: "Stop if nothing fits",
+    text: "When no section is close enough, it says so. The language model is not asked.",
+  },
+  {
+    title: "Write the answer",
+    text: "The language model, GPT-4.1 mini, gets the question and those sections, and is told to use nothing else.",
+  },
+  {
+    title: "Check the sources",
+    text: "Each statement must name the section it rests on. If one does not, the answer is not shown.",
+  },
+];
+
 // A run of text, a name written as code, or the number of a source.
 export type Piece = { text: string } | { code: string } | { source: number };
 export interface Block {

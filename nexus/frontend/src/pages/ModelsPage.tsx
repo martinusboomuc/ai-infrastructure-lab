@@ -186,8 +186,9 @@ function Versions({ model }: { model: BankmlModel }) {
     <section aria-labelledby="versions">
       <h2 id="versions">Versions</h2>
       <p>
-        Every version trained so far. One reaches production only if it passes the checks, or if a
-        person accepts it and writes why.
+        Every version trained so far. Keeping track of them, testing each one and watching the one in
+        use is called MLOps. A version reaches production only if it passes the checks, or if a person
+        accepts it and writes why.
       </p>
       <table>
         <thead>

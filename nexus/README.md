@@ -141,6 +141,7 @@ The **Ask** page (`frontend/src/pages/AskPage.tsx`) answers a question from the 
 
 - **Each answer shows the sections it rests on,** with their text and a link to the document. A
   decision that another one replaced is marked.
+- **The page names the technique, RAG, and shows its four steps** before the first question.
 - **What the documentation does not cover is not answered,** and an answer that fails its checks is
   not shown.
 - **A person has 50 questions a day,** of up to 300 characters. The counts are in memory, so a
