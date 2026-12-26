@@ -2,6 +2,7 @@ import { type FormEvent, useRef, useState } from "react";
 import {
   blocksOf,
   EXAMPLES,
+  HOW,
   isReplaced,
   kindOf,
   MAX_QUESTION_CHARS,
@@ -134,8 +135,8 @@ export function AskPage() {
         <ServiceModel id="ai-search" hovered={asking !== null} />
         <h1>Ask the lab</h1>
         <p>
-          The answer comes from the lab's own documentation, with the sections it rests on. What is not
-          written there is not answered.
+          This is RAG, retrieval-augmented generation. It finds the right sections of the lab's own
+          documentation, and a language model answers from those alone.
         </p>
       </div>
       <div className="inside-content">
@@ -176,16 +177,30 @@ export function AskPage() {
           {answer && <Found key={answer.question} answer={answer} />}
         </div>
         {asking === null && !answer && (
-          <section className="examples" aria-labelledby="examples">
-            <h2 id="examples">For example</h2>
-            <ul>
-              {EXAMPLES.map((example) => (
-                <li key={example}>
-                  <button onClick={() => void ask(example)}>{example}</button>
-                </li>
-              ))}
-            </ul>
-          </section>
+          <>
+            <section className="examples" aria-labelledby="examples">
+              <h2 id="examples">For example</h2>
+              <ul>
+                {EXAMPLES.map((example) => (
+                  <li key={example}>
+                    <button onClick={() => void ask(example)}>{example}</button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+            <section className="how" aria-labelledby="how">
+              <h2 id="how">How it finds an answer</h2>
+              <Weave seed={2} />
+              <ol>
+                {HOW.map(({ title, text }) => (
+                  <li key={title}>
+                    <h3>{title}</h3>
+                    <p>{text}</p>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          </>
         )}
       </div>
     </main>

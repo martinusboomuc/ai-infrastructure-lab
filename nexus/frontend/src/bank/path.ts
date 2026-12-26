@@ -21,7 +21,7 @@ export const PATHS: Record<Domain, { title: string; text: string; steps: Step[] 
     steps: [
       {
         title: "An application arrives",
-        text: "The bank's customer system keeps the applicant and what was asked for.",
+        text: "The CRM, where a bank keeps its customers, holds the applicant and what was asked for.",
         service: "odoo",
       },
       {
@@ -33,7 +33,7 @@ export const PATHS: Record<Domain, { title: string; text: string; steps: Step[] 
       },
       {
         title: "The reasons are drafted",
-        text: "A language model puts them into plain words. Code checks the draft against the model's own reasons.",
+        text: "A language model (LLM) puts them into plain words. Code checks the draft against the model's own reasons.",
         service: "foundry",
       },
       {
@@ -72,7 +72,7 @@ export const PATHS: Record<Domain, { title: string; text: string; steps: Step[] 
       },
       {
         title: "The reasons are drafted",
-        text: "A language model puts them into plain words. Code checks the draft against the model's own reasons.",
+        text: "A language model (LLM) puts them into plain words. Code checks the draft against the model's own reasons.",
         service: "foundry",
         waiting: "payments",
       },

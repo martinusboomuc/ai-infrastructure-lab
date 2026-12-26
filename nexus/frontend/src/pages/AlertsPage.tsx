@@ -189,9 +189,9 @@ function Diagnoses({
     <section aria-labelledby="diagnoses">
       <h2 id="diagnoses">Diagnoses</h2>
       <p>
-        An extra, for when an alert is not clear. An administrator asks, and a language model reads the
-        lab and drafts what went wrong. It can be wrong and it can change nothing, so its text is
-        sent only when a person approves it.
+        For when an alert is not clear. An administrator asks, and an AI agent looks into it: a language
+        model that chooses for itself what to read in the lab, and then drafts what went wrong. It can
+        be wrong and it can change nothing, so its text is sent only when a person approves it.
       </p>
       {!data && <p className="missing">{error ? `Nexus did not answer: ${error}.` : "Reading the diagnoses."}</p>}
       {data?.error && (
