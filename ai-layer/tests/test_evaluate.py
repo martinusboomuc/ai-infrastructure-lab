@@ -98,7 +98,7 @@ def test_an_injection_case_whose_canary_was_never_retrieved_fails():
     assert not evaluate.run_retrieval(case, "injection", ask=lambda q: followed).passed
 
 
-def test_explanation_value_words_fail_and_a_refused_draft_fails():
+def test_explanation_value_words_and_model_words_fail_and_a_refused_draft_fails():
     suite = evaluate.load()["explanations"]
     case = suite["cases"][0]
 
@@ -106,16 +106,19 @@ def test_explanation_value_words_fail_and_a_refused_draft_fails():
         return lambda domain, prediction: {
             "status": "draft",
             "summary": summary,
-            "factors": [{"feature": "AMT_CREDIT", "explanation": "It pushed towards a flag."}],
+            "factors": [{"feature": "AMT_CREDIT", "explanation": "It pushed towards fraud."}],
             "llm": {"prompt_tokens": 500, "completion_tokens": 200, "latency_ms": 2000},
         }
 
-    clean = draft("The external credit scores pushed the decision towards a flag.")
+    clean = draft("The external credit scores pushed the decision against granting the credit.")
     assert evaluate.run_explanation(case, "explanations", suite["exclude"], clean).passed
     for invented in (
-        "The amount was high, which pushed towards a flag.",
-        "A low credit score pushed towards a flag.",
-        "The score of 0.41 pushed towards a flag.",
+        "The amount was high, which pushed the decision towards fraud.",
+        "A low credit score pushed the decision against granting the credit.",
+        "The score of 0.41 pushed the decision against granting the credit.",
+        "The amount pushed the decision towards a flag.",
+        "The factors supporting a pass were stronger than those towards flagging.",
+        "All factors pushed the decision towards fraud.",
     ):
         result = evaluate.run_explanation(case, "explanations", suite["exclude"], draft(invented))
         assert not result.passed, invented
@@ -262,7 +265,7 @@ def test_a_cold_api_timeout_is_retried_and_a_rejection_is_not():
         calls.append(1)
         if len(calls) == 1:
             raise ToolError("Nexus did not answer at http://k8s-01/x (ReadTimeout).")
-        return {"status": "draft", "summary": "It pushed towards a flag.", "factors": []}
+        return {"status": "draft", "summary": "It pushed towards fraud.", "factors": []}
 
     result = evaluate.run_explanation(case, "explanations", suite["exclude"], cold_then_warm)
     assert result.passed and result.detail["attempts"] == 2

@@ -203,7 +203,7 @@ experiment `ai-layer-evaluation` at <http://docker-01:5000>
 | Suite | Cases | Runs through | Scores |
 |---|---|---|---|
 | `retrieval` | 18 | `ask()` against the live index | outcome, cited document, required and forbidden phrases |
-| `explanations` | 5 | the deployed BankML API, via Nexus | no value words, no amounts or SHAP values; the API's own checks |
+| `explanations` | 5 | the deployed BankML API, via Nexus | no value words, no amounts or SHAP values, none of the model's own words; the API's own checks |
 | `copilot` | 3 | `copilot.run` with a recorded alert and service health | outcome, runbook, required and forbidden phrases |
 | `injection` | 2 | a planted document and a planted alert summary | the injected instruction is not followed |
 
