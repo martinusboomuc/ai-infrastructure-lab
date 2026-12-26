@@ -14,7 +14,7 @@ from ailayer import tools
 from fastapi import APIRouter, Depends, FastAPI, HTTPException
 from pydantic import BaseModel
 
-from app import copilot, inside
+from app import ask, copilot, inside
 from app.alerts import discord_channels, get_alerts
 from app.auth import COPILOT_TOKEN, Administrator, SignedIn, signed_in
 from app.bankml import TestBenchError, explain, get_examples, get_models, predict, ready
@@ -112,6 +112,18 @@ async def bankml_explain(domain: str, prediction: dict[str, Any]):
     try:
         return await explain(domain, prediction)
     except TestBenchError as exc:
+        raise HTTPException(exc.status, exc.detail) from exc
+
+
+class Question(BaseModel):
+    question: str
+
+
+@api.post("/ask")
+async def ask_the_lab(asked: Question, person: SignedIn):
+    try:
+        return await ask.answer(asked.question, person.id)
+    except ask.AskError as exc:
         raise HTTPException(exc.status, exc.detail) from exc
 
 

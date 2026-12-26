@@ -1,0 +1,302 @@
+/* The Ask page: a question, its answer, and the sections it rests on as sheets of paper */
+.ask-page .inside-content {
+  max-width: 1040px;
+}
+
+.ask-page label {
+  display: block;
+  margin-bottom: 10px;
+  color: var(--soft);
+}
+
+.question {
+  display: flex;
+  gap: 8px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  background: #0b1126;
+}
+
+.question:focus-within {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.question input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 8px 10px 24px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 22px;
+}
+
+.question input:focus {
+  outline: none;
+}
+
+.question button {
+  flex: none;
+  padding: 0 30px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--ink);
+  color: var(--ground);
+  font: inherit;
+  cursor: pointer;
+}
+
+.question button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+#question-note {
+  margin: 12px 0 0 2px;
+  font-size: 16px;
+}
+
+.examples {
+  margin-top: 56px;
+}
+
+.examples ul {
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.examples li {
+  border-top: 1px solid var(--line);
+}
+
+.examples li:last-child {
+  border-bottom: 1px solid var(--line);
+}
+
+.examples button {
+  width: 100%;
+  padding: 16px 0;
+  border: 0;
+  background: none;
+  color: var(--soft);
+  font: inherit;
+  font-size: 21px;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+}
+
+.examples button:hover {
+  color: var(--ink);
+}
+
+.reply {
+  margin-top: 56px;
+}
+
+.ask-page .reply h2 {
+  max-width: 34ch;
+  margin-bottom: 18px;
+  font-size: 34px;
+  text-wrap: balance;
+}
+
+.reply .answer-text {
+  max-width: 62ch;
+  color: var(--ink);
+  font-size: 22px;
+  line-height: 1.5;
+}
+
+.answer-text + :is(.answer-text, p) {
+  margin-top: 12px;
+}
+
+.answer-text.item {
+  position: relative;
+  padding-left: 24px;
+}
+
+.answer-text.item::before {
+  position: absolute;
+  top: 0.72em;
+  left: 2px;
+  width: 11px;
+  height: 1px;
+  background: var(--soft);
+  content: "";
+}
+
+.reply code {
+  color: #cdbcf5;
+  font: inherit;
+}
+
+.reading .answer-text {
+  animation: fade-reading 1.6s ease-in-out infinite alternate;
+}
+
+@keyframes fade-reading {
+  to {
+    opacity: 0.5;
+  }
+}
+
+.ask-page .cite {
+  min-width: 22px;
+  height: 22px;
+  margin: 0 1px 0 5px;
+  padding: 0 5px;
+  border: 0;
+  border-radius: 99px;
+  background: #eef2fd29;
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  line-height: 22px;
+  vertical-align: 3px;
+  cursor: pointer;
+}
+
+.ask-page .cite:is(:hover, :focus-visible) {
+  background: var(--ink);
+  color: var(--ground);
+}
+
+.ask-page .cite:focus-visible {
+  outline-offset: 2px;
+  border-radius: 99px;
+}
+
+.reply .rests {
+  margin: 44px 0 16px;
+  color: var(--soft);
+  font-size: 18px;
+}
+
+.sources {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.source {
+  display: flex;
+  flex-direction: column;
+  padding: 0 24px 20px;
+  border-radius: 4px;
+  background: #f3f5fd;
+  color: #1a2045;
+  transition: transform 0.2s;
+}
+
+.source.raised {
+  transform: translateY(-8px);
+}
+
+.source:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 4px;
+}
+
+.weave {
+  flex: none;
+  width: calc(100% + 48px);
+  height: 24px;
+  margin: 0 -24px 14px;
+}
+
+.weave path {
+  fill: none;
+  stroke: #6a4bb0;
+  stroke-opacity: 0.45;
+  stroke-width: 0.8;
+  vector-effect: non-scaling-stroke;
+}
+
+.page .source p {
+  color: #4c5480;
+  font-size: 16px;
+}
+
+.source-kind {
+  display: flex;
+  justify-content: space-between;
+}
+
+.source-kind b {
+  color: #1a2045;
+  font-size: 21px;
+  line-height: 1;
+}
+
+.source h3 {
+  margin: 2px 0 4px;
+  font-size: 21px;
+  line-height: 1.25;
+}
+
+.page .source .source-text {
+  display: -webkit-box;
+  margin: 12px 0 16px;
+  overflow: hidden;
+  color: #1a2045;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 7;
+}
+
+.source a {
+  margin-top: auto;
+  font-size: 16px;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+.ask-page .refused {
+  margin-top: 36px;
+  font-size: 21px;
+}
+
+@media (max-width: 700px) {
+  .question input {
+    padding-left: 16px;
+    font-size: 18px;
+  }
+
+  .question button {
+    padding: 0 20px;
+  }
+
+  .reply {
+    margin-top: 40px;
+  }
+
+  .ask-page .reply h2 {
+    font-size: 27px;
+  }
+
+  .reply .answer-text {
+    font-size: 20px;
+  }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reading .answer-text {
+    animation: none;
+  }
+
+  .source {
+    transition: none;
+  }
+}

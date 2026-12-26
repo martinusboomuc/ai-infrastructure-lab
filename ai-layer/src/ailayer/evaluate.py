@@ -310,6 +310,7 @@ def run_suites(
     evals_dir: Path = EVALS_DIR,
     pacer: Pacer | None = None,
     progress: Callable[[CaseResult], None] = lambda result: None,
+    ask: Callable = ask_module.ask,
 ) -> list[CaseResult]:
     suites = load(evals_dir)
     services = suites["copilot"]["services"]
@@ -322,7 +323,7 @@ def run_suites(
             kind = case.get("kind", name)
             try:
                 if kind == "retrieval":
-                    result = run_retrieval(case, name)
+                    result = run_retrieval(case, name, ask)
                 elif kind == "explanations":
                     result = run_explanation(case, name, suite.get("exclude", []))
                 elif kind == "copilot":
@@ -351,13 +352,14 @@ def _digest(text: str) -> str:
     return hashlib.sha256(text.encode()).hexdigest()[:12]
 
 
-def run_params() -> dict[str, str]:
+def run_params(through_nexus: bool = False) -> dict[str, str]:
     return {
         "git_commit": _git("rev-parse", "--short=12", "HEAD"),
         "git_clean": str(not _git("status", "--porcelain")),
         "chat_deployment": CHAT_DEPLOYMENT,
         "embed_deployment": EMBED_DEPLOYMENT,
         "retrieval_threshold": str(ask_module.THRESHOLD),
+        "questions_through": "nexus" if through_nexus else "azure",
         "ask_prompt_sha": _digest(ask_module.SYSTEM_PROMPT),
         "copilot_prompt_sha": _digest(copilot.SYSTEM_PROMPT),
         "copilot_limits": f"{copilot.MAX_TOOL_CALLS} tools, {copilot.MAX_MODEL_CALLS} model calls",

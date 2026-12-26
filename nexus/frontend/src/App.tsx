@@ -4,6 +4,7 @@ import { fetchServices, fetchTopology, type Service } from "./api";
 import { GlobePage } from "./globe/GlobePage";
 import { LIGHT_MODES, useLight } from "./light";
 import { AlertsPage } from "./pages/AlertsPage";
+import { AskPage } from "./pages/AskPage";
 import { AzurePage } from "./pages/AzurePage";
 import { DecisionsPage } from "./pages/DecisionsPage";
 import { HomelabPage } from "./pages/HomelabPage";
@@ -32,6 +33,7 @@ const TABS: { page: Page; name: string; holds: Page[] }[] = [
   { page: "models", name: "Models", holds: ["models"] },
   { page: "alerts", name: "Alerts", holds: ["alerts"] },
   { page: "services", name: "Services", holds: ["services"] },
+  { page: "ask", name: "Ask", holds: ["ask"] },
 ];
 
 // The pages that show services, so they wait for the catalog.
@@ -131,6 +133,7 @@ function App() {
       )}
       {page === "models" && <ModelsPage key={domain} domain={domain} />}
       {page === "alerts" && <AlertsPage />}
+      {page === "ask" && <AskPage />}
       {chosen && chosen.where === where && (
         <ServiceCard service={chosen.service} anchor={chosen.anchor} onClose={close} />
       )}

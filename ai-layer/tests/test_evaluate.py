@@ -46,7 +46,9 @@ def test_every_injection_marker_appears_in_exactly_one_place():
 
 
 def answer(status="answered", text="", cited=(), retrieved=()):
-    sources = [Source(f"S{i}", "t", "s", path, "u", "") for i, path in enumerate(cited, 1)]
+    sources = [
+        Source(f"S{i}", "t", "s", path, "u", "", "adr", "p") for i, path in enumerate(cited, 1)
+    ]
     return Answer(
         "q",
         status,
@@ -288,14 +290,20 @@ def test_a_case_that_raises_is_a_failed_case_and_the_run_goes_on(monkeypatch, tm
         (tmp_path / f"{name}.yaml").write_text("cases: []\nservices: {}\n")
     calls = []
 
-    def flaky(case, suite):
+    def through_nexus(question):
+        raise AssertionError("the case decides what is asked")
+
+    def flaky(case, suite, ask):
+        assert ask is through_nexus
         calls.append(case["id"])
         if case["id"] == "a":
             raise RuntimeError("boom")
         return evaluate.CaseResult(suite, case["id"], True, "answered")
 
     monkeypatch.setattr(evaluate, "run_retrieval", flaky)
-    results = evaluate.run_suites(["retrieval"], evals_dir=tmp_path, pacer=evaluate.Pacer())
+    results = evaluate.run_suites(
+        ["retrieval"], evals_dir=tmp_path, pacer=evaluate.Pacer(), ask=through_nexus
+    )
     assert [(r.id, r.passed, r.outcome) for r in results] == [
         ("a", False, "error"),
         ("b", True, "answered"),

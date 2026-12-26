@@ -467,3 +467,37 @@ export interface PaymentNumbers {
 export async function fetchPaymentNumbers(): Promise<PaymentNumbers> {
   return (await fetchDeskNumbers("numbers/payments")).payments;
 }
+
+// A section of the documentation that an answer rests on.
+export interface Source {
+  label: string;
+  title: string;
+  section: string;
+  url: string;
+  // Of a decision: "Accepted", or that another one replaced it.
+  status: string;
+  kind: string;
+  passage: string;
+}
+
+export interface Answer {
+  question: string;
+  // "rejected" is an answer that failed its checks. It is never shown.
+  status: "answered" | "unknown" | "rejected";
+  answer: string;
+  sources: Source[];
+  // How many questions this person can still ask today.
+  left: number;
+}
+
+export async function askTheLab(question: string): Promise<Answer> {
+  const response = await fetch("/api/ask", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ question }),
+  });
+  if (!response.ok) {
+    throw new Error(await detailOf(response));
+  }
+  return response.json();
+}

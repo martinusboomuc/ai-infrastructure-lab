@@ -58,6 +58,10 @@ class Source:
     path: str
     url: str
     status: str
+    # adr, runbook, readme and so on, as in corpus.py.
+    kind: str
+    # The section's text as the model read it, so a person can compare the answer with it.
+    passage: str
 
 
 @dataclass
@@ -163,6 +167,9 @@ def ask(question: str, backend: Backend | None = None, threshold: float = THRESH
             path=labelled[label].fields["path"],
             url=f"{GITHUB_BLOB_URL}/{labelled[label].fields['path']}",
             status=labelled[label].fields.get("status") or "",
+            kind=labelled[label].fields.get("doc_type") or "other",
+            # Without the title and heading that every chunk starts with (corpus.py).
+            passage=labelled[label].fields["content"].partition("\n\n")[2],
         )
         for label in cited
     ]
