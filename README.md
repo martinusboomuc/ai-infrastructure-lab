@@ -13,7 +13,7 @@ The lab contains five projects. Each one is documented on its own and can be rea
 | [AI layer](ai-layer/) | Decision explanations, documentation search, an MCP server and an incident copilot, on Microsoft Foundry | Language models used with no keys, checked in code and evaluated on fixed cases, with a person approving what is sent |
 | [Homelab](infrastructure/homelab/) | Proxmox host with three VMs, provisioned by Terraform | Infrastructure as code, Kubernetes, observability, and private networking on real hardware |
 | [Nexus](nexus/) | One page for the whole lab: where it runs, what runs on it, and the way into each service | A full-stack application (FastAPI, React, three.js) that reads the same live sources as the monitoring stack |
-| [Credit desk](credit-desk/) | The screen a credit analyst decides from, between a CRM and BankML | A TypeScript and Next.js application that integrates Odoo, a model API, Azure email and n8n, with a person making the decision |
+| [Desk](credit-desk/) | Where analysts decide the loan applications and card payments that the models only estimate | A TypeScript and Next.js application that integrates Odoo, PostgreSQL, a model API, Azure email and n8n, with a person making every decision and one role per area |
 
 ## Architecture
 
@@ -127,19 +127,24 @@ cluster in sync with `main`, so a release is a single commit
 ([ADR-0007](docs/decisions/0007-argocd-gitops-on-k3s.md)).
 Details: [nexus/README.md](nexus/).
 
-## Credit desk
+## Desk
 
-Credit applications wait in Odoo, a self-hosted CRM. The analyst opens one in the Credit desk, gets
+Loan applications wait in Odoo, a self-hosted CRM. A credit analyst opens one in the Desk, gets
 BankML's risk estimate with the reasons behind it, and grants or declines the credit. The decision
 goes back to the CRM and the applicant gets a letter by email. The model never decides, and every
 decision is stored with the model version and the name of the reviewer. n8n tells the analysts on
 Discord when applications are waiting. The applicants are invented, on anonymised cases.
-The design is [ADR-0018](docs/decisions/0018-credit-applications-from-a-crm-through-a-credit-desk.md),
-and the demo is described in [credit-desk/README.md](credit-desk/README.md).
+
+Card payments that the fraud model stops wait in the same application, in an area that only fraud
+analysts open. They release or block each one, and the decision is stored the same way. The payments
+come from a simulator.
+
+The design is [ADR-0018](docs/decisions/0018-credit-applications-from-a-crm-through-a-credit-desk.md)
+and [ADR-0026](docs/decisions/0026-one-desk-for-credit-and-fraud.md), and the demo is described in [credit-desk/README.md](credit-desk/README.md).
 
 ## How the work is done
 
-- **Decisions:** 50 ADRs across the lab and BankML, each written before or alongside the change
+- **Decisions:** 56 ADRs across the lab and BankML, each written before or alongside the change
   it justifies.
 - **CI/CD:** GitHub Actions lints and tests every pull request that touches BankML (41 pytest
   modules), and builds, pushes and deploys the serving image. Others test the

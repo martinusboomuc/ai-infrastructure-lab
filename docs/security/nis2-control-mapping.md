@@ -245,10 +245,11 @@ is the Cyberbeveiligingswet.
   ([ADR-0022](../decisions/0022-sign-in-with-entra-id.md)):
   - an account alone gives no access. Entra ID refuses anyone without a role, and only the owner
     assigns roles, in Terraform;
-  - an analyst reads the pages and decides cases. Only an administrator runs the incident copilot,
+  - duties are separate: a credit analyst decides loan applications and cannot open card payments,
+    and a fraud analyst the other way round. Only an administrator runs the incident copilot,
     approves its messages and opens MLflow and Prometheus;
   - Nexus and the Credit desk verify the person's token on the server, on every request;
-  - the reviewer recorded with a credit decision is the signed-in person and cannot be typed.
+  - the reviewer recorded with a decision is the signed-in person and cannot be typed.
 - **Network access.** A firewall on Proxmox admits the VPN to the three VMs, and between them only the
   ports they need from each other
   ([ADR-0021](../decisions/0021-vm-firewall-on-proxmox.md)).
