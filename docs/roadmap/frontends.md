@@ -103,8 +103,8 @@ documentation does not answer is refused. The limit is tested.
 
 ## Task 6: Ready for the demo
 
-- [ ] READMEs of Nexus and the Credit desk, the root README and the screenshots updated
-- [ ] `ai-layer check` covers the sign-in and the new pages
+- [x] READMEs of Nexus and the Credit desk, the root README and the screenshots updated
+- [x] `ai-layer check` covers the sign-in and the new pages
 - [ ] The whole path rehearsed on the machine and network used for the demo
 
 **Exit criteria:** `ai-layer check --end-to-end` passes on 2027-01-10, and the path is walked twice

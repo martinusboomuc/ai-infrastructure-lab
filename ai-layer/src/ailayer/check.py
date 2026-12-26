@@ -2,8 +2,9 @@
 
 Each check is independent, so a stopped homelab shows up as several failures next to the Azure
 services that still answer, not as one error that hides the rest. By default nothing is written
-and no model is called. `--end-to-end` also asks for a decision with its explanation and an answer
-from the documentation, which stores one test prediction and one draft and costs well under a cent.
+and no model is called. `--end-to-end` also asks for a decision with its explanation and for two
+answers from the documentation, which stores one test prediction and one draft, uses one of the
+day's questions in Nexus and costs well under a cent.
 """
 
 from __future__ import annotations
@@ -31,15 +32,21 @@ BANKML_API_URL = os.environ.get(
 PROMETHEUS_URL = os.environ.get("PROMETHEUS_URL", "http://monitoring-01:9090")
 MLFLOW_URL = os.environ.get("MLFLOW_URL", "http://docker-01:5000")
 # Next to Nexus, behind the same sign-in (docs/decisions/0022).
-CREDIT_DESK_URL = f"{tools.NEXUS_URL}/desk"
+DESK_URL = f"{tools.NEXUS_URL}/desk"
 ODOO_URL = os.environ.get("ODOO_URL", "http://k8s-01:30084")
 N8N_URL = os.environ.get("N8N_URL", "http://k8s-01:30086")
 
 DOMAINS = ("credit", "fraud")
 MCP_TOOLS = 6
 _TIMEOUT_S = 15.0
-# A cold start took between 45 and 68 s on 2026-12-23.
-_COLD_START_TIMEOUT_S = 150.0
+# Azure closes a request that waits longer than this. A cold start usually takes one to three
+# minutes, but on 2026-12-26 Azure took 391 s only to pull the image.
+_COLD_START_TIMEOUT_S = 240.0
+# A failure that took this long is a start that is not finished, not an API that is down.
+_STARTING_S = 60.0
+SIGN_IN_PAGE = "https://login.microsoftonline.com/"
+# What the gateway puts behind the sign-in (docs/decisions/0022).
+PAGES_BEHIND_SIGN_IN = ("/", "/desk", "/mlflow/", "/prometheus/")
 
 
 class CheckFailed(RuntimeError):
@@ -93,10 +100,73 @@ def nexus() -> str:
     return f"{sum(s['status'] == 'up' for s in services)} services up"
 
 
-def credit_desk() -> str:
-    """Through the gateway, so this fails when either the sign-in or the application does."""
-    _get(f"{CREDIT_DESK_URL}/api/health", bearer=tools.token())
-    return "answers behind the sign-in"
+def sign_in() -> str:
+    """Asks for each application without a token. A page has to send the visitor to Microsoft, and
+    the API has to refuse, so an application that lost its protection fails here."""
+    wrong = []
+    for path in PAGES_BEHIND_SIGN_IN:
+        response = _without_token(path)
+        if not response.headers.get("location", "").startswith(SIGN_IN_PAGE):
+            wrong.append(f"{path} answered {response.status_code}")
+    api = _without_token("/api/services")
+    if api.status_code != 401:
+        wrong.append(f"/api/services answered {api.status_code}")
+    if wrong:
+        raise CheckFailed("without a sign-in, " + ", ".join(wrong))
+    return f"{len(PAGES_BEHIND_SIGN_IN)} applications and the API refuse a visitor without one"
+
+
+def _without_token(path: str) -> httpx.Response:
+    url = f"{tools.NEXUS_URL}{path}"
+    try:
+        return httpx.get(url, timeout=_TIMEOUT_S, follow_redirects=False)
+    except httpx.HTTPError as exc:
+        raise CheckFailed(f"{url} did not answer ({type(exc).__name__})") from exc
+
+
+def nexus_pages() -> str:
+    """What the pages read, apart from the services and the alerts, which have their own lines."""
+    tools.get_topology()
+    for service in ("docker", "k3s", "postgres"):
+        tools.get_inside(service)
+    tools.get_copilot_runs()
+    models = {model["domain"]: model for model in tools.get_model_metrics()["models"]}
+    for domain in DOMAINS:
+        model = models.get(domain, {})
+        if model.get("error") or not model.get("production_version"):
+            raise CheckFailed(f"the Models page has no {domain} model in production")
+        if not tools.get_examples(domain):
+            raise CheckFailed(f"the Models page has no {domain} case to try")
+    return "the globe, the models, the cases to try and the copilot's runs load"
+
+
+def desk() -> str:
+    """The demo decides one case of each kind, so an empty queue is a failure. The numbers come from
+    Odoo and from the desk's database, with the caller's own token."""
+    bearer = tools.token()
+    stages = _get(f"{DESK_URL}/api/numbers", bearer=bearer).json()["stages"]
+    payments = _get(f"{DESK_URL}/api/numbers/payments", bearer=bearer).json()["payments"]
+    applications, stopped = stages["New"]["count"], payments["waiting"]
+    empty = [name for name, n in (("application", applications), ("payment", stopped)) if not n]
+    if empty:
+        raise CheckFailed(f"no {' and no '.join(empty)} is waiting for a decision")
+    return f"{applications} new applications and {stopped} payments wait"
+
+
+def releases() -> str:
+    """Argo CD runs what `main` says, and every application in the cluster is healthy."""
+    found = _get(f"{PROMETHEUS_URL}/api/v1/query", query="argocd_app_info").json()["data"]["result"]
+    if not found:
+        raise CheckFailed("Prometheus has no Argo CD applications")
+    behind = sorted(
+        app["metric"].get("name", "?")
+        for app in found
+        if (app["metric"].get("sync_status"), app["metric"].get("health_status"))
+        != ("Synced", "Healthy")
+    )
+    if behind:
+        raise CheckFailed(f"not synced and healthy: {', '.join(behind)}")
+    return f"{len(found)} applications synced and healthy"
 
 
 def _answers(url: str) -> Callable[[], str]:
@@ -117,7 +187,17 @@ def bankml_api() -> str:
 
 
 def _served_models() -> dict[str, str]:
-    return _get(f"{BANKML_API_URL}/health", _COLD_START_TIMEOUT_S).json()["models"]
+    started = time.perf_counter()
+    try:
+        return _get(f"{BANKML_API_URL}/health", _COLD_START_TIMEOUT_S).json()["models"]
+    except CheckFailed as exc:
+        waited = time.perf_counter() - started
+        if waited < _STARTING_S:
+            raise
+        raise CheckFailed(
+            f"still starting after {waited:.0f} s. Azure may be slow to pull its image: run this "
+            "again in a few minutes"
+        ) from exc
 
 
 def production_models() -> str:
@@ -172,6 +252,8 @@ def mcp_server() -> str:
 
 def decision_with_explanation() -> str:
     """The demo's own path, with the first recorded example: Nexus, the API, its model, Foundry."""
+    # Nexus waits 120 s for a prediction, which is less than a slow cold start takes.
+    _served_models()
     examples = tools.get_examples("credit")
     prediction = tools.predict("credit", examples[0]["request"])
     draft = tools.explain_decision("credit", prediction)
@@ -188,12 +270,23 @@ def documentation_answer(backend: Backend) -> str:
     return f"answered through {EMBED_DEPLOYMENT} and {CHAT_DEPLOYMENT}"
 
 
+def ask_page() -> str:
+    """The Ask page's own endpoint, which reaches Azure as Nexus and not as the caller."""
+    answer = tools.ask_nexus("Where is Terraform state kept?")
+    if answer.status != "answered":
+        raise CheckFailed(f"{answer.status}: {answer.rejection or answer.answer}")
+    return f"answered with {len(answer.sources)} sources"
+
+
 def checks(backend: Backend, end_to_end: bool = False) -> list[tuple[str, Callable[[], str]]]:
     listed: list[tuple[str, Callable[[], str]]] = [
         ("Homelab", homelab),
         ("Alerts", alerts),
+        ("Releases", releases),
+        ("Sign-in", sign_in),
         ("Nexus", nexus),
-        ("Credit desk", credit_desk),
+        ("Nexus pages", nexus_pages),
+        ("Desk", desk),
         ("Odoo", _answers(f"{ODOO_URL}/web/health")),
         ("n8n", _answers(f"{N8N_URL}/healthz/readiness")),
         ("AI Search", lambda: ai_search(backend)),
@@ -206,6 +299,7 @@ def checks(backend: Backend, end_to_end: bool = False) -> list[tuple[str, Callab
         listed += [
             ("Decision", decision_with_explanation),
             ("Documentation", lambda: documentation_answer(backend)),
+            ("Ask page", ask_page),
         ]
     return listed
 

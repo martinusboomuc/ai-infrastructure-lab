@@ -244,8 +244,12 @@ ones still report.
 |---|---|
 | Homelab | every Prometheus target is up |
 | Alerts | no alert is firing, apart from silenced ones |
+| Releases | every Argo CD application is synced and healthy |
+| Sign-in | without a token, Nexus, the Desk, MLflow and Prometheus send the visitor to Microsoft, and Nexus's API refuses |
 | Nexus | it answers, and no service in its catalog is down |
-| Credit desk, Odoo, n8n | their health endpoints answer |
+| Nexus pages | the globe, the models with a case to try for each, the looks inside k3s, Docker and PostgreSQL, and the copilot's runs load |
+| Desk | at least one loan application and one card payment wait for a decision |
+| Odoo, n8n | their health endpoints answer |
 | AI Search | the documentation index has chunks in it |
 | Foundry | it lists its models for this identity |
 | MCP server | it starts over stdio and offers its six tools |
@@ -253,11 +257,16 @@ ones still report.
 | Production models | the version MLflow has in production is the one the API serves |
 
 By default it writes nothing and calls no model. `--end-to-end` adds a decision with its
-explanation, through Nexus, and an answer from the documentation. That stores one test prediction
-and one draft, and costs well under a cent.
+explanation, through Nexus, and an answer from the documentation, once from this machine and once
+through the Ask page. That stores one test prediction and one draft, uses one of the day's questions
+in Nexus, and costs well under a cent.
 
-Needs `az login` and Tailscale. It does not check that a letter can be sent, or that Discord
-receives a message.
+The API scales to zero, so the check waits up to 240 seconds for it. Past that it says the API is
+still starting, and a second run a few minutes later tells whether it is.
+
+Needs `az login` and Tailscale. It asks as the person who runs it, so it does not check that each
+role sees only its own area. Nor does it check that a letter can be sent, or that Discord receives a
+message.
 
 ## Known limits
 
