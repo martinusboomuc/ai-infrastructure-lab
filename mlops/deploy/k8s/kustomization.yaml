@@ -34,5 +34,5 @@ configMapGenerator:
 # Pinned to the commit the image was built from (.github/workflows/mlops-deploy.yml). A new
 # release is a commit that changes this tag.
 images:
-  - name: ghcr.io/martinusboomuc/ai-infrastructure-lab/bankml-serving
-    newTag: a945dea64f1d
+  - name: ghcr.io/martinusboomuc/ai-infrastructure-lab/bankml-jobs
+    newTag: 1d176fac8205

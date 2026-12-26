@@ -1,6 +1,6 @@
 # Daily production performance for Fraud Detection (ADR-0021), the same job as
 # performance-cronjob.yaml. Runs
-# `python -m bankml.monitoring.delayed_performance` from the serving image. Outcomes come from the
+# `python -m bankml.monitoring.delayed_performance` from the jobs image. Outcomes come from the
 # `replay` blob container and predictions from the prediction log, so the job needs no copy of the
 # feature set.
 apiVersion: batch/v1
@@ -33,13 +33,13 @@ spec:
           automountServiceAccountToken: false
           securityContext:
             runAsNonRoot: true
-            # The `bankml` user the serving image creates.
+            # The `bankml` user the image creates.
             runAsUser: 1000
             seccompProfile:
               type: RuntimeDefault
           containers:
             - name: performance
-              image: ghcr.io/martinusboomuc/ai-infrastructure-lab/bankml-serving
+              image: ghcr.io/martinusboomuc/ai-infrastructure-lab/bankml-jobs
               command: ["python", "-m", "bankml.monitoring.delayed_performance", "--domain", "fraud"]
               envFrom:
                 - configMapRef:
