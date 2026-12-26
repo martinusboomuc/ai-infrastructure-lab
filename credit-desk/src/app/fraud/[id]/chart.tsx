@@ -30,17 +30,20 @@ export function CardChart({ purchases, stopped }: { purchases: Purchase[]; stopp
   }, []);
 
   const narrow = width < 600;
-  const height = narrow ? 250 : 290;
+  // On a phone the name of the band has a line of its own, under the others.
+  const height = narrow ? 274 : 290;
+  const bottom = narrow ? BOTTOM + 24 : BOTTOM;
   const right = narrow ? 26 : 64;
   const highest = Math.max(stopped.amount, ...purchases.map(({ amount }) => amount));
   const step = [10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000].find((s) => highest / s <= 5) ?? 25000;
   const top = Math.ceil(highest / step) * step;
   const x = (hoursBefore: number) => LEFT + (1 - hoursBefore / HOURS) * (width - LEFT - right);
-  const y = (amount: number) => height - BOTTOM - (amount / top) * (height - BOTTOM - TOP);
+  const y = (amount: number) => height - bottom - (amount / top) * (height - bottom - TOP);
   const end = x(0);
   const base = y(0);
   const sorted = purchases.map(({ amount }) => amount).toSorted((a, b) => a - b);
   const usual = sorted[Math.floor(sorted.length * 0.8)];
+  const bandAt = narrow ? LEFT : Math.max(LEFT + 110, (LEFT + end) / 2 - 165);
   const ticks = Array.from({ length: Math.round(top / step) + 1 }, (_, i) => i * step);
 
   function point(event: PointerEvent) {
@@ -82,17 +85,19 @@ export function CardChart({ purchases, stopped }: { purchases: Purchase[]; stopp
               <circle key={i} cx={x(paid.hoursBefore)} cy={y(paid.amount)} r="3" />
             ))}
             <path className="this" d={`M${end} ${base}V${y(stopped.amount)}`} />
-            <text x={LEFT} y={height - 6}>
+            <text x={LEFT} y={base + 24}>
               30 days before
             </text>
-            <text className="ink" x={end} y={height - 6} textAnchor={narrow ? "end" : "middle"}>
+            <text className="ink" x={end} y={base + 24} textAnchor={narrow ? "end" : "middle"}>
               This payment
             </text>
             {usual === undefined ? null : (
-              <text x={LEFT + 8} y={y(usual) - 16}>
-                {narrow ? "8 in 10 are under" : "8 in 10 payments of this card are under"}{" "}
-                {formatWhole(Math.ceil(usual / 10) * 10)}
-              </text>
+              <g>
+                <path className="usual" d={weave(bandAt, bandAt + 24, height - 5, height - 17, 1)} />
+                <text x={bandAt + 32} y={height - 6}>
+                  8 in 10 payments of this card are under {formatWhole(Math.ceil(usual / 10) * 10)}
+                </text>
+              </g>
             )}
           </svg>
           <div className="mark" style={{ left: end, top: y(stopped.amount) }}>
@@ -121,12 +126,12 @@ export function CardChart({ purchases, stopped }: { purchases: Purchase[]; stopp
 }
 
 /** Waves between two heights, as on a banknote. */
-function weave(from: number, to: number, low: number, high: number): string {
+function weave(from: number, to: number, low: number, high: number, waves = 6): string {
   const steps = 120;
   let path = "";
   for (let line = 0; line < 13; line++) {
     for (let i = 0; i <= steps; i++) {
-      const share = 0.5 + 0.5 * Math.cos((i / steps) * Math.PI * 12 + (line * Math.PI) / 6.5);
+      const share = 0.5 + 0.5 * Math.cos((i / steps) * Math.PI * 2 * waves + (line * Math.PI) / 6.5);
       const at = `${(from + ((to - from) * i) / steps).toFixed(1)} ${(low + (high - low) * share).toFixed(1)}`;
       path += (i ? "L" : "M") + at;
     }
