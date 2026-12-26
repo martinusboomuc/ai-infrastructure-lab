@@ -40,6 +40,7 @@ old one; the old one stays, marked as superseded.
 | [0024](0024-postgresql-measured-by-a-user-that-reads-no-table.md) | Measure PostgreSQL through an exporter whose user can read no table | Accepted |
 | [0025](0025-nexus-reads-the-waiting-cases-from-the-credit-desk.md) | Nexus reads how many cases wait from the Credit desk, with the viewer's own session | Accepted |
 | [0026](0026-one-desk-for-credit-and-fraud.md) | One desk for credit and fraud, with fraud cases in a database of its own | Accepted |
+| [0027](0027-questions-about-the-lab-in-nexus.md) | Questions about the lab in Nexus, with a limit for each person and day | Accepted |
 
 ## Template
 

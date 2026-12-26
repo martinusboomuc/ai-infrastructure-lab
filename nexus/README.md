@@ -125,6 +125,19 @@ sent only when it answers.
 - **The examples are read through a read-only SAS URL per domain,** from the Secret
   `bankml-examples`. Both Secrets are optional: without them the page says what is missing.
 
+The **Ask** page (`frontend/src/pages/AskPage.tsx`) answers a question from the lab's documentation
+([ADR-0027](../docs/decisions/0027-questions-about-the-lab-in-nexus.md)). `backend/app/ask.py` calls
+`ailayer.ask`, which finds the sections, asks the language model and checks what it cites.
+
+- **Each answer shows the sections it rests on,** with their text and a link to the document. A
+  decision that another one replaced is marked.
+- **What the documentation does not cover is not answered,** and an answer that fails its checks is
+  not shown.
+- **A person has 50 questions a day,** of up to 300 characters. The counts are in memory, so a
+  restart sets them to zero.
+- **The question goes to the model in Azure and is not stored or logged by Nexus.** The page asks
+  people to leave out personal data; nothing in code can check that they do.
+
 ## Who may do what
 
 Nexus answers signed-in people only
@@ -133,7 +146,8 @@ the sign-in and passes on the person's Entra ID token. The backend verifies that
 request: signature, audience, issuer, expiry and role (`backend/app/auth.py`). A request that
 reaches the backend some other way gets a 401.
 
-- **Any of the three roles** (analyst, fraud analyst, administrator): every page, and trying a case.
+- **Any of the three roles** (analyst, fraud analyst, administrator): every page, trying a case, and
+  asking about the lab.
 - **Administrator only:** starting the copilot, and approving or rejecting its message. The run
   records the names, taken from the token and never from the request.
 - **The copilot's tools** read as an analyst, with a token the backend makes for itself at every
@@ -177,8 +191,8 @@ What it costs and does not do:
   mark there, such as cAdvisor, the Azure services and the BankML API, get a small modelled object
   instead (`frontend/src/models/`).
 
-Apart from the copilot's runs, which are stored in Blob as they finish, the backend holds no
-state of its own. Every other response is computed fresh from the same sources Grafana already
+Apart from the copilot's runs, which are stored in Blob as they finish, and the count of today's
+questions, the backend holds no state of its own. Every other response is computed fresh from the same sources Grafana already
 reads (the exact same PromQL, so a number here never disagrees with what Grafana shows), so it can
 be restarted or redeployed with nothing to lose. A run in progress during a restart is lost and
 must be started again.
