@@ -9,7 +9,8 @@ reasoning is in [ADR-0015](../../docs/decisions/0015-scheduled-drift-check-on-k3
 ## What runs
 
 `drift-credit`, daily at 06:00 Lisbon time, runs `python -m bankml.monitoring.drift --domain
-credit` from the `bankml-serving` image. It reads:
+credit` from the `bankml-jobs` image
+([ADR-0031](../../docs/decisions/0031-one-image-for-the-api-and-one-for-the-jobs.md)). It reads:
 
 - the logged predictions, from Azure Blob;
 - the production model and its reference population, from MLflow on `docker-01`.

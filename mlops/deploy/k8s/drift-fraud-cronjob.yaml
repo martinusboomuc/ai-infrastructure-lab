@@ -1,5 +1,5 @@
 # Daily drift check for Fraud Detection (ADR-0015), the same job as drift-cronjob.yaml. Runs
-# `python -m bankml.monitoring.drift` from the serving image, which already carries the package and
+# `python -m bankml.monitoring.drift` from the jobs image, which already carries the package and
 # every dependency. The reference population comes from the production model's own MLflow run, so
 # the job needs no copy of the feature set.
 apiVersion: batch/v1
@@ -32,13 +32,13 @@ spec:
           automountServiceAccountToken: false
           securityContext:
             runAsNonRoot: true
-            # The `bankml` user the serving image creates.
+            # The `bankml` user the image creates.
             runAsUser: 1000
             seccompProfile:
               type: RuntimeDefault
           containers:
             - name: drift
-              image: ghcr.io/martinusboomuc/ai-infrastructure-lab/bankml-serving
+              image: ghcr.io/martinusboomuc/ai-infrastructure-lab/bankml-jobs
               command: ["python", "-m", "bankml.monitoring.drift", "--domain", "fraud"]
               envFrom:
                 - configMapRef:
