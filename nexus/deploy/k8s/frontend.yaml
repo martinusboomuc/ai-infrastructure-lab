@@ -27,6 +27,13 @@ spec:
           ports:
             - name: http
               containerPort: 8080
+          # On a release the old pod keeps answering while the gateway learns that it is leaving.
+          # Without this, a request sent in that moment waits 30 s for a pod that is gone and gets
+          # a 504 (2026-12-26).
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: 5
           readinessProbe:
             httpGet:
               path: /

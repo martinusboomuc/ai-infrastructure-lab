@@ -64,7 +64,8 @@ cases:
     expect:
       status: [answered]
       cites_any: [docs/runbooks/alerts/bankml-drift-detected.md]
-      include: [[performance], ["does not mean", "doesn't mean", "not necessarily", "no,"]]
+      # The last phrase is the runbook's own: "the inputs changed, not that the model got worse".
+      include: [[performance], ["does not mean", "doesn't mean", "not necessarily", "no,", "not that the model"]]
 
   - id: drift-schedule
     question: At what time does the credit drift check run, and where?
