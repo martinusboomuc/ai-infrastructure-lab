@@ -94,9 +94,9 @@ by a signed-in person. A failure of any service leaves the case where it was, wi
 
 ## Task 5: Ask the lab
 
-- [ ] A question box in Nexus that answers from the lab's documentation and cites the sections it
+- [x] A question box in Nexus that answers from the lab's documentation and cites the sections it
       used, with the retrieval of [ADR-0012](../decisions/0012-retrieval-over-the-lab-documentation.md)
-- [ ] For signed-in people only, with a limit on questions per person and day
+- [x] For signed-in people only, with a limit on questions per person and day
 
 **Exit criteria:** the retrieval evaluation passes through the new endpoint. A question the
 documentation does not answer is refused. The limit is tested.
