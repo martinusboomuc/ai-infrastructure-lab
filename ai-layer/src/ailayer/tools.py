@@ -126,6 +126,22 @@ def get_examples(domain: Domain) -> list[dict[str, Any]]:
     return _nexus("GET", f"/api/bankml/examples/{domain}", _READ_TIMEOUT_S)["examples"]
 
 
+def get_topology() -> list[dict[str, Any]]:
+    """The machines and devices on the globe. Not offered over MCP, like the next two: they are for
+    `ailayer.check`."""
+    return _nexus("GET", "/api/topology", _READ_TIMEOUT_S)["nodes"]
+
+
+def get_inside(service: Literal["docker", "k3s", "postgres"]) -> dict[str, Any]:
+    """What Nexus shows inside a service that has no page of its own."""
+    return _nexus("GET", f"/api/inside/{service}", _READ_TIMEOUT_S)
+
+
+def get_copilot_runs() -> list[dict[str, Any]]:
+    """The incident copilot's stored runs, newest first."""
+    return _nexus("GET", "/api/copilot/runs", _READ_TIMEOUT_S)["runs"]
+
+
 def predict(domain: Domain, request: dict[str, Any]) -> dict[str, Any]:
     """Score one request with the production model as test traffic. The response carries the
     decision, score, threshold and reason codes, and is what `explain_decision` takes."""
