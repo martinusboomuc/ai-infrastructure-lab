@@ -336,19 +336,16 @@ aio = [
 name = "bankml"
 version = "0.1.0"
 source = { editable = "." }
+default-groups = ["dev", "training"]
 dependencies = [
     { name = "azure-identity" },
     { name = "azure-storage-blob" },
-    { name = "dvc", extra = ["azure"] },
-    { name = "evidently" },
     { name = "fastapi" },
     { name = "lightgbm" },
-    { name = "matplotlib" },
-    { name = "mlflow" },
+    { name = "mlflow-skinny" },
     { name = "openai" },
     { name = "optbinning" },
     { name = "pandera", extra = ["pandas"] },
-    { name = "prefect" },
     { name = "prometheus-client" },
     { name = "pyarrow" },
     { name = "pyyaml" },
@@ -364,21 +361,24 @@ dev = [
     { name = "pytest" },
     { name = "ruff" },
 ]
+training = [
+    { name = "dvc", extra = ["azure"] },
+    { name = "evidently" },
+    { name = "matplotlib" },
+    { name = "mlflow" },
+    { name = "prefect" },
+]
 
 [package.metadata]
 requires-dist = [
     { name = "azure-identity", specifier = ">=1.25.3" },
     { name = "azure-storage-blob", specifier = ">=12.30.2" },
-    { name = "dvc", extras = ["azure"], specifier = ">=3.67.1" },
-    { name = "evidently", specifier = ">=0.7.23" },
     { name = "fastapi", specifier = ">=0.118.0" },
     { name = "lightgbm", specifier = ">=4.7.0" },
-    { name = "matplotlib", specifier = ">=3.11.2" },
-    { name = "mlflow", specifier = ">=3.16.1" },
+    { name = "mlflow-skinny", specifier = ">=3.16.1" },
     { name = "openai", specifier = ">=3.65.0" },
     { name = "optbinning", specifier = ">=1.0.0" },
     { name = "pandera", extras = ["pandas"], specifier = ">=0.33.1" },
-    { name = "prefect", specifier = ">=3.4.24" },
     { name = "prometheus-client", specifier = ">=0.26.0" },
     { name = "pyarrow", specifier = ">=25.0.1" },
     { name = "pyyaml", specifier = ">=6.0.3" },
@@ -393,6 +393,13 @@ dev = [
     { name = "pre-commit", specifier = ">=4.0" },
     { name = "pytest", specifier = ">=8.3" },
     { name = "ruff", specifier = ">=0.8" },
+]
+training = [
+    { name = "dvc", extras = ["azure"], specifier = ">=3.67.1" },
+    { name = "evidently", specifier = ">=0.7.23" },
+    { name = "matplotlib", specifier = ">=3.11.2" },
+    { name = "mlflow", specifier = ">=3.16.1" },
+    { name = "prefect", specifier = ">=3.4.24" },
 ]
 
 [[package]]

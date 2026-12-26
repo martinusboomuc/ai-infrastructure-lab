@@ -33,4 +33,31 @@ jobs:
         run: make lint
 
       - name: Test
+        env:
+          BANKML_TEST_MODELS: ${{ runner.temp }}/models
         run: make test
+
+      # The API's image holds fewer packages than the environment above (ADR-0031). A package that
+      # serving needs and its image lacks has to fail here, not at the next cold start.
+      - name: Test the API with only the packages of its image
+        env:
+          UV_PROJECT_ENVIRONMENT: .venv-serving
+          # The models the step above saved, with everything installed.
+          BANKML_TEST_MODELS: ${{ runner.temp }}/models
+        run: |
+          uv run --locked --no-default-groups --group dev pytest tests/serving tests/parity
+
+  images:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build both images and start each one
+        working-directory: mlops
+        run: |
+          docker build --target serving -t bankml-serving:pr .
+          docker build --target jobs -t bankml-jobs:pr .
+          docker run --rm bankml-serving:pr python -c "import bankml.serving.app"
+          docker run --rm bankml-jobs:pr python -c \
+            "import bankml.monitoring.drift, bankml.monitoring.delayed_performance, bankml.monitoring.replay"
+          docker image ls --format '{{.Repository}} {{.Size}}'

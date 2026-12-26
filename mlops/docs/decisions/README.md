@@ -40,6 +40,7 @@ old one; the old one stays, marked as superseded.
 | [0028](0028-regularise-fraud-lightgbm-leaves.md) | Regularise the Fraud LightGBM's leaves, chosen on validation | Accepted |
 | [0029](0029-plain-language-explanations.md) | Plain-language explanations of a decision, drafted by a model and checked in code | Accepted |
 | [0030](0030-serve-models-published-to-blob.md) | The API serves models published to Blob, not read from MLflow | Accepted |
+| [0031](0031-one-image-for-the-api-and-one-for-the-jobs.md) | One image for the API and one for the daily jobs | Accepted |
 
 ## Template
 

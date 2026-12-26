@@ -3,20 +3,20 @@ name = "bankml"
 version = "0.1.0"
 description = "BankML Platform: a production-inspired MLOps platform for banking ML"
 requires-python = ">=3.12,<3.13"
+# What the API needs to answer, and nothing else: this is all its image holds (ADR-0031). What only
+# training and the daily jobs need is in the `training` group below.
 dependencies = [
     "azure-identity>=1.25.3",
     "azure-storage-blob>=12.30.2",
-    "dvc[azure]>=3.67.1",
-    "evidently>=0.7.23",
     "fastapi>=0.118.0",
     "lightgbm>=4.7.0",
-    "matplotlib>=3.11.2",
-    "mlflow>=3.16.1",
+    "mlflow-skinny>=3.16.1",
     "openai>=3.65.0",
     "optbinning>=1.0.0",
     "pandera[pandas]>=0.33.1",
-    "prefect>=3.4.24",
     "prometheus-client>=0.26.0",
+    # Never imported by the API, and still needed: pandas keeps text in Arrow where it is
+    # installed, so a model saved by training cannot be opened without it.
     "pyarrow>=25.0.1",
     "pyyaml>=6.0.3",
     "scikit-learn>=1.9.1",
@@ -42,9 +42,16 @@ dev = [
     "pytest>=8.3",
     "ruff>=0.8",
 ]
+training = [
+    "dvc[azure]>=3.67.1",
+    "evidently>=0.7.23",
+    "matplotlib>=3.11.2",
+    "mlflow>=3.16.1",
+    "prefect>=3.4.24",
+]
 
 [tool.uv]
-default-groups = ["dev"]
+default-groups = ["dev", "training"]
 
 [tool.ruff]
 target-version = "py312"
