@@ -80,14 +80,14 @@ sent from the new page.
 Credit and fraud are different work, done by different people, with the same steps: a model stops a
 case, a person decides, and the decision is recorded.
 
-- [ ] An ADR for the fraud queue: one application with two work areas or two applications, where
+- [x] An ADR for the fraud queue: one application with two work areas or two applications, where
       fraud cases are kept, and which roles see them. One application is the first candidate, because
       sign-in, review and audit are the same code
-- [ ] The new design on the credit work area: the queue, the case, the estimate, the draft and the
+- [x] The new design on the credit work area: the queue, the case, the estimate, the draft and the
       letter
-- [ ] The fraud work area: payments the model stopped, the card's recent payments, the estimate and
+- [x] The fraud work area: payments the model stopped, the card's recent payments, the estimate and
       its explanation, and a decision to release or block
-- [ ] The decision recorded in the BankML API with the person who made it, for both
+- [x] The decision recorded in the BankML API with the person who made it, for both
 
 **Exit criteria:** one loan application and one card payment go from the queue to a recorded decision
 by a signed-in person. A failure of any service leaves the case where it was, with the error shown.
