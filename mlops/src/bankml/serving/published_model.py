@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import tempfile
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -19,6 +20,11 @@ from bankml.storage import container_client
 
 if TYPE_CHECKING:
     from azure.storage.blob import ContainerClient
+
+# At every start MLflow warns, one line each, about the 170 or so training packages the API's image
+# leaves out on purpose (ADR-0031). CI opens a model with the image's packages alone, and
+# scikit-learn has a warning of its own for a model saved by another version of it.
+logging.getLogger("mlflow.utils.requirements_utils").setLevel(logging.ERROR)
 
 
 def _read(container: ContainerClient, name: str) -> bytes:
