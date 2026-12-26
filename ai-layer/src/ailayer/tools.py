@@ -21,7 +21,7 @@ import httpx
 from azure.core.exceptions import ClientAuthenticationError
 from azure.identity import AzureCliCredential
 
-from ailayer.ask import ask
+from ailayer.ask import Answer, Source, ask
 
 NEXUS_URL = os.environ.get("NEXUS_URL", "https://k8s-01.tailfb8c1f.ts.net")
 # The lab's sign-in, which Nexus asks a token of (docs/decisions/0022). An identifier, not a secret.
@@ -136,6 +136,14 @@ def explain_decision(domain: Domain, prediction: dict[str, Any]) -> dict[str, An
     """A plain-language draft of why a prediction came out as it did (mlops ADR-0029). The draft
     names only the prediction's own reason codes; a person approves or rejects it in Nexus."""
     return _nexus("POST", f"/api/bankml/explain/{domain}", _READ_TIMEOUT_S * 4, prediction)
+
+
+def ask_nexus(question: str) -> Answer:
+    """The same answer as `ailayer.ask.ask`, through the page's own endpoint (ADR-0027). For the
+    evaluation, not offered over MCP. It counts towards the caller's questions of the day."""
+    raw = _nexus("POST", "/api/ask", _READ_TIMEOUT_S * 8, {"question": question})
+    raw.pop("left")
+    return Answer(**raw | {"sources": [Source(**source) for source in raw["sources"]]})
 
 
 def search_docs(question: str) -> dict[str, Any]:

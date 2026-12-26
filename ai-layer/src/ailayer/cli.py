@@ -10,6 +10,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from ailayer import tools
 from ailayer.ask import THRESHOLD, ask
 from ailayer.index import refresh
 
@@ -36,6 +37,11 @@ def main(argv: list[str] | None = None) -> None:
         choices=["retrieval", "explanations", "copilot", "injection"],
         help="run only this suite; repeatable",
     )
+    eval_parser.add_argument(
+        "--through-nexus",
+        action="store_true",
+        help="ask the documentation questions through Nexus, as its Ask page does",
+    )
     eval_parser.add_argument("--no-mlflow", action="store_true", help="print only, log nothing")
     eval_parser.add_argument("--output", type=Path, help="also write every case to this JSON file")
     check_parser = commands.add_parser("check", help="report the state of what the demo uses")
@@ -50,7 +56,7 @@ def main(argv: list[str] | None = None) -> None:
         sys.exit(_check(args.end_to_end))
 
     if args.command == "eval":
-        sys.exit(_evaluate(args.suite, not args.no_mlflow, args.output))
+        sys.exit(_evaluate(args.suite, not args.no_mlflow, args.output, args.through_nexus))
 
     if args.command == "index":
         report = refresh(_repo_root())
@@ -88,7 +94,9 @@ def _check(end_to_end: bool) -> int:
     return 0 if check.run(check.checks(Backend(), end_to_end), show) else 1
 
 
-def _evaluate(suites: list[str] | None, mlflow: bool, output: Path | None) -> int:
+def _evaluate(
+    suites: list[str] | None, mlflow: bool, output: Path | None, through_nexus: bool
+) -> int:
     # Imported here: the evaluation needs the `eval` dependency group, the other commands do not.
     from ailayer.evaluate import (
         EXPERIMENT,
@@ -105,7 +113,8 @@ def _evaluate(suites: list[str] | None, mlflow: bool, output: Path | None) -> in
         mark = "pass" if result.passed else "FAIL"
         print(f"{mark}  {result.suite}/{result.id} ({result.outcome})", flush=True)
 
-    report = Report(run_suites(suites, progress=progress), run_params())
+    asked = tools.ask_nexus if through_nexus else ask
+    report = Report(run_suites(suites, progress=progress, ask=asked), run_params(through_nexus))
     print()
     print("\n".join(summary_lines(report)))
     if output:

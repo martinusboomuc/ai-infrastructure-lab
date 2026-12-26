@@ -6,7 +6,7 @@ model writes text and nothing else: code checks what it wrote, and a person deci
 | Feature | What it does | Where it runs | Decision |
 |---|---|---|---|
 | Decision explanations | Say in plain language why BankML flagged or passed a request | BankML API, used by the Credit desk and Nexus | [mlops ADR-0029](../mlops/docs/decisions/0029-plain-language-explanations.md) |
-| Documentation search | Answers a question from the lab's documents and cites them, or says it does not know | This package | [ADR-0012](../docs/decisions/0012-retrieval-over-the-lab-documentation.md) |
+| Documentation search | Answers a question from the lab's documents and cites them, or says it does not know | This package, and the Ask page of Nexus | [ADR-0012](../docs/decisions/0012-retrieval-over-the-lab-documentation.md), [ADR-0027](../docs/decisions/0027-questions-about-the-lab-in-nexus.md) |
 | MCP server | Gives Claude Code six tools over the lab | This package, on the operator's machine | [ADR-0013](../docs/decisions/0013-mcp-server-over-stdio-through-nexus.md) |
 | Incident copilot | Diagnoses a firing alert and drafts a Discord message | Nexus backend, with this package | [ADR-0014](../docs/decisions/0014-incident-copilot-with-its-own-tool-loop.md) |
 | Evaluation | Scores answers, explanations and copilot drafts on 28 fixed cases, in code | This package, logged to MLflow | [ADR-0016](../docs/decisions/0016-evaluate-the-ai-layer-with-checked-cases-in-mlflow.md) |
@@ -54,6 +54,8 @@ identity, with only the roles it needs:
   direction. It never carries the applicant's data, the score or a SHAP value.
 - The index holds only Markdown that Git tracks, in a public repository.
 - The copilot sees alerts, service health, model metrics and that documentation.
+- A question asked in Nexus reaches it as typed. The page asks people to leave out personal data, and
+  Nexus does not store the question.
 
 **What the model cannot do.** It cannot send, approve or change anything. The copilot gets four
 tools that only read. Its message reaches Discord only when a person approves it, and an explanation
@@ -215,6 +217,7 @@ suite with tokens, estimated cost and latency, and every case's full result as `
 uv run ai-layer index                            # first, so docs/evaluation/injection-canary.md is indexed
 uv run ai-layer eval                             # everything, about 30 model calls
 uv run ai-layer eval --suite injection           # one suite; repeatable
+uv run ai-layer eval --suite retrieval --through-nexus   # as the Ask page of Nexus asks
 uv run ai-layer eval --no-mlflow --output /tmp/eval.json
 ```
 
@@ -222,6 +225,7 @@ Needs `az login` (Foundry and AI Search), Tailscale (Nexus and MLflow), and the 
 the explanation cases. The run waits whenever the last minute's tokens approach 8,000, under the
 `chat` deployment's 10,000 a minute, so a full run takes a few minutes.
 
+- With `--through-nexus` the questions count towards the 50 a day of whoever runs it (ADR-0027).
 - Explanation cases store drafts in the `explanations` container, with request IDs starting
   `eval-`.
 - The copilot's own `search_docs` calls are not counted in its tokens.

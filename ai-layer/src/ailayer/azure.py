@@ -80,6 +80,12 @@ class Hit:
 class Backend:
     """The real services. Each client is created on first use and reused."""
 
+    # The embedding deployment allows 50K tokens a minute; a full index build can hit it, and the
+    # client waits out a 429 before retrying.
+    def __init__(self, timeout: float = 60, max_retries: int = 6):
+        self._timeout = timeout
+        self._max_retries = max_retries
+
     @cached_property
     def _credential(self):
         from azure.identity import DefaultAzureCredential
@@ -97,10 +103,8 @@ class Backend:
                 self._credential, "https://cognitiveservices.azure.com/.default"
             ),
             api_version=API_VERSION,
-            timeout=60,
-            # The embedding deployment allows 50K tokens a minute; a full index build can hit
-            # it, and the client waits out a 429 before retrying.
-            max_retries=6,
+            timeout=self._timeout,
+            max_retries=self._max_retries,
         )
 
     @cached_property

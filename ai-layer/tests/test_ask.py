@@ -13,7 +13,7 @@ PASSAGE = {
     "path": "docs/decisions/0005-terraform-state-in-azure.md",
     "doc_type": "adr",
     "status": "Accepted",
-    "content": "State lives in homelabtfstateboom, with versioning and a blob lease.",
+    "content": "ADR-0005\nDecision\n\nState lives in homelabtfstateboom.\n\nWith versioning.",
 }
 
 
@@ -55,6 +55,9 @@ def test_an_answer_from_the_passages_cites_its_adr():
     assert answer.sources[0].url.endswith(
         "/blob/main/docs/decisions/0005-terraform-state-in-azure.md"
     )
+    # The text it rests on, without the title and heading, which are fields of their own.
+    assert answer.sources[0].passage == "State lives in homelabtfstateboom.\n\nWith versioning."
+    assert answer.sources[0].kind == "adr"
 
 
 def test_a_question_far_from_every_chunk_is_unknown_without_calling_the_model():

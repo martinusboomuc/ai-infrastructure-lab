@@ -9,6 +9,7 @@ import pytest
 from azure.identity import CredentialUnavailableError
 
 from ailayer import mcp_server, tools
+from ailayer.ask import Answer, Source
 
 
 class FakeNexus:
@@ -115,6 +116,16 @@ def test_predict_and_explain_go_through_nexus_with_no_credential(monkeypatch):
         "/api/bankml/explain/credit",
     ]
     assert nexus.calls[1][2] == prediction
+
+
+def test_a_question_through_nexus_comes_back_as_the_same_answer(monkeypatch):
+    source = Source("S1", "ADR-0005", "Decision", "docs/a.md", "u", "Accepted", "adr", "Text")
+    answer = Answer("Where?", "answered", "In Azure [S1].", 0.8, sources=[source])
+    nexus = FakeNexus({("POST", "/api/ask"): (200, answer.to_dict() | {"left": 49})})
+    monkeypatch.setattr(tools.httpx, "request", nexus)
+
+    assert tools.ask_nexus("Where?") == answer
+    assert nexus.calls == [("POST", "/api/ask", {"question": "Where?"})]
 
 
 def test_a_failed_explanation_passes_on_the_api_detail(monkeypatch):
