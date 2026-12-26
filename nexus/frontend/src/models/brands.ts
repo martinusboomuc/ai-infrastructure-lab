@@ -67,6 +67,7 @@ export const BRANDS: Record<string, Brand> = {
 export const SUBJECTS: Record<string, Brand> = {
   "loan-application": object("sheet", "#6a4bb0"),
   "card-payment": object("card", "#1f8f9f"),
+  "stopped-payments": object("sheet", "#1f8f9f"),
   alerts: object("bell", "#c9962a"),
 };
 export const UNKNOWN_BRAND = object("container", "#8b93b5");

@@ -1,5 +1,5 @@
-import { fetchBankmlModels, fetchStageNumbers, type Service } from "../api";
-import { type Count, countAt, PATHS, RULES, type Step } from "../bank/path";
+import { fetchBankmlModels, fetchPaymentNumbers, fetchStageNumbers, type Service } from "../api";
+import { type Count, countAt, PATHS, paymentCountAt, RULES, type Step } from "../bank/path";
 import { type Domain, DOMAINS, WORDS } from "../bank/words";
 import { nowInSeconds } from "../inside";
 import { hrefTo } from "../route";
@@ -31,10 +31,8 @@ function StepItem({
       <div className="step-object">
         {service ? (
           <ServiceTile service={service} onChoose={onChoose} />
-        ) : step.object ? (
-          <ServiceModel id={step.object} hovered={false} />
         ) : (
-          <span className="not-built" aria-hidden="true" />
+          step.object && <ServiceModel id={step.object} hovered={false} />
         )}
         {next !== null && <Thread waiting={next} />}
       </div>
@@ -81,21 +79,28 @@ function Path({
   );
 }
 
+// Said only while the numbers are missing or may be wrong.
+function NumbersNote({ known, error }: { known: boolean; error: string | null }) {
+  return (
+    <p className="numbers" role="status">
+      {error
+        ? `${known ? "These numbers may be old" : "How many are waiting is not known"}. The Desk says: ${error}`
+        : !known && "Asking the Desk how many are waiting."}
+    </p>
+  );
+}
+
 function LoanPath({ services, onChoose }: { services: Service[]; onChoose: Choose }) {
   const { data, error } = usePolling(fetchStageNumbers, NUMBERS_POLL_MS);
   const now = nowInSeconds();
   return (
     <>
-      <p className="numbers" role="status">
-        {error
-          ? `${data ? "These numbers may be old" : "How many are waiting is not known"}. The Credit desk says: ${error}`
-          : !data && "Asking the Credit desk how many are waiting."}
-      </p>
+      <NumbersNote known={data !== null} error={error} />
       <Path
         domain="credit"
         services={services}
         countOf={(step) => data && countAt(step, data, now)}
-        waitingFor={({ waiting }) => (data && waiting ? data[waiting].count : 0)}
+        waitingFor={({ waiting }) => (data && waiting && waiting !== "payments" ? data[waiting].count : 0)}
         onChoose={onChoose}
       />
     </>
@@ -103,24 +108,24 @@ function LoanPath({ services, onChoose }: { services: Service[]; onChoose: Choos
 }
 
 function PaymentPath({ services, onChoose }: { services: Service[]; onChoose: Choose }) {
-  const { data } = usePolling(fetchBankmlModels, MODELS_POLL_MS);
-  const evidence = data?.find(({ domain }) => domain === "fraud")?.evidence;
-  const stopped = evidence && Math.round((evidence.reviewed / evidence.groups.test.rows) * 100);
-  const shares: (Count | null)[] = stopped
-    ? [
-        null,
-        { number: 100 - stopped, text: "in 100 went through at once, in testing" },
-        { number: stopped, text: "in 100 stopped for a person, in testing" },
-      ]
-    : [];
+  const { data, error } = usePolling(fetchPaymentNumbers, NUMBERS_POLL_MS);
+  const models = usePolling(fetchBankmlModels, MODELS_POLL_MS).data;
+  const evidence = models?.find(({ domain }) => domain === "fraud")?.evidence;
+  const stopped = evidence
+    ? Math.round((evidence.reviewed / evidence.groups.test.rows) * 100)
+    : null;
+  const now = nowInSeconds();
   return (
-    <Path
-      domain="fraud"
-      services={services}
-      countOf={(step) => shares[step] ?? null}
-      waitingFor={() => 0}
-      onChoose={onChoose}
-    />
+    <>
+      <NumbersNote known={data !== null} error={error} />
+      <Path
+        domain="fraud"
+        services={services}
+        countOf={(step) => paymentCountAt(step, data, stopped, now)}
+        waitingFor={({ waiting }) => (data && waiting ? data.waiting : 0)}
+        onChoose={onChoose}
+      />
+    </>
   );
 }
 
@@ -149,9 +154,9 @@ export function DecisionsPage({
         <h1>{title}</h1>
         <p>{text}</p>
         <div className="doors">
-          {domain === "credit" && desk && (
-            <a href={desk} target="_blank" rel="noopener">
-              Open the Credit desk
+          {desk && (
+            <a href={`${desk}/${domain}`} target="_blank" rel="noopener">
+              Open the Desk
             </a>
           )}
           <a href={hrefTo("models", domain)}>See the model</a>

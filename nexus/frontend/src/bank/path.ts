@@ -1,16 +1,15 @@
-import type { Stage, StageNumbers } from "../api";
+import type { PaymentNumbers, Stage, StageNumbers } from "../api";
 import { when } from "../inside";
 import type { Domain } from "./words";
 
 export interface Step {
   title: string;
   text: string;
-  // The service that does it, by its id in the catalog, or an object from models/brands.ts. A step
-  // with neither does not exist yet.
+  // The service that does it, by its id in the catalog, or an object from models/brands.ts.
   service?: string;
   object?: string;
-  // The stage of the cases that wait for this step, and what they wait for.
-  waiting?: Stage;
+  // Which cases wait for this step, and what they wait for.
+  waiting?: Stage | "payments";
   until?: string;
 }
 
@@ -63,12 +62,24 @@ export const PATHS: Record<Domain, { title: string; text: string; steps: Step[] 
       },
       {
         title: "The model checks it",
-        text: "It compares the payment with the last 30 days of the card.",
+        text: "It compares the payment with the last 30 days of the card, and stops the ones that look wrong.",
         service: "bankml-api",
       },
       {
-        title: "A person decides",
-        text: "They release the payment or block it. This step is not built yet, so nobody decides these.",
+        title: "It joins the queue",
+        text: "A stopped payment waits at the Desk for a fraud analyst. The largest are first.",
+        object: "stopped-payments",
+      },
+      {
+        title: "The reasons are drafted",
+        text: "A language model puts them into plain words. Code checks the draft against the model's own reasons.",
+        service: "foundry",
+        waiting: "payments",
+      },
+      {
+        title: "An analyst decides",
+        text: "They compare it with what the card usually spends, correct the reasons, and release or block it.",
+        service: "credit-desk",
       },
     ],
   },
@@ -83,7 +94,7 @@ export const RULES: Record<Domain, { title: string; text: string }[]> = {
     },
     {
       title: "What Nexus knows",
-      text: "How many cases are at each step, and since when. Names and amounts stay in Odoo and the Credit desk.",
+      text: "How many cases are at each step, and since when. Names and amounts stay in Odoo and the Desk.",
     },
     {
       title: "Who keeps an eye on it",
@@ -93,7 +104,11 @@ export const RULES: Record<Domain, { title: string; text: string }[]> = {
   fraud: [
     {
       title: "What stays on record",
-      text: "The model's version, its estimate, and whether the payment was stopped.",
+      text: "The model's version and estimate, the reasons as the analyst approved them, and who decided.",
+    },
+    {
+      title: "What Nexus knows",
+      text: "How many payments wait, and how many were released or blocked. Cards and amounts stay in the Desk.",
     },
     {
       title: "Why not every payment",
@@ -107,6 +122,9 @@ export interface Count {
   text: string;
 }
 
+const since = (oldest: string | null, happened: string, now: number) =>
+  oldest ? `. The oldest ${happened} ${when(Date.parse(oldest) / 1000, now)}` : "";
+
 // What the numbers say at one step of a loan application.
 export function countAt(step: number, numbers: StageNumbers, now: number): Count | null {
   const { waiting, until } = PATHS.credit.steps[step];
@@ -114,13 +132,37 @@ export function countAt(step: number, numbers: StageNumbers, now: number): Count
     const all = Object.values(numbers).reduce((sum, { count }) => sum + count, 0);
     return { number: all, text: all === 1 ? "application so far" : "applications so far" };
   }
-  if (!waiting) return null;
+  if (!waiting || waiting === "payments") return null;
   const { count, oldest } = numbers[waiting];
   if (waiting === "Decided") {
     const sent = numbers["Letter sent"].count;
     const late = count > 0 ? `, and ${count} still to send` : "";
     return { number: sent, text: `${sent === 1 ? "letter" : "letters"} sent${late}` };
   }
-  const since = oldest ? `. The oldest arrived ${when(Date.parse(oldest) / 1000, now)}` : "";
-  return { number: count, text: `${until}${since}` };
+  return { number: count, text: `${until}${since(oldest, "arrived", now)}` };
+}
+
+// The same for a card payment. `stopped` is how many in 100 the model stopped in testing.
+export function paymentCountAt(
+  step: number,
+  numbers: PaymentNumbers | null,
+  stopped: number | null,
+  now: number,
+): Count | null {
+  if (step === 1 && stopped) {
+    return { number: 100 - stopped, text: "in 100 went through at once, in testing" };
+  }
+  if (!numbers) return null;
+  const { waiting, released, blocked, oldest } = numbers;
+  if (step === 2) {
+    return { number: waiting, text: `waiting for an analyst${since(oldest, "was stopped", now)}` };
+  }
+  if (step === 4) {
+    const decided = released + blocked;
+    return {
+      number: decided,
+      text: decided ? `decided: ${released} released and ${blocked} blocked` : "decided so far",
+    };
+  }
+  return null;
 }

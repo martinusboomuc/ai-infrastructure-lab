@@ -37,9 +37,6 @@
 
 .path.fraud {
   --thread: #45b7c4;
-
-  max-width: 980px;
-  margin-top: 63px;
 }
 
 .step-object {
@@ -59,15 +56,6 @@
 /* The step says what the service does here. */
 .step-object .service-tile span:not(.service-model) {
   display: none;
-}
-
-.not-built {
-  display: block;
-  width: 96px;
-  height: 96px;
-  margin: calc((var(--model) - 96px) / 2) 0 0 calc((var(--model) - 96px) / 2);
-  border: 1px dashed var(--soft);
-  border-radius: 50%;
 }
 
 /* From the edge of this object to the edge of the next */
@@ -169,8 +157,7 @@
     --gap: 36px;
   }
 
-  .path,
-  .path.fraud {
+  .path {
     grid-auto-flow: row;
     grid-template-rows: none;
     gap: var(--gap);
@@ -231,12 +218,6 @@
   .queue i {
     width: 18px;
     height: auto;
-  }
-
-  .not-built {
-    width: 76px;
-    height: 76px;
-    margin: calc((var(--model) - 76px) / 2) 0 0 calc((var(--model) - 76px) / 2);
   }
 
   .rules {
