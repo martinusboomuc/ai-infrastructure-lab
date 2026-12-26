@@ -3,7 +3,7 @@
 > One page for the whole lab: where it runs, what runs on it, whether it is up, and the way into
 > each service.
 
-![The globe: the homelab in Portugal, Azure in Spain, and the outside services the lab uses](../docs/images/nexus-globe.webp)
+![The globe: the homelab in Portugal, Azure in Spain, a laptop connected over the VPN, and the outside services the lab uses](../docs/images/nexus-globe.webp)
 
 Grafana already answers "is anything broken." Nexus answers a different question: "what does my
 system actually look like, and what's running where". It reads the same sources: Tailscale for
