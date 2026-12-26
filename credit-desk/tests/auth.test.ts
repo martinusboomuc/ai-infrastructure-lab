@@ -1,16 +1,19 @@
 import { exportJWK, generateKeyPair, SignJWT } from "jose";
 import { beforeAll, beforeEach, expect, test, vi } from "vitest";
 
-import {
-  retryLetterAction,
-  reviewAction,
-  scoreAction,
-} from "@/app/applications/[id]/actions";
+import { estimateAction, retryLetterAction, reviewAction } from "@/app/credit/[id]/actions";
+import { draftAction, reviewAction as reviewPaymentAction } from "@/app/fraud/[id]/actions";
 import { personFrom } from "@/lib/auth";
-import { decide, rejectDraft, retryLetter, score } from "@/lib/workflow";
+import { decidePayment, draftReasons, rejectPaymentDraft } from "@/lib/fraud";
+import { decide, estimate, rejectDraft, retryLetter } from "@/lib/workflow";
 
 vi.mock("@/lib/workflow", () => ({
-  decide: vi.fn(), rejectDraft: vi.fn(), retryLetter: vi.fn(), score: vi.fn(),
+  creditKey: String, decide: vi.fn(), rejectDraft: vi.fn(), retryLetter: vi.fn(),
+  estimate: vi.fn(async () => {}),
+}));
+vi.mock("@/lib/fraud", () => ({
+  fraudKey: String, decidePayment: vi.fn(), rejectPaymentDraft: vi.fn(),
+  draftReasons: vi.fn(async () => {}),
 }));
 vi.mock("next/cache", () => ({ refresh: vi.fn() }));
 let authorization: string | null;
@@ -53,8 +56,14 @@ function form(fields: Record<string, string>) {
   return data;
 }
 
-test.each(["analyst", "administrator"])("an %s gets in", async (role) => {
-  expect(await personFrom(await bearer({ roles: [role] }))).toEqual({ name: "Ana Reis" });
+test.each([
+  ["administrator", "Administrator", ["credit", "fraud"]],
+  ["analyst", "Credit analyst", ["credit"]],
+  ["fraud-analyst", "Fraud analyst", ["fraud"]],
+])("the role %s opens its own areas", async (role, title, areas) => {
+  expect(await personFrom(await bearer({ roles: [role] }))).toEqual({
+    name: "Ana Reis", title, areas,
+  });
 });
 
 test.each([
@@ -75,7 +84,7 @@ test.each([
   await expect(personFrom(await header())).rejects.toMatchObject({ status: 401 });
 });
 
-test.each([[[]], [["owner"]], ["analyst"]])("refuses the roles %j", async (roles) => {
+test.each([[[]], [["owner"]], [["toString"]], ["analyst"]])("refuses the roles %j", async (roles) => {
   await expect(personFrom(await bearer({ roles }))).rejects.toMatchObject({ status: 403 });
 });
 
@@ -90,23 +99,35 @@ test("the development token means nothing in production", async () => {
   await expect(personFrom(null)).rejects.toMatchObject({ status: 401 });
 });
 
-test("no action runs without a sign-in", async () => {
-  const state = { error: null };
-  const fields = { id: "1", explanationId: "e", outcome: "granted", reason: "r", reviewer: "Ana" };
-  for (const action of [scoreAction, reviewAction, retryLetterAction]) {
-    expect(await action(state, form(fields))).toEqual({ error: "Sign in first." });
+const creditActions = [estimateAction, reviewAction, retryLetterAction];
+const creditSteps = [estimate, decide, rejectDraft, retryLetter];
+const fraudActions = [draftAction, reviewPaymentAction];
+const fraudSteps = [draftReasons, decidePayment, rejectPaymentDraft];
+const fields = { id: "1", explanationId: "e", outcome: "granted", reason: "r", reviewer: "Boss" };
+
+test.each([
+  ["nobody", null, [...creditActions, ...fraudActions], "Sign in first."],
+  ["a fraud analyst", "fraud-analyst", creditActions, "Your role does not open loan applications."],
+  ["a credit analyst", "analyst", fraudActions, "Your role does not open card payments."],
+])("no action of another area runs for %s", async (_name, role, actions, error) => {
+  authorization = role && (await bearer({ roles: [role] }));
+  for (const action of actions) {
+    for (const intent of ["decide", "reject"]) {
+      expect(await action({ error: null }, form({ ...fields, intent }))).toEqual({ error });
+    }
   }
-  expect(await reviewAction(state, form({ ...fields, intent: "reject" }))).toEqual({
-    error: "Sign in first.",
-  });
-  for (const step of [score, decide, rejectDraft, retryLetter]) expect(step).not.toHaveBeenCalled();
+  for (const step of [...creditSteps, ...fraudSteps]) expect(step).not.toHaveBeenCalled();
 });
 
 test("the reviewer is the person who signed in, whatever the form says", async () => {
-  authorization = await bearer();
-  const fields = { id: "1", explanationId: "e", outcome: "granted", reason: "r", reviewer: "Boss" };
-  await reviewAction({ error: null }, form(fields));
-  expect(decide).toHaveBeenCalledWith(1, expect.objectContaining({ reviewer: "Ana Reis" }));
-  await reviewAction({ error: null }, form({ ...fields, intent: "reject" }));
-  expect(rejectDraft).toHaveBeenCalledWith(1, { explanationId: "e", reviewer: "Ana Reis" });
+  authorization = await bearer({ roles: ["administrator"] });
+  const [state, reviewer] = [{ error: null }, "Ana Reis"];
+  await reviewAction(state, form(fields));
+  expect(decide).toHaveBeenCalledWith(1, expect.objectContaining({ reviewer }));
+  await reviewAction(state, form({ ...fields, intent: "reject" }));
+  expect(rejectDraft).toHaveBeenCalledWith(1, { explanationId: "e", reviewer });
+  await reviewPaymentAction(state, form(fields));
+  expect(decidePayment).toHaveBeenCalledWith("1", expect.objectContaining({ reviewer }));
+  await reviewPaymentAction(state, form({ ...fields, intent: "reject" }));
+  expect(rejectPaymentDraft).toHaveBeenCalledWith("1", { explanationId: "e", reviewer });
 });

@@ -1,3 +1,5 @@
+import type { ModelDecision } from "@/lib/estimate";
+
 /** The stages of the `Credit applications` team, in order. They are created by the credit_desk
  * Odoo module (infrastructure/homelab/k3s/odoo/credit_desk). */
 export const STAGES = ["New", "Scored", "Decided", "Letter sent"] as const;
@@ -8,7 +10,6 @@ export function isStage(value: unknown): value is Stage {
   return STAGES.includes(value as Stage);
 }
 
-export type ModelDecision = "flag" | "pass";
 export type Outcome = "granted" | "declined";
 
 export function isOutcome(value: unknown): value is Outcome {

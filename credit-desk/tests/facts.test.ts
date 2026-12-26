@@ -4,8 +4,8 @@ import { parseId } from "@/lib/application";
 import { describeCase } from "@/lib/facts";
 
 function facts(applicant: Record<string, unknown>, history = {}) {
-  const groups = describeCase({ applicant_id: 1, applicant, ...history });
-  return Object.fromEntries(groups.flatMap((g) => g.facts.map((f) => [f.label, f.value])));
+  const found = describeCase({ applicant_id: 1, applicant, ...history });
+  return Object.fromEntries(found.map(({ label, value }) => [label, value]));
 }
 
 test("turns the model's fields into what an analyst reads", () => {
@@ -16,9 +16,9 @@ test("turns the model's fields into what an analyst reads", () => {
   expect(shown).toMatchObject({
     Age: "41 years",
     "In current job": "1 year",
-    "Credit amount": "512,065",
-    "External score 2": "0.61",
-    "External score 1": "Not given",
+    "Loan amount": "512,065",
+    "Outside score 2": "0.61",
+    "Outside score 1": "Not given",
     "Loans at other lenders": "2",
     "Earlier applications here": "0",
   });
