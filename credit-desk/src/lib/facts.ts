@@ -1,4 +1,5 @@
 import type { CreditCase } from "@/lib/cases";
+import { choiceName } from "@/lib/words";
 
 export interface Fact {
   label: string;
@@ -17,7 +18,7 @@ function amount(value: unknown): string {
 }
 
 function words(value: unknown): string {
-  return typeof value === "string" && value !== "" ? value : NOT_GIVEN;
+  return typeof value === "string" && value !== "" ? choiceName(value) : NOT_GIVEN;
 }
 
 /** Days are counted back from the application, so they are negative. */
@@ -38,40 +39,25 @@ function records(value: unknown): string {
 
 /** What the analyst reads about an applicant. Gender is in the model's input and is left out here:
  * a person should not weigh it in a credit decision. */
-export function describeCase(creditCase: CreditCase): { title: string; facts: Fact[] }[] {
+export function describeCase(creditCase: CreditCase): Fact[] {
   const a = creditCase.applicant;
   return [
+    { label: "Loan amount", value: amount(a.AMT_CREDIT) },
+    { label: "Regular payment", value: amount(a.AMT_ANNUITY) },
+    { label: "Income", value: amount(a.AMT_INCOME_TOTAL) },
+    { label: "Age", value: years(a.DAYS_BIRTH) },
     {
-      title: "Request",
-      facts: [
-        { label: "Credit amount", value: amount(a.AMT_CREDIT) },
-        { label: "Loan annuity", value: amount(a.AMT_ANNUITY) },
-        { label: "Income", value: amount(a.AMT_INCOME_TOTAL) },
-      ],
+      label: "In current job",
+      value: a.DAYS_EMPLOYED === NOT_EMPLOYED ? "Not employed" : years(a.DAYS_EMPLOYED),
     },
-    {
-      title: "Applicant",
-      facts: [
-        { label: "Age", value: years(a.DAYS_BIRTH) },
-        {
-          label: "In current job",
-          value: a.DAYS_EMPLOYED === NOT_EMPLOYED ? "Not employed" : years(a.DAYS_EMPLOYED),
-        },
-        { label: "Education", value: words(a.NAME_EDUCATION_TYPE) },
-        { label: "Family status", value: words(a.NAME_FAMILY_STATUS) },
-        { label: "Children", value: amount(a.CNT_CHILDREN) },
-        { label: "Housing", value: words(a.NAME_HOUSING_TYPE) },
-      ],
-    },
-    {
-      title: "Credit history",
-      facts: [
-        { label: "Loans at other lenders", value: records(creditCase.bureau) },
-        { label: "Earlier applications here", value: records(creditCase.previous_application) },
-        { label: "External score 1", value: score(a.EXT_SOURCE_1) },
-        { label: "External score 2", value: score(a.EXT_SOURCE_2) },
-        { label: "External score 3", value: score(a.EXT_SOURCE_3) },
-      ],
-    },
+    { label: "Education", value: words(a.NAME_EDUCATION_TYPE) },
+    { label: "Family", value: words(a.NAME_FAMILY_STATUS) },
+    { label: "Children", value: amount(a.CNT_CHILDREN) },
+    { label: "Housing", value: words(a.NAME_HOUSING_TYPE) },
+    { label: "Loans at other lenders", value: records(creditCase.bureau) },
+    { label: "Earlier applications here", value: records(creditCase.previous_application) },
+    { label: "Outside score 1", value: score(a.EXT_SOURCE_1) },
+    { label: "Outside score 2", value: score(a.EXT_SOURCE_2) },
+    { label: "Outside score 3", value: score(a.EXT_SOURCE_3) },
   ];
 }

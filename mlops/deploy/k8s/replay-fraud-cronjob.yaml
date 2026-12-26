@@ -2,6 +2,16 @@
 # 1,000 a day, not Credit Risk's 200: fraud is 0.38% of transactions, and the performance job
 # needs 25 frauds in its 30-day window. The request file (about 80 MB compressed) is built once
 # on docker-01 by `python -m bankml.features.fraud.replay` (see README.md) and read in a stream.
+#
+# It also hands each payment the model stops to the desk, where a fraud analyst decides it
+# (docs/decisions/0026 of the lab). The desk accepts exactly this service account,
+# system:serviceaccount:bankml:replay-fraud (credit-desk/src/lib/delivery.ts).
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: replay-fraud
+automountServiceAccountToken: false
+---
 apiVersion: batch/v1
 kind: CronJob
 metadata:
@@ -27,6 +37,8 @@ spec:
             app.kubernetes.io/name: bankml-replay
         spec:
           restartPolicy: Never
+          serviceAccountName: replay-fraud
+          # No token for the Kubernetes API. The one mounted below is for the desk only.
           automountServiceAccountToken: false
           securityContext:
             runAsNonRoot: true
@@ -56,6 +68,10 @@ spec:
                     secretKeyRef:
                       name: bankml-api-key
                       key: BANKML_API_KEY
+                - name: DESK_URL
+                  value: http://credit-desk.credit-desk.svc.cluster.local:3000/desk
+                - name: DESK_TOKEN_FILE
+                  value: /var/run/secrets/desk/token
               resources:
                 # The compressed file is held in memory and read one line at a time: 137 MB
                 # measured for a batch of 1,000.
@@ -72,7 +88,17 @@ spec:
               volumeMounts:
                 - name: tmp
                   mountPath: /tmp
+                - name: desk-token
+                  mountPath: /var/run/secrets/desk
+                  readOnly: true
           volumes:
             - name: tmp
               emptyDir:
                 sizeLimit: 64Mi
+            - name: desk-token
+              projected:
+                sources:
+                  - serviceAccountToken:
+                      path: token
+                      audience: credit-desk
+                      expirationSeconds: 3600

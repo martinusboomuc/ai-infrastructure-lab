@@ -1,14 +1,31 @@
 import "server-only";
 
-import { createRemoteJWKSet, errors, type JWTVerifyGetKey, jwtVerify } from "jose";
+import { createRemoteJWKSet, type JWTVerifyGetKey, jwtVerify } from "jose";
 import { headers } from "next/headers";
 
-/** Either role reads the applications and decides them (docs/decisions/0022). */
-const ROLES = ["administrator", "analyst"];
+import { tokenIsBad } from "@/lib/token";
+
+export type Area = "credit" | "fraud";
+
+/** What each role opens (docs/decisions/0026). Deciding credit gives no reason to read somebody's
+ * card payments, and the other way round. */
+const ROLES: Record<string, { title: string; areas: Area[] }> = {
+  administrator: { title: "Administrator", areas: ["credit", "fraud"] },
+  analyst: { title: "Credit analyst", areas: ["credit"] },
+  "fraud-analyst": { title: "Fraud analyst", areas: ["fraud"] },
+};
+const AREAS: Area[] = ["credit", "fraud"];
+export const AREA_CASES: Record<Area, string> = {
+  credit: "loan applications",
+  fraud: "card payments",
+};
 const MAX_NAME = 100;
 
 export interface Person {
   name: string;
+  /** The role in words, for the page. */
+  title: string;
+  areas: Area[];
 }
 
 /** Shown as it is, like the errors in upstream.ts. */
@@ -58,31 +75,34 @@ export async function personFrom(authorization: string | null): Promise<Person> 
       clockTolerance: 60,
     }));
   } catch (error) {
-    const tokenIsBad =
-      error instanceof errors.JWTClaimValidationFailed ||
-      error instanceof errors.JWTExpired ||
-      error instanceof errors.JWTInvalid ||
-      error instanceof errors.JWSInvalid ||
-      error instanceof errors.JWSSignatureVerificationFailed ||
-      error instanceof errors.JOSEAlgNotAllowed ||
-      error instanceof errors.JOSENotSupported ||
-      error instanceof errors.JWKSNoMatchingKey;
-    if (tokenIsBad) {
+    if (tokenIsBad(error)) {
       throw new SignInError(401, "Your session has ended. Reload the page to sign in again.");
     }
     throw new SignInError(503, "Microsoft's signing keys could not be read. Try again in a minute.");
   }
 
-  const roles = Array.isArray(claims.roles) ? claims.roles : [];
-  if (!roles.some((role) => ROLES.includes(role))) {
-    throw new SignInError(403, "This account has no role in the lab.");
-  }
+  const given: unknown[] = Array.isArray(claims.roles) ? claims.roles : [];
+  const roles = Object.keys(ROLES).filter((role) => given.includes(role));
+  if (roles.length === 0) throw new SignInError(403, "This account has no role in the lab.");
   const name = typeof claims.name === "string" ? claims.name.trim() : "";
-  return { name: (name || String(claims.oid)).slice(0, MAX_NAME) };
+  return {
+    name: (name || String(claims.oid)).slice(0, MAX_NAME),
+    title: roles.map((role) => ROLES[role]!.title).join(", "),
+    areas: AREAS.filter((area) => roles.some((role) => ROLES[role]!.areas.includes(area))),
+  };
 }
 
-/** The person behind the current request. Every page and every action asks, so none depends on
- * proxy.ts having run. */
+/** The person behind the current request, whatever their role. */
 export async function signedIn(): Promise<Person> {
   return personFrom((await headers()).get("authorization"));
+}
+
+/** The person behind the current request, if their role opens this area. Every page and every
+ * action asks, so none depends on proxy.ts or on what a page offered. */
+export async function signedInFor(area: Area): Promise<Person> {
+  const person = await signedIn();
+  if (!person.areas.includes(area)) {
+    throw new SignInError(403, `Your role does not open ${AREA_CASES[area]}.`);
+  }
+  return person;
 }

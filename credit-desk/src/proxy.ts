@@ -35,6 +35,6 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   // `/` on its own, because with a base path the pattern does not match it. The routes under `api`
-  // are left out: the health check is for k3s, and `numbers` checks the token itself.
+  // are left out: the health check is for k3s, and the others check their token themselves.
   matcher: ["/", "/((?!api/|_next/static/|_next/image).*)"],
 };

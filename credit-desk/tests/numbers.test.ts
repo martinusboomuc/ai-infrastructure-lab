@@ -19,7 +19,7 @@ beforeEach(() => {
   vi.stubGlobal("fetch", fetchMock);
   vi.stubEnv("ODOO_URL", "http://odoo.test");
   vi.stubEnv("ODOO_API_KEY", "key-for-tests");
-  vi.mocked(signedIn).mockResolvedValue({ name: "Ana Reis" });
+  vi.mocked(signedIn).mockResolvedValue({ name: "Ana Reis", title: "Credit analyst", areas: ["credit"] });
 });
 
 afterEach(() => {

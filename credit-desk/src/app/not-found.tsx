@@ -1,15 +1,24 @@
+import type { Metadata } from "next";
 import Link from "next/link";
-import { connection } from "next/server";
+
+import { signedIn } from "@/lib/auth";
+
+import { Message } from "./message";
+import { Shell } from "./shell";
+
+export const metadata: Metadata = { title: "Not found" };
 
 export default async function NotFound() {
-  // Rendered per request, because the security policy needs a new nonce each time.
-  await connection();
+  // Asking who is there also makes this page anew each time, which the security policy needs.
+  const person = await signedIn();
   return (
-    <>
-      <h1>Application not found</h1>
-      <p>
-        It is not in the credit team&apos;s pipeline. <Link href="/">See all applications</Link>
-      </p>
-    </>
+    <Shell person={person}>
+      <Message title="There is nothing here">
+        <p>The case is not on the desk, or the address is wrong.</p>
+        <Link href="/" className="go">
+          Go to the desk
+        </Link>
+      </Message>
+    </Shell>
   );
 }

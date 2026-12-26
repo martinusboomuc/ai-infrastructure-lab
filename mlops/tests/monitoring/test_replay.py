@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import json
 import urllib.error
 
 import pytest
@@ -43,8 +44,12 @@ def test_a_request_file_streams_its_lines_and_skips_blank_ones():
 
 
 class _Response:
-    def __init__(self, status):
+    def __init__(self, status, content=b"{}"):
         self.status = status
+        self._content = content
+
+    def read(self):
+        return self._content
 
     def __enter__(self):
         return self
@@ -66,7 +71,7 @@ def test_post_request_marks_the_request_as_replay(monkeypatch):
 
     status = replay.post_request("https://api.example/", "/predict/credit", "{}", "k" * 32)
 
-    assert status == 200
+    assert status == (200, b"{}")
     assert seen == {
         "url": "https://api.example/predict/credit",
         "source": "replay",
@@ -87,13 +92,14 @@ def test_post_request_retries_only_when_no_replica_took_the_request(monkeypatch)
     calls = []
 
     monkeypatch.setattr(replay.urllib.request, "urlopen", _failing(503, calls))
-    assert replay.post_request("https://api.example", "/predict/credit", "{}", "key") == 503
+    assert replay.post_request("https://api.example", "/predict/credit", "{}", "key") == (503, b"")
     assert len(calls) == 1 + replay._RETRIES
 
     for code in (500, 504, 422):
         calls.clear()
         monkeypatch.setattr(replay.urllib.request, "urlopen", _failing(code, calls))
-        assert replay.post_request("https://api.example", "/predict/credit", "{}", "key") == code
+        answer = replay.post_request("https://api.example", "/predict/credit", "{}", "key")
+        assert answer == (code, b"")
         assert len(calls) == 1
 
 
@@ -109,7 +115,7 @@ def test_post_request_retries_a_connection_that_failed_before_sending(monkeypatc
 
     monkeypatch.setattr(replay.urllib.request, "urlopen", fake_urlopen)
 
-    assert replay.post_request("https://api.example", "/predict/credit", "{}", "key") == 200
+    assert replay.post_request("https://api.example", "/predict/credit", "{}", "key")[0] == 200
 
 
 def test_post_request_does_not_resend_after_a_timeout(monkeypatch):
@@ -124,7 +130,7 @@ def test_post_request_does_not_resend_after_a_timeout(monkeypatch):
 
     monkeypatch.setattr(replay.urllib.request, "urlopen", fake_urlopen)
 
-    assert replay.post_request("https://api.example", "/predict/credit", "{}", "key") == 0
+    assert replay.post_request("https://api.example", "/predict/credit", "{}", "key")[0] == 0
     assert len(calls) == 1
 
 
@@ -161,7 +167,7 @@ def fake_store(monkeypatch):
 def test_run_replay_sends_a_batch_and_advances_the_cursor(monkeypatch, fake_store):
     sent = []
     monkeypatch.setattr(
-        replay, "post_request", lambda url, endpoint, body, key: sent.append(body) or 200
+        replay, "post_request", lambda url, endpoint, body, key: sent.append(body) or (200, b"")
     )
 
     result = replay.run_replay("credit", "https://api.example", "key", batch_size=3)
@@ -174,7 +180,7 @@ def test_run_replay_sends_a_batch_and_advances_the_cursor(monkeypatch, fake_stor
 
 def test_run_replay_counts_failures_and_still_moves_on(monkeypatch, fake_store):
     statuses = iter([200, 500, 422])
-    monkeypatch.setattr(replay, "post_request", lambda url, endpoint, body, key: next(statuses))
+    monkeypatch.setattr(replay, "post_request", lambda *_: (next(statuses), b""))
 
     result = replay.run_replay("credit", "https://api.example", "key", batch_size=3)
 
@@ -188,7 +194,7 @@ def test_run_replay_sends_nothing_when_the_api_never_comes_up(monkeypatch, fake_
     monkeypatch.setattr(replay, "wait_until_ready", lambda api_url: False)
     sent = []
     monkeypatch.setattr(
-        replay, "post_request", lambda url, endpoint, body, key: sent.append(body) or 200
+        replay, "post_request", lambda url, endpoint, body, key: sent.append(body) or (200, b"")
     )
 
     with pytest.raises(RuntimeError, match="nothing was sent"):
@@ -196,3 +202,91 @@ def test_run_replay_sends_nothing_when_the_api_never_comes_up(monkeypatch, fake_
 
     assert sent == []
     assert fake_store["cursor"] == 3
+
+
+@pytest.fixture
+def desk(tmp_path, monkeypatch):
+    """A desk whose answers the test sets, and what it was sent."""
+    monkeypatch.setattr(replay.time, "sleep", lambda seconds: None)
+    token = tmp_path / "token"
+    token.write_text("job-token\n")
+    desk = replay.Desk("http://desk.example/desk/", str(token))
+    desk.answers, desk.received = [], []
+
+    def fake_urlopen(request, timeout):
+        desk.received.append(request)
+        outcome = desk.answers.pop(0) if desk.answers else 201
+        if isinstance(outcome, Exception):
+            raise outcome
+        if outcome >= 400:
+            raise urllib.error.HTTPError(request.full_url, outcome, "error", {}, io.BytesIO())
+        return _Response(outcome)
+
+    monkeypatch.setattr(replay.urllib.request, "urlopen", fake_urlopen)
+    return desk
+
+
+PAYMENT = '{"transaction_id": "t", "card_id": 4587657402165341815}'
+
+
+def test_the_desk_gets_the_request_the_answer_and_the_jobs_token(desk):
+    assert desk.hand_over(PAYMENT, {"decision": "flag", "score": 0.97})
+
+    [sent] = desk.received
+    assert sent.full_url == "http://desk.example/desk/api/payments"
+    assert sent.get_header("Authorization") == "Bearer job-token"
+    # Every digit of the card's number, which JavaScript would round.
+    assert json.loads(sent.data) == {
+        "request": {"transaction_id": "t", "card_id": "4587657402165341815"},
+        "answer": {"decision": "flag", "score": 0.97},
+    }
+
+
+def test_a_desk_that_is_restarting_is_tried_again(desk):
+    desk.answers = [urllib.error.URLError(ConnectionRefusedError()), 502, 201]
+
+    assert desk.hand_over(PAYMENT, {})
+    assert len(desk.received) == 3
+
+
+def test_a_refusal_is_final_and_a_silent_desk_is_given_up_on(desk):
+    desk.answers = [401]
+    assert not desk.hand_over(PAYMENT, {})
+    assert len(desk.received) == 1
+
+    desk.answers = [TimeoutError("timed out")] * 5
+    assert not desk.hand_over(PAYMENT, {})
+    assert len(desk.received) == 1 + 1 + replay._RETRIES
+
+
+def test_only_the_stopped_payments_go_to_the_desk(monkeypatch, fake_store):
+    fake_store["lines"] = [f'{{"card_id": {i}}}' for i in range(5)]
+    answers = iter([(200, b'{"decision": "flag"}'), (200, b'{"decision": "pass"}'), (500, b"")])
+    monkeypatch.setattr(replay, "post_request", lambda *_: next(answers))
+    handed = []
+
+    class FakeDesk:
+        def hand_over(self, body, answer):
+            handed.append((body, answer))
+            return False
+
+    result = replay.run_replay("fraud", "https://api.example", "key", 3, FakeDesk())
+
+    assert handed == [('{"card_id": 3}', {"decision": "flag"})]
+    assert (result["stopped"], result["handed_over"], result["sent"]) == (1, 0, 2)
+    # The run goes on and the position moves, whatever the desk says.
+    assert fake_store["cursor"] == 1
+
+
+def test_the_job_fails_at_the_end_when_the_desk_missed_a_payment(monkeypatch):
+    monkeypatch.setenv("BANKML_API_URL", "https://api.example")
+    monkeypatch.setenv("BANKML_API_KEY", "key")
+    monkeypatch.setattr(replay.sys, "argv", ["replay", "--domain", "fraud"])
+    result = {"requested": 1000, "failed": 0, "stopped": 10, "handed_over": 9}
+    monkeypatch.setattr(replay, "run_replay", lambda *_: result)
+
+    with pytest.raises(SystemExit, match="did not take every"):
+        replay.main()
+
+    result["handed_over"] = 10
+    replay.main()

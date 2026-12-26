@@ -13,8 +13,8 @@ metadata:
   labels:
     app.kubernetes.io/name: credit-desk
 spec:
-  # Drafts are in the server's memory, so there is one replica, and a release stops the old pod
-  # before it starts the new one.
+  # What is running on a case is in the server's memory, so there is one replica, and a release
+  # stops the old pod before it starts the new one.
   replicas: 1
   strategy:
     type: Recreate
@@ -63,6 +63,21 @@ spec:
               value: 751a7189-f0e4-4759-bde8-fa5bb70eee51
             - name: SIGN_IN_TENANT_ID
               value: c9322745-be57-4284-97d2-b52fe9f6ba4e
+            # The desk's own database, in postgres.yaml. The driver reads these names itself.
+            - name: PGHOST
+              value: desk-db
+            - name: PGDATABASE
+              value: desk
+            - name: PGUSER
+              value: desk
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: desk-db
+                  key: password
+            # Who signs the token of the job that delivers the payments (docs/decisions/0026).
+            - name: K3S_ISSUER
+              value: https://aiinfralaboidc.blob.core.windows.net/oidc
             # Workload identity (docs/decisions/0015), as `credit-desk`, which can only send email.
             # Identifiers, not secrets.
             - name: AZURE_CLIENT_ID

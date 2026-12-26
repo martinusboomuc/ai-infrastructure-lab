@@ -8,7 +8,17 @@ const config: NextConfig = {
   poweredByHeader: false,
   // `next dev` would write an AGENTS.md here. The repository's CLAUDE.md is the only one.
   agentRules: false,
-  experimental: { agentUpgrade: false },
+  experimental: {
+    agentUpgrade: false,
+    // Answers 403 with app/forbidden.tsx when a role does not open an area.
+    authInterrupts: true,
+  },
+  // Links to an application from before the desk had two areas.
+  async redirects() {
+    return [
+      { source: "/applications/:id", destination: "/credit/:id", permanent: false },
+    ];
+  },
   async headers() {
     return [
       {
