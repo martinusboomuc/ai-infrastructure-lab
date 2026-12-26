@@ -78,7 +78,7 @@ models from Blob Storage and does not depend on the homelab. The platform covers
 Fraud Detection was added afterwards as the portability test. All fraud-specific logic lives in
 one config file, one feature module and one validation schema. The one change it forced in the
 core, a third model type, is documented in [ROADMAP.md](mlops/ROADMAP.md) rather than hidden.
-Thirty ADRs record the reasoning: [mlops/docs/decisions](mlops/docs/decisions/).
+Thirty-one ADRs record the reasoning: [mlops/docs/decisions](mlops/docs/decisions/).
 
 ## AI layer
 
@@ -159,10 +159,10 @@ and [ADR-0026](docs/decisions/0026-one-desk-for-credit-and-fraud.md), and the de
 
 ## How the work is done
 
-- **Decisions:** 57 ADRs across the lab and BankML, each written before or alongside the change
+- **Decisions:** 58 ADRs across the lab and BankML, each written before or alongside the change
   it justifies.
-- **CI/CD:** GitHub Actions lints and tests every pull request that touches BankML (41 pytest
-  modules), and builds, pushes and deploys the serving image. Others test the Desk and the AI layer
+- **CI/CD:** GitHub Actions lints and tests every pull request that touches BankML (42 pytest
+  modules), and builds, pushes and deploys the image of the API. Others test the Desk and the AI layer
   on every pull request that touches them, and build the Nexus and Desk images.
 - **Commits:** small, one logical change each, with plain imperative messages.
 - **Learning log:** every working session is recorded with the problems hit, the exact error

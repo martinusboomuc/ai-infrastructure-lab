@@ -15,8 +15,10 @@ from __future__ import annotations
 import json
 import logging
 import os
+import sys
 import uuid
-from contextlib import asynccontextmanager
+from collections.abc import Iterator
+from contextlib import asynccontextmanager, contextmanager
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Annotated, Any, Literal
@@ -68,7 +70,23 @@ HISTORY_SCHEMAS: dict[str, type] = {
 
 
 def _log_event(event: str, **fields: Any) -> None:
+    """One JSON line on stdout, which Container Apps sends to Azure Monitor. It names a request by
+    its id only: who or which card it was about is in the prediction log, which fewer can read."""
     logger.info(json.dumps({"event": event, **fields}, default=str))
+
+
+@contextmanager
+def _package_logs() -> Iterator[None]:
+    """uvicorn configures its own loggers and no other, so without this nothing that BankML logs
+    below a warning is written anywhere."""
+    package = logging.getLogger("bankml")
+    handler = logging.StreamHandler(sys.stdout)
+    package.addHandler(handler)
+    package.setLevel(logging.INFO)
+    try:
+        yield
+    finally:
+        package.removeHandler(handler)
 
 
 class CreditApplicant(BaseModel):
@@ -203,12 +221,13 @@ def load_models() -> None:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Before the models: a malformed key table should stop startup before anything is served.
-    require_client.keys = load_api_keys()
-    if not require_client.keys:
-        logger.warning("BANKML_API_KEYS is empty: protected endpoints will answer 503")
-    load_models()
-    yield
+    with _package_logs():
+        # Before the models: a malformed key table should stop startup before anything is served.
+        require_client.keys = load_api_keys()
+        if not require_client.keys:
+            logger.warning("BANKML_API_KEYS is empty: protected endpoints will answer 503")
+        load_models()
+        yield
 
 
 app = FastAPI(title="BankML Serving", lifespan=lifespan)
@@ -288,7 +307,7 @@ def _score(
 ) -> dict:
     """Score one prepared row, log it, and build the response. `entity` names what was scored
     (`applicant_id` for Credit Risk, `transaction_id` and `card_id` for Fraud) and is copied into
-    the log record and the log event.
+    the prediction record.
     """
     request_id = str(uuid.uuid4())
     score = float(loaded.model.predict_proba(X)[:, 1][0])
@@ -315,7 +334,6 @@ def _score(
         "prediction",
         domain=domain,
         request_id=request_id,
-        **entity,
         model_version=loaded.model_version,
         score=score,
         decision=decision,

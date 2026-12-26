@@ -284,6 +284,26 @@ def test_predict_fraud_scores_a_transaction_with_its_card_history(client, tmp_pa
     assert features["CC_AMT_AVG_30D"] == pytest.approx(30.0)
 
 
+def test_a_prediction_is_logged_without_who_it_was_about(client, capsys):
+    import json
+    import logging
+
+    # The running API has the handler. pytest changes stdout after it was made, so the test adds
+    # one of its own to read.
+    assert logging.getLogger("bankml").handlers
+    with app_module._package_logs():
+        response = client.post("/predict/fraud", json=_fraud_payload(), headers=AUTH)
+
+    written = capsys.readouterr().out
+    event = json.loads(written)
+    assert event["event"] == "prediction"
+    assert event["request_id"] == response.json()["request_id"]
+    assert event["domain"] == "fraud"
+    assert event["client"] == "replay"
+    assert not {"card_id", "transaction_id", "applicant_id"} & event.keys()
+    assert "t-100" not in written
+
+
 def test_predict_fraud_rejects_history_at_or_after_the_transaction(client):
     payload = _fraud_payload()
     payload["history"][0]["trans_date_trans_time"] = "2020-07-10T12:00:00"

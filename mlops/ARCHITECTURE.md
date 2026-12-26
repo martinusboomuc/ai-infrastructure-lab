@@ -178,7 +178,8 @@ demonstrate modelling.
 
 FastAPI behind Uvicorn, containerised, deployed to Azure Container Apps from an image in GitHub
 Container Registry (ADR-0010 — Azure Container Registry is blocked outright on the Azure for
-Students subscription this project runs on, independent of region). Per request:
+Students subscription this project runs on, independent of region). The image holds only the packages
+the API needs; the daily jobs have their own (ADR-0031). Per request:
 
 1. Validate the payload against the same Pandera contract used in training.
 2. Build features using the **imported domain feature module** — the same code the training

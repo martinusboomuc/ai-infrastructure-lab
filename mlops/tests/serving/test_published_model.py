@@ -29,6 +29,9 @@ class _Model:
 @pytest.fixture
 def container(tmp_path, monkeypatch):
     """A container holding credit v1. After it, MLflow points to a server that does not exist."""
+    # Publishing needs a registry, which the API's own packages cannot hold (ADR-0031).
+    # `test_real_models.py` loads a model with those packages alone.
+    pytest.importorskip("sqlalchemy")
     uri = f"sqlite:///{tmp_path / 'mlflow.db'}"
     monkeypatch.setenv("MLFLOW_TRACKING_URI", uri)
     mlflow.set_tracking_uri(uri)
