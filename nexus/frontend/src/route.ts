@@ -3,7 +3,7 @@ import { type Domain, domainOf, WORDS } from "./bank/words";
 import { INSIDE_NAMES, type Inside, insideOf } from "./inside";
 
 // The page is in the address after the #, so the browser's back button and a shared link work.
-export const PAGES = ["globe", "homelab", "azure", "decisions", "models", "alerts", "services"] as const;
+export const PAGES = ["globe", "homelab", "azure", "decisions", "models", "alerts", "services", "ask"] as const;
 export type Page = (typeof PAGES)[number];
 
 export interface Route {
@@ -39,6 +39,7 @@ const NAMES: Record<Exclude<Page, "decisions" | "models">, string | null> = {
   azure: "Azure",
   alerts: "Alerts",
   services: "Services",
+  ask: "Ask the lab",
 };
 
 // What the browser's tab and history call the page.

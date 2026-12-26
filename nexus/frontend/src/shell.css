@@ -155,9 +155,14 @@ body {
     font-size: 26px;
   }
 
+  /* Six pages in one line, down to a phone of 360 pixels. */
   .shell-header nav {
     order: 3;
+    justify-content: space-between;
+    gap: 6px;
     width: 100%;
+    max-width: 430px;
+    font-size: clamp(15px, 4.2vw, 17px);
   }
 
   .shell-light button {
