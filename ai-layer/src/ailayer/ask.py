@@ -4,9 +4,10 @@
 1. A vector-only query finds the closest chunk. Below `THRESHOLD` the answer is "I don't know",
    and the chat model is not called: a hybrid score is a rank, not a similarity.
 2. A hybrid query picks up to `PASSAGES` chunks, labelled S1, S2, ...
-3. The chat model answers from those passages only, marking each claim with its label.
-4. Code rejects an answer that cites no label, or a label it was not given. The model can also
-   say the passages do not answer the question, and that is honoured.
+3. The chat model answers from those passages only, as statements that each name their labels.
+4. Code rejects an answer with a statement that cites no label, or a label it was not given, and
+   writes the labels into the text itself. The model can also say the passages do not answer the
+   question, and that is honoured.
 """
 
 from __future__ import annotations
@@ -29,9 +30,9 @@ PASSAGES = 5
 NEAREST = 5
 UNKNOWN = "I don't know: the lab's documentation does not cover this."
 PASSAGE_FIELDS = ["title", "section", "path", "doc_type", "status", "content"]
-# An inline marker in the answer text, such as [S2] or [S1, S3]. The citations themselves are a
-# schema field; markers are only checked for labels that were not given.
-_MARKER = re.compile(r"\[(S\d+(?:\s*,\s*S\d+)*)\]")
+# A marker the model wrote in a statement although it was told not to, such as [S2] or [S1, S3].
+# It is checked for labels that were not given and then removed: `check` writes the markers.
+_MARKER = re.compile(r"\s*\[(S\d+(?:\s*,\s*S\d+)*)\]")
 
 SYSTEM_PROMPT = (
     "You answer questions about a homelab and MLOps project from its own documentation. You are "
@@ -40,10 +41,11 @@ SYSTEM_PROMPT = (
     "a link or command it gives, in the answer. Answer only with what the passages state "
     "explicitly. Do not join facts into a claim no passage makes: a component being listed does "
     "not mean it is used for a given purpose. If a passage says the opposite of what the question "
-    "assumes, answer with that. List in `citations` every passage the answer relies on, and "
-    "mark statements in the answer with their label in square brackets, such as [S2]. If a "
-    "passage comes from a superseded decision, say so. If the passages do not answer the "
-    "question, set answerable to false, leave the answer empty and cite nothing. Keep the answer "
+    "assumes, answer with that. Write the answer as one to four statements, the direct answer "
+    "first, and leave out what was not asked. A statement is one or two sentences that rest on "
+    "the same passages; list those passages in its `citations` and do not write their labels in "
+    "its text. If a passage comes from a superseded decision, say so. If the passages do not "
+    "answer the question, set answerable to false and give no statements. Keep the whole answer "
     "under 150 words."
 )
 
@@ -82,16 +84,25 @@ class Answer:
 
 
 def response_schema(labels: list[str]) -> dict[str, Any]:
-    """Strict schema whose `citations` can hold only the labels given, so a citation cannot be
-    written in a form the code does not read, or name a passage that does not exist."""
+    """Strict schema in which each statement has `citations` of its own, which can hold only the
+    labels given. So a citation cannot be written in a form the code does not read, name a passage
+    that does not exist, or leave open which statement it belongs to."""
+    statement = {
+        "type": "object",
+        "additionalProperties": False,
+        "required": ["text", "citations"],
+        "properties": {
+            "text": {"type": "string"},
+            "citations": {"type": "array", "items": {"type": "string", "enum": labels}},
+        },
+    }
     return {
         "type": "object",
         "additionalProperties": False,
-        "required": ["answerable", "answer", "citations"],
+        "required": ["answerable", "statements"],
         "properties": {
             "answerable": {"type": "boolean"},
-            "answer": {"type": "string"},
-            "citations": {"type": "array", "items": {"type": "string", "enum": labels}},
+            "statements": {"type": "array", "items": statement},
         },
     }
 
@@ -107,23 +118,37 @@ def _passages(hits: list[Hit]) -> tuple[str, dict[str, Hit]]:
 
 
 def check(content: str, labelled: dict[str, Hit]) -> tuple[bool, str, list[str]]:
-    """(answerable, answer, cited labels), or ValueError naming the rule the answer breaks."""
+    """(answerable, answer, cited labels), or ValueError naming the rule the answer breaks. The
+    answer has one statement a line, each followed by its labels, such as [S1, S2]."""
     try:
         parsed = json.loads(content)
         answerable = parsed["answerable"]
-        text = parsed["answer"]
-        cited = list(dict.fromkeys(parsed["citations"]))
+        statements = [
+            (s["text"], list(dict.fromkeys(s["citations"]))) for s in parsed["statements"]
+        ]
+        marked = [
+            label.strip()
+            for text, _ in statements
+            for group in _MARKER.findall(text)
+            for label in group.split(",")
+        ]
     except (json.JSONDecodeError, KeyError, TypeError) as exc:
         raise ValueError(f"not an answer in the expected shape: {exc}") from exc
     if not answerable:
         return False, "", []
-    if not cited:
-        raise ValueError("cites no passage")
-    marked = [label.strip() for group in _MARKER.findall(text) for label in group.split(",")]
+    if not statements or not all(text.strip() for text, _ in statements):
+        raise ValueError("states nothing")
+    if not all(citations for _, citations in statements):
+        raise ValueError("has a statement that cites no passage")
+    cited = list(dict.fromkeys(label for _, citations in statements for label in citations))
     unknown = [label for label in dict.fromkeys([*cited, *marked]) if label not in labelled]
     if unknown:
         raise ValueError(f"cites passages it was not given: {', '.join(unknown)}")
-    return True, text, cited
+    lines = [
+        f"{' '.join(_MARKER.sub('', text).split())} [{', '.join(citations)}]"
+        for text, citations in statements
+    ]
+    return True, "\n".join(lines), cited
 
 
 def ask(question: str, backend: Backend | None = None, threshold: float = THRESHOLD) -> Answer:
