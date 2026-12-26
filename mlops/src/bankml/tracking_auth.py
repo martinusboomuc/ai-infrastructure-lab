@@ -7,7 +7,7 @@ option for arbitrary headers.
 
 A no-op wherever CF_ACCESS_CLIENT_ID/CF_ACCESS_CLIENT_SECRET aren't set — local training on the
 LAN reaches the tracking server directly and never needs these; only a client going through the
-Cloudflare Tunnel (the deployed Container App) does.
+Cloudflare Tunnel does. None does since the API stopped reading MLflow (ADR-0030).
 """
 
 from __future__ import annotations
