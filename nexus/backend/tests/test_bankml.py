@@ -22,6 +22,9 @@ RUN = {
 }
 
 
+BIN = {"from": None, "to": 30.0, "share": 1.0, "positive_rate": 0.08, "woe": 0.0, "effect": 0.0}
+
+
 @pytest.fixture
 def mlflow(monkeypatch):
     """A registry with two versions, the older one in production. A test changes the run."""
@@ -31,12 +34,15 @@ def mlflow(monkeypatch):
         "asked": 0,
         "explained": [["INCOME", "AGE"], ["AGE", "LOAN"]],
         "psi": {"AGE": "0.24", "LOAN": "0.01"},
+        "kind": "scorecard",
+        "bins": {"features": {"AGE": {"iv": 0.1, "bins": [BIN]}}},
     }
 
     def answer(request: httpx.Request) -> httpx.Response:
         path = request.url.path
         if path.endswith("model-versions/search"):
-            versions = [{"version": v, "run_id": f"run-{v}"} for v in ("1", "2")]
+            tags = [{"key": "model_type", "value": state["kind"]}]
+            versions = [{"version": v, "run_id": f"run-{v}", "tags": tags} for v in ("1", "2")]
             return httpx.Response(200, json={"model_versions": versions})
         if path.endswith("registered-models/get"):
             return httpx.Response(200, json={"registered_model": {"aliases": state["aliases"]}})
@@ -49,6 +55,10 @@ def mlflow(monkeypatch):
             return httpx.Response(200, json={"run": {"data": {"metrics": metrics}}})
         if path.endswith("get-artifact"):
             assert request.url.params["run_id"] == "run-1"
+            if request.url.params["path"] == "feature_bins.json":
+                assert state["kind"] == "scorecard"
+                bins = state["bins"]
+                return httpx.Response(404) if bins is None else httpx.Response(200, json=bins)
             if state["explained"] is None:
                 return httpx.Response(404)
             cases = [
@@ -71,6 +81,7 @@ def mlflow(monkeypatch):
     monkeypatch.setattr(bankml, "DOMAINS", {"credit": bankml.DOMAINS["credit"]})
     monkeypatch.setattr(bankml, "_evidence_cache", {})
     monkeypatch.setattr(bankml, "_reasons_cache", {})
+    monkeypatch.setattr(bankml, "_bins_cache", {})
     return state
 
 
@@ -114,6 +125,23 @@ def test_a_run_without_reasons_leaves_the_rest_of_the_page(mlflow, explained):
     found = model()
     assert found.reasons is None
     assert found.evidence is not None and found.error is None
+
+
+def test_a_scorecard_comes_with_its_ranges(mlflow):
+    assert model().bins == {"AGE": [BIN]}
+
+
+def test_ranges_added_to_a_run_later_are_found(mlflow):
+    logged, mlflow["bins"] = mlflow["bins"], None
+    found = model()
+    assert found.bins is None and found.reasons is not None and found.error is None
+    mlflow["bins"] = logged
+    assert model().bins == {"AGE": [BIN]}
+
+
+def test_another_kind_of_model_is_not_asked_for_ranges(mlflow):
+    mlflow["kind"] = "lightgbm"
+    assert model().bins is None
 
 
 def test_nothing_in_production(mlflow):

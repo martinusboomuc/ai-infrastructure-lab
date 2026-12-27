@@ -1,5 +1,5 @@
-import { type CSSProperties, useState } from "react";
-import { type BankmlModel, type Evidence, fetchBankmlModels, type ModelVersion } from "../api";
+import { type CSSProperties, Fragment, useState } from "react";
+import { type BankmlModel, type Bin, type Evidence, fetchBankmlModels, type ModelVersion } from "../api";
 import {
   type Domain,
   DOMAINS,
@@ -10,7 +10,7 @@ import {
   sentence,
   WORDS,
 } from "../bank/words";
-import { changeOf, factsOf } from "../bank/facts";
+import { changeOf, factsOf, rangesOf, strongestOf } from "../bank/facts";
 import { hrefTo } from "../route";
 import { ServiceModel } from "../stage/Stage";
 import { usePolling } from "../usePolling";
@@ -160,8 +160,10 @@ const FIRST = 8;
 
 function Features({ domain, model }: { domain: Domain; model: BankmlModel | undefined }) {
   const [all, setAll] = useState(false);
+  const [open, setOpen] = useState<string | null>(null);
   const { one, many, withheld } = WORDS[domain];
   const reasons = model?.reasons ?? null;
+  const bins = model?.bins ?? null;
   const facts = factsOf(domain, reasons, model?.monitoring.feature_psi ?? {});
   return (
     <section aria-labelledby="features" className="facts">
@@ -176,6 +178,7 @@ function Features({ domain, model }: { domain: Domain; model: BankmlModel | unde
           the past week with the ones it learned from, and an alert is sent when half of the facts change.
         </p>
       )}
+      {bins && <p>Choose a fact to see what its values do to the estimate.</p>}
       <table id="all-facts">
         <thead>
           <tr>
@@ -187,10 +190,22 @@ function Features({ domain, model }: { domain: Domain; model: BankmlModel | unde
         <tbody>
           {(all ? facts : facts.slice(0, FIRST)).map(({ id, name, group, count, psi }) => {
             const change = changeOf(psi);
-            return (
-              <tr key={id} title={id}>
+            const ranges = bins?.[id];
+            const row = (
+              <tr title={id} className={open === id ? "open" : undefined}>
                 <th scope="row">
-                  {name}
+                  {ranges ? (
+                    <button
+                      type="button"
+                      aria-expanded={open === id}
+                      aria-controls={`ranges-${id}`}
+                      onClick={() => setOpen(open === id ? null : id)}
+                    >
+                      {name}
+                    </button>
+                  ) : (
+                    name
+                  )}
                   <span>{group}</span>
                 </th>
                 <td>
@@ -211,13 +226,66 @@ function Features({ domain, model }: { domain: Domain; model: BankmlModel | unde
                 </td>
               </tr>
             );
+            return (
+              <Fragment key={id}>
+                {row}
+                {bins && ranges && open === id && (
+                  <tr id={`ranges-${id}`}>
+                    <td colSpan={3} className="ranges">
+                      <Ranges domain={domain} id={id} bins={ranges} strongest={strongestOf(bins)} />
+                    </td>
+                  </tr>
+                )}
+              </Fragment>
+            );
           })}
         </tbody>
       </table>
-      <button type="button" aria-expanded={all} aria-controls="all-facts" onClick={() => setAll(!all)}>
+      <button type="button" className="more" aria-expanded={all} aria-controls="all-facts" onClick={() => setAll(!all)}>
         {all ? `Show the first ${FIRST}` : `Show all ${facts.length}`}
       </button>
     </section>
+  );
+}
+
+function Ranges({
+  domain,
+  id,
+  bins,
+  strongest,
+}: {
+  domain: Domain;
+  id: string;
+  bins: Bin[];
+  strongest: number;
+}) {
+  const { many, wereBad } = WORDS[domain];
+  return (
+    <>
+      <p className="ends" aria-hidden="true">
+        <span>Lowers the risk</span>
+        <span>Raises the risk</span>
+        <span>{sentence(wereBad)}</span>
+      </p>
+      <ul>
+        {rangesOf(id, bins).map(({ name, effect, positive_rate }) => (
+          <li key={name} className={effect > 0 ? "raises" : "lowers"}>
+            <span>{name}</span>
+            <i aria-hidden="true">
+              <i style={{ width: `${(Math.abs(effect) / strongest) * 50}%` }} />
+            </i>
+            <span className="visually-hidden">{effect > 0 ? "Raises the risk." : "Lowers the risk."}</span>
+            <span>
+              {(positive_rate * 100).toFixed(1)}%<span className="visually-hidden"> {wereBad}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p>
+        The bars are drawn to one scale for every fact, and show the effect when the other facts stay the
+        same. The percentages are the {many} in training that {wereBad}, whatever their other facts were.
+      </p>
+    </>
   );
 }
 

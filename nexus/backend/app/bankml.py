@@ -110,6 +110,9 @@ class Model:
     monitoring: Monitoring
     evidence: Evidence | None = None
     reasons: Reasons | None = None
+    # A scorecard's ranges per feature and what each does to the estimate, as the training run
+    # logged them (mlops/src/bankml/evaluation/bins.py). None for any other kind of model.
+    bins: dict[str, list[dict]] | None = None
     error: str | None = None
 
 
@@ -229,19 +232,24 @@ async def _evidence(client: httpx.AsyncClient, run_id: str) -> Evidence | None:
     return evidence
 
 
+async def _artifact(client: httpx.AsyncClient, run_id: str, path: str):
+    response = await client.get(
+        f"{MLFLOW_API_URL}/get-artifact", params={"run_id": run_id, "path": path}
+    )
+    response.raise_for_status()
+    return response.json()
+
+
 _reasons_cache: dict[str, Reasons] = {}
+_bins_cache: dict[str, dict[str, list[dict]]] = {}
 
 
 async def _reasons(client: httpx.AsyncClient, run_id: str) -> Reasons | None:
     if run_id in _reasons_cache:
         return _reasons_cache[run_id]
     try:
-        response = await client.get(
-            f"{MLFLOW_API_URL}/get-artifact",
-            params={"run_id": run_id, "path": "reason_codes_sample.json"},
-        )
-        response.raise_for_status()
-        cases = [[c["feature"] for c in case["contributions"]] for case in response.json()]
+        found = await _artifact(client, run_id, "reason_codes_sample.json")
+        cases = [[c["feature"] for c in case["contributions"]] for case in found]
         reasons = Reasons(
             cases=len(cases),
             per_case=max(len(case) for case in cases),
@@ -251,6 +259,20 @@ async def _reasons(client: httpx.AsyncClient, run_id: str) -> Reasons | None:
         return None
     _reasons_cache[run_id] = reasons
     return reasons
+
+
+async def _bins(client: httpx.AsyncClient, version: ModelVersion) -> dict[str, list[dict]] | None:
+    if version.model_type != "scorecard":
+        return None
+    if version.run_id in _bins_cache:
+        return _bins_cache[version.run_id]
+    try:
+        found = await _artifact(client, version.run_id, "feature_bins.json")
+        bins = {name: feature["bins"] for name, feature in found["features"].items()}
+    except (httpx.HTTPError, AttributeError, KeyError, TypeError, ValueError):
+        return None
+    _bins_cache[version.run_id] = bins
+    return bins
 
 
 async def _model(client: httpx.AsyncClient, domain: str) -> Model:
@@ -263,13 +285,23 @@ async def _model(client: httpx.AsyncClient, domain: str) -> Model:
     production = next((v for v in versions if "production" in v.aliases), None)
     if production is None:
         return Model(domain, title, purpose, name, None, versions, Monitoring())
-    monitoring, evidence, reasons = await asyncio.gather(
+    monitoring, evidence, reasons, bins = await asyncio.gather(
         _monitoring(client, domain, production.version),
         _evidence(client, production.run_id),
         _reasons(client, production.run_id),
+        _bins(client, production),
     )
     return Model(
-        domain, title, purpose, name, production.version, versions, monitoring, evidence, reasons
+        domain,
+        title,
+        purpose,
+        name,
+        production.version,
+        versions,
+        monitoring,
+        evidence=evidence,
+        reasons=reasons,
+        bins=bins,
     )
 
 

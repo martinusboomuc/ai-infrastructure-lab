@@ -20,6 +20,7 @@ import mlflow.pyfunc
 import pandas as pd
 from mlflow import MlflowClient
 
+from bankml.evaluation.bins import FEATURE_BINS_FILE, scorecard_bins
 from bankml.evaluation.plots import evaluation_figures
 from bankml.registry.pyfunc_model import ProbabilityModel
 
@@ -205,6 +206,9 @@ def log_run(
                 categories_path = tmp_path / "categorical_levels.json"
                 categories_path.write_text(json.dumps(categories, indent=2))
                 mlflow.log_artifact(str(categories_path))
+
+        if model_type == "scorecard":
+            mlflow.log_dict(scorecard_bins(model), FEATURE_BINS_FILE)
 
         if reference is not None:
             log_reference(reference)
