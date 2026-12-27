@@ -227,6 +227,13 @@ export interface Evidence {
   missed: number;
 }
 
+// How often each feature was among the strongest reasons, over the test cases that were explained.
+export interface Reasons {
+  cases: number;
+  per_case: number;
+  counts: Record<string, number>;
+}
+
 export interface Monitoring {
   performance: Partial<
     Record<
@@ -236,6 +243,8 @@ export interface Monitoring {
   >;
   drift_detected: boolean | null;
   drift_last_run_s: number | null;
+  // How far each feature is from the training data, in the last drift check.
+  feature_psi: Record<string, number>;
 }
 
 export interface BankmlModel {
@@ -248,6 +257,7 @@ export interface BankmlModel {
   monitoring: Monitoring;
   // Null when MLflow did not give the run.
   evidence: Evidence | null;
+  reasons: Reasons | null;
   error: string | null;
 }
 

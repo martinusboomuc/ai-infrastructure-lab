@@ -25,7 +25,13 @@ RUN = {
 @pytest.fixture
 def mlflow(monkeypatch):
     """A registry with two versions, the older one in production. A test changes the run."""
-    state = {"metrics": dict(RUN), "aliases": [{"alias": "production", "version": "1"}], "asked": 0}
+    state = {
+        "metrics": dict(RUN),
+        "aliases": [{"alias": "production", "version": "1"}],
+        "asked": 0,
+        "explained": [["INCOME", "AGE"], ["AGE", "LOAN"]],
+        "psi": {"AGE": "0.24", "LOAN": "0.01"},
+    }
 
     def answer(request: httpx.Request) -> httpx.Response:
         path = request.url.path
@@ -41,6 +47,19 @@ def mlflow(monkeypatch):
                 return httpx.Response(500)
             metrics = [{"key": k, "value": v} for k, v in state["metrics"].items()]
             return httpx.Response(200, json={"run": {"data": {"metrics": metrics}}})
+        if path.endswith("get-artifact"):
+            assert request.url.params["run_id"] == "run-1"
+            if state["explained"] is None:
+                return httpx.Response(404)
+            cases = [
+                {"contributions": [{"feature": f, "shap_value": 0.1} for f in case]}
+                for case in state["explained"]
+            ]
+            return httpx.Response(200, json=cases)
+        if "feature_psi" in request.url.params["query"]:
+            assert 'domain="credit"' in request.url.params["query"]
+            rows = [{"metric": {"feature": f}, "value": [0, v]} for f, v in state["psi"].items()]
+            return httpx.Response(200, json={"data": {"result": rows}})
         return httpx.Response(200, json={"data": {"result": []}})
 
     client = httpx.AsyncClient
@@ -51,6 +70,7 @@ def mlflow(monkeypatch):
     )
     monkeypatch.setattr(bankml, "DOMAINS", {"credit": bankml.DOMAINS["credit"]})
     monkeypatch.setattr(bankml, "_evidence_cache", {})
+    monkeypatch.setattr(bankml, "_reasons_cache", {})
     return state
 
 
@@ -80,6 +100,20 @@ def test_a_run_that_does_not_say_leaves_the_rest_of_the_page(mlflow, metrics):
     found = model()
     assert found.evidence is None
     assert found.error is None and found.production_version == "1"
+
+
+def test_the_reasons_are_counted_over_the_explained_cases(mlflow):
+    found = model()
+    assert found.reasons == bankml.Reasons(2, 2, {"INCOME": 1, "AGE": 2, "LOAN": 1})
+    assert found.monitoring.feature_psi == {"AGE": 0.24, "LOAN": 0.01}
+
+
+@pytest.mark.parametrize("explained", [None, []])
+def test_a_run_without_reasons_leaves_the_rest_of_the_page(mlflow, explained):
+    mlflow["explained"] = explained
+    found = model()
+    assert found.reasons is None
+    assert found.evidence is not None and found.error is None
 
 
 def test_nothing_in_production(mlflow):

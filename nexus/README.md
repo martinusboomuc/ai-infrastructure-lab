@@ -106,7 +106,10 @@ for card payments. For the model that decides each it shows:
 - **A case to try** (mlops ADR-0025), described below.
 - **The data behind it:** how many rows were for training, validation and test, how many were left
   out, and why, with their dates and their share of defaults or frauds.
-- **Every fact it looks at,** by a readable name.
+- **Every fact it looks at,** by a readable name, with two measurements. How often it was among the
+  five strongest reasons comes from the 50 test cases the training run explained with SHAP: a small
+  sample, and a count rather than an exact weight. How much it changed since training is its PSI in
+  the last drift check, read as no change below 0.1 and as changed above 0.2.
 - **Every version,** with its checks before release and the reason it was promoted (mlops ADR-0024).
 
 ![The credit model: how good it is in plain words, and a case to try](../docs/images/nexus-models.webp)
