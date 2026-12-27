@@ -30,6 +30,9 @@ services:
       # remote client (a laptop, the deployed Container App) never talks to Azure directly, only
       # MLflow's own HTTP API does, same as before this changed from a local volume.
       AZURE_STORAGE_CONNECTION_STRING: ${AZURE_STORAGE_CONNECTION_STRING}
+      # MLflow's own background jobs score and search LLM traces. BankML has none, and their
+      # processes took more memory than the rest of the server.
+      MLFLOW_SERVER_ENABLE_JOB_EXECUTION: "false"
     # --allowed-hosts: MLflow 3 rejects any Host header outside localhost and private IPs, as a
     # DNS rebinding guard. Setting the list replaces that default, so it names every way this
     # server is reached: localhost:5000 (training on this host, and the Cloudflare Tunnel, which
