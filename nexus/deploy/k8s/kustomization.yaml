@@ -37,6 +37,6 @@ configMapGenerator:
 # release is a commit that changes these two tags.
 images:
   - name: ghcr.io/martinusboomuc/ai-infrastructure-lab/nexus-backend
-    newTag: 1463a4f15a1d
+    newTag: 731d0e0c1182
   - name: ghcr.io/martinusboomuc/ai-infrastructure-lab/nexus-frontend
-    newTag: 1463a4f15a1d
+    newTag: 731d0e0c1182
