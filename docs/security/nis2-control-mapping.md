@@ -127,12 +127,13 @@ is the Cyberbeveiligingswet.
 - **The secret scanner** is downloaded from the gitleaks release and checked against the
   release's published SHA-256, instead of running through a third-party action
   ([secret-scan.yml](../../.github/workflows/secret-scan.yml)).
-- **The images of the metrics exporter, Odoo, its PostgreSQL and n8n,** and the base image of the
-  Credit desk, are pinned by digest
+- **The images of the metrics exporter, Odoo, its PostgreSQL and n8n,** and the base image of
+  every Dockerfile, are pinned by digest
   ([azure-metrics-exporter.yaml](../../infrastructure/homelab/k3s/azure-metrics-exporter/azure-metrics-exporter.yaml),
   [odoo](../../infrastructure/homelab/k3s/odoo), [n8n](../../infrastructure/homelab/k3s/n8n),
-  [Dockerfile](../../credit-desk/Dockerfile)). So is the External Secrets Operator, whose chart is
-  pinned by version
+  [Dockerfile](../../mlops/Dockerfile)). So are the images of the MLflow stack
+  ([docker-compose.yml](../../infrastructure/homelab/mlflow/docker-compose.yml)), and the External Secrets
+  Operator, whose chart is pinned by version
   ([external-secrets.yaml](../../infrastructure/homelab/k3s/argocd/apps/external-secrets.yaml)).
 - **New dependency versions** are adopted only once they are at least two weeks old, so that a
   compromised or broken release has time to be noticed and pulled. [ADR-0007](../decisions/0007-argocd-gitops-on-k3s.md)
@@ -149,7 +150,9 @@ is the Cyberbeveiligingswet.
 
 **Missing.**
 - The two-week rule is practised but not written down as a policy.
-- Most container images are pinned by tag, not by digest.
+- The images of Prometheus, Pushgateway, Grafana, cAdvisor and kube-state-metrics are pinned by
+  tag, not by digest.
+- Nothing proposes a newer image when a pinned one gets a security fix. Someone has to look.
 - No automated dependency or image vulnerability scanning runs (for example Dependabot or
   Trivy).
 - No SBOM is produced for the images built here.
