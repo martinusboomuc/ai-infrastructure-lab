@@ -1,0 +1,75 @@
+name: Nexus lint and test
+
+# Lint, tests and both images for a pull request that touches Nexus. The images are built and
+# started the way k3s runs them, but not pushed: nexus-images.yml does that after the merge.
+
+on:
+  pull_request:
+    paths:
+      - 'nexus/**'
+      # The backend image includes ai-layer/, which the incident copilot runs (ADR-0014).
+      - 'ai-layer/**'
+      - '.github/workflows/nexus-ci.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nexus-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: nexus/backend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v4
+        with:
+          version: '0.9.25'
+
+      - run: uv sync --locked
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run pytest -q
+
+      # From the repository root, to include ai-layer/.
+      - name: Build the image
+        run: docker build -f Dockerfile -t nexus-backend:test ../..
+      - name: Start the image without root or a writable disk
+        run: |
+          docker run -d --name backend --read-only --cap-drop ALL -p 8000:8000 nexus-backend:test
+          curl -sS --fail --retry 20 --retry-delay 1 --retry-all-errors http://localhost:8000/health \
+            || { docker logs backend; exit 1; }
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: nexus/frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: nexus/frontend/package-lock.json
+
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+
+      # The type check runs inside the image build.
+      - name: Build the image
+        run: docker build -t nexus-frontend:test .
+      # NGINX does not start unless the name `backend` resolves, so it is given an address.
+      - name: Start the image without root or a writable disk
+        run: |
+          docker run -d --name frontend --read-only --tmpfs /tmp --cap-drop ALL \
+            --add-host backend:127.0.0.1 -p 8080:8080 nexus-frontend:test
+          curl -sS --fail --retry 20 --retry-delay 1 --retry-all-errors -o /dev/null http://localhost:8080/ \
+            || { docker logs frontend; exit 1; }
