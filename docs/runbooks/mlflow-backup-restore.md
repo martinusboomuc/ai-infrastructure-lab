@@ -68,22 +68,47 @@ so a restore downloads with your own Azure login.
    docker rm -f restore-test
    ```
 
-3. Restore into the real database. This replaces everything in it, so stop the MLflow server
-   first:
+3. Restore into the real database. This deletes the database and creates it again, so stop the
+   MLflow server first:
 
    ```bash
    docker compose stop mlflow cloudflared
+   docker compose exec -T postgres dropdb --force -U "$POSTGRES_USER" "$POSTGRES_DB"
+   docker compose exec -T postgres createdb -U "$POSTGRES_USER" "$POSTGRES_DB"
    docker compose exec -T postgres pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
-     --clean --if-exists --exit-on-error < /tmp/mlflow.dump
+     --exit-on-error < /tmp/mlflow.dump
    docker compose start mlflow cloudflared
    curl -s http://localhost:5000/health
    ```
 
+   `pg_restore --clean` into the existing database is not enough. It drops only the tables the dump
+   knows, and it stops with an error when a newer MLflow has added others (tried on 2026-12-27, from
+   3.18.1 back to 3.16.1).
+
    If the volume itself is gone, `docker compose up -d postgres` creates an empty database first,
-   and the same `pg_restore` (without `--clean`) fills it.
+   and the `pg_restore` alone fills it.
 
 4. Restart the Azure Container App's revision so the API reloads `credit-champion@production`
    from the restored registry.
+
+## Going back after an update
+
+An update of the server keeps the old image as `mlflow-mlflow:previous` and a dump in
+`~/mlflow-before-update.dump`
+([MLflow README](../../infrastructure/homelab/mlflow/README.md#updating)). Everything logged after
+that dump is lost. On `docker-01`:
+
+```bash
+cd ~/ai-infrastructure-lab/infrastructure/homelab/mlflow
+set -a && . ./.env && set +a
+docker compose stop mlflow cloudflared
+docker compose exec -T postgres dropdb --force -U "$POSTGRES_USER" "$POSTGRES_DB"
+docker compose exec -T postgres createdb -U "$POSTGRES_USER" "$POSTGRES_DB"
+docker compose exec -T postgres pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
+  --exit-on-error < ~/mlflow-before-update.dump
+docker tag mlflow-mlflow:previous mlflow-mlflow:latest
+docker compose up -d --no-build --wait
+```
 
 ## Rotating the SAS token
 

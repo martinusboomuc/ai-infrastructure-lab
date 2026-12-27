@@ -141,10 +141,31 @@ correctly matching:
 
 ## Updating
 
+A new version of MLflow changes the database when it starts, without asking, and the version before
+cannot be relied on to read it afterwards. So keep the old image and a dump made while the server is
+stopped. On `docker-01`:
+
 ```bash
-cd ai-infrastructure-lab/infrastructure/homelab/mlflow
+cd ~/ai-infrastructure-lab/infrastructure/homelab/mlflow
 git pull
-docker compose up -d --build
+docker tag mlflow-mlflow:latest mlflow-mlflow:previous
+docker compose --profile backup build
+docker compose stop mlflow cloudflared
+(umask 077; docker compose exec -T postgres sh -c 'pg_dump -Fc -U "$POSTGRES_USER" "$POSTGRES_DB"' > ~/mlflow-before-update.dump)
+docker compose exec -T postgres pg_restore --list < ~/mlflow-before-update.dump | tail -1
+docker compose up -d --wait
+```
+
+To go back, restore that dump as in
+[the runbook](../../../docs/runbooks/mlflow-backup-restore.md#going-back-after-an-update).
+
+The packages of the server are in `requirements.in`, and `requirements.txt` fixes the version and
+hash of each one they bring. To change a version, edit `requirements.in` and run, on the Mac:
+
+```bash
+uv pip compile requirements.in -o requirements.txt --generate-hashes --python-version 3.12 \
+  --python-platform x86_64-manylinux_2_28 --exclude-newer "14 days" \
+  --custom-compile-command "see README.md, Updating"
 ```
 
 ## Tearing down

@@ -49,7 +49,7 @@ updates:
     ignore:
       - dependency-name: '*'
         update-types: ['version-update:semver-major']
-      # The same version as the MLflow server (infrastructure/homelab/mlflow/Dockerfile).
+      # The same version as the MLflow server (infrastructure/homelab/mlflow/requirements.in).
       - dependency-name: 'mlflow*'
         update-types: ['version-update:semver-minor', 'version-update:semver-patch']
 

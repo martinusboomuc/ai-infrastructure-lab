@@ -5,9 +5,9 @@
 # The base is pinned by digest, so a rebuild of the same commit starts from the same files.
 FROM python:3.12.16-slim@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76
 
-RUN pip install --no-cache-dir \
-    mlflow==3.16.1 \
-    psycopg2-binary==2.9.13 \
-    azure-storage-blob==12.30.2
+# Every package has a fixed version and hash, not only the three in requirements.in. With only those
+# three fixed, a rebuild took whatever SQLAlchemy was newest, and a new one can stop the server.
+COPY requirements.txt /tmp/requirements.txt
+RUN pip install --no-cache-dir --require-hashes -r /tmp/requirements.txt
 
 EXPOSE 5000
