@@ -12,6 +12,9 @@ RUN npm run build
 # NGINX does not use here. It replaced nginxinc/nginx-unprivileged, which had stopped at 1.30.6 while
 # 1.30.7 to 1.30.9 brought security fixes. 1.30 is the stable branch.
 FROM nginx:1.30.9-alpine-slim@sha256:2192246648c6f5e77d39051cc572201eca0eb006a4bad0347eeab4768415b682
+# The base still has zlib 1.3.2, with a critical vulnerability that 1.4 fixes (CVE-2026-4738). Remove
+# this line when a newer base brings it.
+RUN apk add --no-cache 'zlib>=1.4-r0'
 COPY --from=build /app/dist /usr/share/nginx/html
 COPY nginx-main.conf /etc/nginx/nginx.conf
 COPY nginx.conf /etc/nginx/conf.d/default.conf
