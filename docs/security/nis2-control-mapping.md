@@ -136,8 +136,10 @@ is the Cyberbeveiligingswet.
   Operator, whose chart is pinned by version
   ([external-secrets.yaml](../../infrastructure/homelab/k3s/argocd/apps/external-secrets.yaml)).
 - **New dependency versions** are adopted only once they are at least two weeks old, so that a
-  compromised or broken release has time to be noticed and pulled. [ADR-0007](../decisions/0007-argocd-gitops-on-k3s.md)
-  records the rule in use for Argo CD.
+  compromised or broken release has time to be noticed and pulled. A security fix may go in sooner.
+- **Dependabot** proposes newer versions once a month for the packages and base images of the four
+  applications and for the GitHub Actions. It waits two weeks after a release, and a person merges
+  ([ADR-0028](../decisions/0028-dependabot-proposes-updates-once-a-month.md)).
 - **Suppliers.** Each external service is named with what it holds and how the lab reaches it:
   - Azure, GitHub, Tailscale, Cloudflare and Discord appear in the
     [credentials inventory](../runbooks/credentials-and-k8s-01-rebuild.md#inventory);
@@ -149,20 +151,18 @@ is the Cyberbeveiligingswet.
   on 2028-09-30, so a system in production would need another supplier before then.
 
 **Missing.**
-- The two-week rule is practised but not written down as a policy.
 - The images of Prometheus, Pushgateway, Grafana, cAdvisor and kube-state-metrics are pinned by
   tag, not by digest.
-- Nothing proposes a newer image when a pinned one gets a security fix. Someone has to look.
-- No automated dependency or image vulnerability scanning runs (for example Dependabot or
-  Trivy).
+- Nothing proposes updates for the third-party images of the homelab or the Terraform providers.
+- The images are not scanned for vulnerabilities (for example with Trivy).
 - No SBOM is produced for the images built here.
 
 ## (e) Security in acquisition, development and maintenance
 
 **In place.**
 - **Pull requests and CI.** Changes reach `main` through a pull request. The CI runs the tests
-  and linting for the AI layer and BankML, and the secret scan reads the whole Git history on
-  every push and pull request.
+  and linting for the AI layer, BankML, Nexus and the Desk, and the secret scan reads the whole Git
+  history on every push and pull request.
 - **No secrets in the repository.** `.env`, `config.local` and `*.tfvars` are ignored, and the
   secret scan is a required check.
 - **AI-specific controls:**
