@@ -1,10 +1,12 @@
 # Built from the repository root, so the image can include ai-layer/, which the incident copilot
 # runs (docs/decisions/0014): docker build -f nexus/backend/Dockerfile .
 # Dockerfile.dockerignore keeps the context to the files listed there.
-FROM python:3.12-slim
+#
+# The base is pinned by digest, so a rebuild of the same commit starts from the same files.
+FROM python:3.12.16-slim@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76
 
 # The same uv as CI: the lock file's format needs a recent one.
-COPY --from=ghcr.io/astral-sh/uv:0.9.25 /uv /uvx /usr/local/bin/
+COPY --from=ghcr.io/astral-sh/uv:0.9.25@sha256:13e233d08517abdafac4ead26c16d881cd77504a2c40c38c905cf3a0d70131a6 /uv /uvx /usr/local/bin/
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
