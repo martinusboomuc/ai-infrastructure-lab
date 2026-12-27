@@ -339,9 +339,12 @@ the DVC remote; no code or config changed, only the recorded hashes now match re
       score, decision and reason codes
 - [x] Feature view per model in Nexus: every feature, how often it is among the five strongest
       reasons in the 50 test cases the training run explained, and its drift PSI
-- [ ] The scorecard's bins, WoE and IV in the feature view. They exist only inside the saved model,
-      so the training run has to log them first. Comparing feature sets runs as logged MLflow
-      experiments that Nexus displays, not as training started from the browser.
+- [x] The scorecard's bins in the feature view, with the effect of each on the estimate. They
+      existed only inside the saved model, so the training run now logs them with their WoE and
+      the feature's IV, and `python -m bankml.registry.log_feature_bins` adds them to the run of
+      the model in production
+- [ ] Comparing feature sets, as logged MLflow experiments that Nexus displays and not as training
+      started from the browser
 - [ ] Measure and reduce the serving image's memory (437 MB resident with one model, mostly
       libraries): load SHAP only when explanations are requested, keep training-only packages
       out of the serving image
