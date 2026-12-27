@@ -1,6 +1,6 @@
 # ADR-0028: Dependabot proposes updates once a month, two weeks after a release
 
-**Status:** Accepted
+**Status:** Accepted; points 2 and 3 superseded in part by [ADR-0029](0029-the-package-managers-apply-the-two-week-rule.md)
 **Date:** 2026-12-27
 
 ## Context

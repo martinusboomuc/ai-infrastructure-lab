@@ -136,7 +136,10 @@ is the Cyberbeveiligingswet.
   Operator, whose chart is pinned by version
   ([external-secrets.yaml](../../infrastructure/homelab/k3s/argocd/apps/external-secrets.yaml)).
 - **New dependency versions** are adopted only once they are at least two weeks old, so that a
-  compromised or broken release has time to be noticed and pulled. A security fix may go in sooner.
+  compromised or broken release has time to be noticed and pulled. uv and
+  npm refuse a younger version, also for the packages that come with others
+  ([ADR-0029](../decisions/0029-the-package-managers-apply-the-two-week-rule.md)). A security fix
+  can go in sooner, as an exception the owner writes down.
 - **Dependabot** proposes newer versions once a month for the packages and base images of the four
   applications and for the GitHub Actions. It waits two weeks after a release, and a person merges
   ([ADR-0028](../decisions/0028-dependabot-proposes-updates-once-a-month.md)).
