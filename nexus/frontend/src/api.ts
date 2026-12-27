@@ -133,7 +133,8 @@ export interface Job {
 export interface Cluster {
   version: string | null;
   system: string | null;
-  pods: number;
+  // Null when Argo CD's state is not measured.
+  pods: number | null;
   apps: {
     name: string;
     title: string;
