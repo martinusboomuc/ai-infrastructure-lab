@@ -101,17 +101,43 @@ def test_the_state_of_a_job(active, paused, last, success, state):
 
 
 def test_jobs_are_in_the_order_they_run(prometheus):
+    prometheus["argocd_app_info"] = [app("bankml", "bankml")]
     prometheus["kube_cronjob_spec_suspend"] = [
-        ({"cronjob": "drift-credit"}, 0),
-        ({"cronjob": "replay-credit"}, 0),
+        ({"namespace": "bankml", "cronjob": "drift-credit"}, 0),
+        ({"namespace": "bankml", "cronjob": "replay-credit"}, 0),
     ]
     # The first already ran today, so its next run is a day later.
     prometheus["kube_cronjob_next_schedule_time"] = [
-        ({"cronjob": "drift-credit"}, 6 * 3600),
-        ({"cronjob": "replay-credit"}, 86400 + 5 * 3600),
+        ({"namespace": "bankml", "cronjob": "drift-credit"}, 6 * 3600),
+        ({"namespace": "bankml", "cronjob": "replay-credit"}, 86400 + 5 * 3600),
     ]
     cluster = asyncio.run(inside.get_cluster())
     assert [job.name for job in cluster.jobs] == ["replay-credit", "drift-credit"]
+
+
+def everything_in(prometheus, *spaces: str):
+    prometheus["kube_pod_status_phase"] = [pod(space, f"{space}-1") for space in spaces]
+    prometheus["kube_cronjob_spec_suspend"] = [
+        ({"namespace": space, "cronjob": f"{space}-job"}, 0) for space in spaces
+    ]
+    prometheus["kube_persistentvolumeclaim"] = [
+        ({"namespace": space, "persistentvolumeclaim": f"{space}-data"}, 1) for space in spaces
+    ]
+
+
+def test_only_what_argo_cd_manages_is_shown(prometheus):
+    prometheus["argocd_app_info"] = [app("nexus", "nexus")]
+    everything_in(prometheus, "nexus", "other")
+    cluster = asyncio.run(inside.get_cluster())
+    assert cluster.pods == 1
+    assert [job.name for job in cluster.jobs] == ["nexus-job"]
+    assert [volume.name for volume in cluster.volumes] == ["nexus-data"]
+
+
+def test_without_argo_cd_nothing_is_counted(prometheus):
+    everything_in(prometheus, "nexus", "other")
+    cluster = asyncio.run(inside.get_cluster())
+    assert (cluster.pods, cluster.jobs, cluster.volumes) == (None, [], [])
 
 
 def test_the_size_of_the_database_is_divided_with_nothing_left_out(prometheus):

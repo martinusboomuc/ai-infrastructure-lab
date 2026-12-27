@@ -136,18 +136,22 @@ function K3s({ apps, jobs, volumes, read_at }: Awaited<ReturnType<typeof fetchCl
       <section aria-labelledby="jobs">
         <h2 id="jobs">Daily jobs</h2>
         <p>Every morning they send the two models known cases and check the answers. Times are Faro's.</p>
-        <Table label="Daily jobs" head={["Job", "Last run", "Next run"]}>
-          {jobs.map(({ name, title, text, state, last_run, next_run }) => (
-            <tr key={name}>
-              <Named title={title} text={text} />
-              <td>
-                {state === "failed" ? <Bad>{JOB_STATES[state]}</Bad> : JOB_STATES[state]}
-                {last_run !== null && <span>{when(last_run, read_at)}</span>}
-              </td>
-              <td>{next_run === null || state === "paused" ? "–" : when(next_run, read_at)}</td>
-            </tr>
-          ))}
-        </Table>
+        {jobs.length === 0 ? (
+          <p>Not measured now.</p>
+        ) : (
+          <Table label="Daily jobs" head={["Job", "Last run", "Next run"]}>
+            {jobs.map(({ name, title, text, state, last_run, next_run }) => (
+              <tr key={name}>
+                <Named title={title} text={text} />
+                <td>
+                  {state === "failed" ? <Bad>{JOB_STATES[state]}</Bad> : JOB_STATES[state]}
+                  {last_run !== null && <span>{when(last_run, read_at)}</span>}
+                </td>
+                <td>{next_run === null || state === "paused" ? "–" : when(next_run, read_at)}</td>
+              </tr>
+            ))}
+          </Table>
+        )}
       </section>
       <section aria-labelledby="volumes">
         <h2 id="volumes">Storage</h2>
@@ -155,14 +159,18 @@ function K3s({ apps, jobs, volumes, read_at }: Awaited<ReturnType<typeof fetchCl
           Space set aside on the machine's SSD for what has to survive a restart. How much is in use is
           not measured.
         </p>
-        <Table label="Storage" head={["Kept there", "Set aside"]}>
-          {volumes.map(({ name, title, size_bytes }) => (
-            <tr key={name}>
-              <Named title={title} text="" />
-              <td>{Math.round(size_bytes / GB)} GB</td>
-            </tr>
-          ))}
-        </Table>
+        {volumes.length === 0 ? (
+          <p>Not measured now.</p>
+        ) : (
+          <Table label="Storage" head={["Kept there", "Set aside"]}>
+            {volumes.map(({ name, title, size_bytes }) => (
+              <tr key={name}>
+                <Named title={title} text="" />
+                <td>{Math.round(size_bytes / GB)} GB</td>
+              </tr>
+            ))}
+          </Table>
+        )}
       </section>
     </>
   );
@@ -274,7 +282,7 @@ export function InsidePage({ id, service }: { id: Inside; service: Service | und
         {id === "k3s" && k3s.data && (
           <dl className="figures">
             <dt>Running</dt>
-            <dd>{k3s.data.pods} pods</dd>
+            <dd>{k3s.data.pods === null ? "Not measured" : `${k3s.data.pods} pods`}</dd>
             <dt>Healthy</dt>
             <dd>
               {k3s.data.apps.filter(({ health }) => health === "Healthy").length} of{" "}

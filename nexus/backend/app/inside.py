@@ -127,7 +127,8 @@ _VOLUMES = {
 class Cluster:
     version: str | None
     system: str | None
-    pods: int
+    # None when Argo CD's state is not measured, so what is the lab's is not known.
+    pods: int | None
     apps: list[App]
     jobs: list[Job]
     volumes: list[Volume]
@@ -320,15 +321,22 @@ async def get_cluster() -> Cluster:
             query(client, "kube_cronjob_spec_suspend"),
             query(client, "kube_persistentvolumeclaim_resource_requests_storage_bytes"),
         )
-    running = [(row["metric"]["namespace"], row["metric"]["pod"]) for row in phases]
+    # The page is about what this repository runs, which is what Argo CD manages. A cluster can hold
+    # more than that.
+    managed = {row["metric"]["dest_namespace"] for row in info}
+
+    def ours(rows: list[dict]) -> list[dict]:
+        return [row for row in rows if row["metric"]["namespace"] in managed]
+
+    running = [(row["metric"]["namespace"], row["metric"]["pod"]) for row in ours(phases)]
     lasts, successes, nexts, actives, pauses = (
-        _by("cronjob", rows) for rows in (last, success, following, active, paused)
+        _by("cronjob", ours(rows)) for rows in (last, success, following, active, paused)
     )
-    sizes = _by("persistentvolumeclaim", claims)
+    sizes = _by("persistentvolumeclaim", ours(claims))
     return Cluster(
         version=node[0]["metric"]["kubelet_version"] if node else None,
         system=node[0]["metric"]["os_image"] if node else None,
-        pods=len(running),
+        pods=len(running) if managed else None,
         apps=_apps(info, running),
         jobs=[
             Job(
