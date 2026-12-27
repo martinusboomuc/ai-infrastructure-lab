@@ -6,11 +6,14 @@ RUN npm ci
 COPY . .
 RUN npm run build
 
-# NGINX's own unprivileged build: it runs as uid 101 from the start and keeps its pid and
-# temporary files in /tmp, so the pod can run as non-root with a read-only root filesystem. The
-# stock image starts as root to bind port 80. 1.30 is the current stable branch; 1.27, used
-# before, no longer gets fixes.
-FROM nginxinc/nginx-unprivileged:1.30.6-alpine@sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03
+# The official image in its small variant, run as its `nginx` user (uid 101) from the start, with the
+# pid and the temporary files in /tmp (nginx-main.conf), so the pod can run as non-root with a
+# read-only root filesystem. The small variant leaves out curl, brotli and the XML libraries, which
+# NGINX does not use here. It replaced nginxinc/nginx-unprivileged, which had stopped at 1.30.6 while
+# 1.30.7 to 1.30.9 brought security fixes. 1.30 is the stable branch.
+FROM nginx:1.30.9-alpine-slim@sha256:2192246648c6f5e77d39051cc572201eca0eb006a4bad0347eeab4768415b682
 COPY --from=build /app/dist /usr/share/nginx/html
+COPY nginx-main.conf /etc/nginx/nginx.conf
 COPY nginx.conf /etc/nginx/conf.d/default.conf
+USER 101
 EXPOSE 8080

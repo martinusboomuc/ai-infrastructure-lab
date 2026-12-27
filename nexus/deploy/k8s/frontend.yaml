@@ -17,7 +17,7 @@ spec:
       automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true
-        runAsUser: 101  # the nginx user of nginxinc/nginx-unprivileged
+        runAsUser: 101  # the nginx user of the official image
         runAsGroup: 101
         seccompProfile:
           type: RuntimeDefault
@@ -52,7 +52,7 @@ spec:
             limits:
               memory: 128Mi
           # Same hardening as the backend. nginx writes only its pid and temporary files, all
-          # under /tmp in the unprivileged image, so the root filesystem can be read-only.
+          # under /tmp (nexus/frontend/nginx-main.conf), so the root filesystem can be read-only.
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
