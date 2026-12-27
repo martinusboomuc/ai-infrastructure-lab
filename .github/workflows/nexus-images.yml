@@ -37,9 +37,9 @@ jobs:
       run:
         working-directory: nexus/${{ matrix.service }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: astral-sh/setup-uv@v4
+      - uses: astral-sh/setup-uv@v7
         if: matrix.service == 'backend'
         with:
           version: '0.9.25'
@@ -52,7 +52,7 @@ jobs:
           uv run ruff format --check .
           uv run pytest -q
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         if: matrix.service == 'frontend'
         with:
           node-version: '24'
@@ -72,7 +72,7 @@ jobs:
           echo "tag=${GITHUB_SHA::12}" >> "$GITHUB_OUTPUT"
 
       - name: Log in to GHCR
-        uses: docker/login-action@v3
+        uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}

@@ -20,9 +20,9 @@ jobs:
       run:
         working-directory: mlops
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: astral-sh/setup-uv@v4
+      - uses: astral-sh/setup-uv@v7
         with:
           version: '0.9.25'
 
@@ -50,7 +50,7 @@ jobs:
   images:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Build both images and start each one
         working-directory: mlops
