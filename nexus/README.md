@@ -110,6 +110,10 @@ for card payments. For the model that decides each it shows:
   five strongest reasons comes from the 50 test cases the training run explained with SHAP: a small
   sample, and a count rather than an exact weight. How much it changed since training is its PSI in
   the last drift check, read as no change below 0.1 and as changed above 0.2.
+- **What the values of each fact do to the estimate,** for the credit model, which is a scorecard:
+  its ranges, how far each one raises or lowers the risk, and how many of those applications
+  defaulted in training. The two can disagree, because the model weighs all the facts together. The
+  training run logs the ranges as `feature_bins.json` (`mlops/src/bankml/evaluation/bins.py`).
 - **Every version,** with its checks before release and the reason it was promoted (mlops ADR-0024).
 
 ![The credit model: how good it is in plain words, and a case to try](../docs/images/nexus-models.webp)

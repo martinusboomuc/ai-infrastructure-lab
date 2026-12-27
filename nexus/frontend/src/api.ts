@@ -234,6 +234,14 @@ export interface Reasons {
   counts: Record<string, number>;
 }
 
+// One range of a feature in a scorecard, over the training cases.
+export type Bin = ({ from: number | null; to: number | null } | { values: string[] } | { missing: true }) & {
+  share: number;
+  positive_rate: number;
+  // What it adds to the estimate, or takes from it, compared with the average case.
+  effect: number;
+};
+
 export interface Monitoring {
   performance: Partial<
     Record<
@@ -258,6 +266,8 @@ export interface BankmlModel {
   // Null when MLflow did not give the run.
   evidence: Evidence | null;
   reasons: Reasons | null;
+  // By feature. Null for a model that is not a scorecard.
+  bins: Record<string, Bin[]> | null;
   error: string | null;
 }
 
