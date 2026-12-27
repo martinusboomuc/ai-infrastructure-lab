@@ -1,0 +1,6 @@
+# What the MLflow server needs. requirements.txt is made from this file; the README has the command.
+#
+# mlflow is the version BankML's own code uses (mlops/uv.lock).
+mlflow==3.18.1
+psycopg2-binary==2.9.13
+azure-storage-blob==12.30.2

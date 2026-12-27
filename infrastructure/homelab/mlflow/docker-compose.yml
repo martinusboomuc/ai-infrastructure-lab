@@ -40,9 +40,11 @@ services:
     # runs/search, which the UI showed as "Failed to load chart data" and "INTERNAL_ERROR". It
     # names the same addresses as --allowed-hosts, plus the tunnel's public hostname and the lab's
     # sign-in gateway on k8s-01 (docs/decisions/0022), because both rewrite Host but not Origin.
+    # +psycopg2 names the driver that requirements.txt installs. SQLAlchemy 2.1 takes a plain
+    # postgresql:// address to mean another one, psycopg 3, and the server does not start.
     command: >
       mlflow server
-      --backend-store-uri postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      --backend-store-uri postgresql+psycopg2://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
       --default-artifact-root mlflow-artifacts:/
       --artifacts-destination wasbs://mlflow-artifacts@bankmldvcstore.blob.core.windows.net/
       --serve-artifacts
