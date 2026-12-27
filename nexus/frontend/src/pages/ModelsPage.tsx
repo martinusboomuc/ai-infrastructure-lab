@@ -1,9 +1,8 @@
-import type { CSSProperties } from "react";
+import { type CSSProperties, useState } from "react";
 import { type BankmlModel, type Evidence, fetchBankmlModels, type ModelVersion } from "../api";
 import {
   type Domain,
   DOMAINS,
-  featuresOf,
   type Group,
   monthsOf,
   number,
@@ -11,6 +10,7 @@ import {
   sentence,
   WORDS,
 } from "../bank/words";
+import { changeOf, factsOf } from "../bank/facts";
 import { hrefTo } from "../route";
 import { ServiceModel } from "../stage/Stage";
 import { usePolling } from "../usePolling";
@@ -155,28 +155,68 @@ function Data({ domain, evidence }: { domain: Domain; evidence: Evidence | null 
   );
 }
 
-function Features({ domain }: { domain: Domain }) {
-  const { features, one, withheld } = WORDS[domain];
+// The facts shown before the rest is asked for.
+const FIRST = 8;
+
+function Features({ domain, model }: { domain: Domain; model: BankmlModel | undefined }) {
+  const [all, setAll] = useState(false);
+  const { one, many, withheld } = WORDS[domain];
+  const reasons = model?.reasons ?? null;
+  const facts = factsOf(domain, reasons, model?.monitoring.feature_psi ?? {});
   return (
-    <section aria-labelledby="features">
+    <section aria-labelledby="features" className="facts">
       <h2 id="features">What it looks at</h2>
       <p>
-        {Object.keys(featuresOf(domain)).length} facts about each {one}. {withheld}
+        {facts.length} facts about each {one}. {withheld}
       </p>
-      <div className="facts">
-        {features.map(({ title, names }) => (
-          <div key={title}>
-            <h3>{title}</h3>
-            <ul>
-              {Object.entries(names).map(([id, name]) => (
-                <li key={id} title={id}>
+      {reasons && (
+        <p>
+          For {reasons.cases} test cases, MLflow holds the {reasons.per_case} facts that moved the estimate
+          most. The table counts how often each fact was one of them. The last column compares the {many} of
+          the past week with the ones it learned from, and an alert is sent when half of the facts change.
+        </p>
+      )}
+      <table id="all-facts">
+        <thead>
+          <tr>
+            <th scope="col">Fact</th>
+            <th scope="col">Among the main reasons</th>
+            <th scope="col">Since training</th>
+          </tr>
+        </thead>
+        <tbody>
+          {(all ? facts : facts.slice(0, FIRST)).map(({ id, name, group, count, psi }) => {
+            const change = changeOf(psi);
+            return (
+              <tr key={id} title={id}>
+                <th scope="row">
                   {name}
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
-      </div>
+                  <span>{group}</span>
+                </th>
+                <td>
+                  {reasons && count !== null ? (
+                    <>
+                      <i aria-hidden="true">
+                        <i style={{ width: `${(count / reasons.cases) * 100}%` }} />
+                      </i>
+                      {count} in {reasons.cases}
+                    </>
+                  ) : (
+                    "Not measured"
+                  )}
+                </td>
+                <td>
+                  {change === "Changed" ? <b className="bad">{change}</b> : (change ?? "Not measured")}
+                  {psi !== null && <span>PSI {psi.toFixed(2)}</span>}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      <button type="button" aria-expanded={all} aria-controls="all-facts" onClick={() => setAll(!all)}>
+        {all ? `Show the first ${FIRST}` : `Show all ${facts.length}`}
+      </button>
     </section>
   );
 }
@@ -277,7 +317,7 @@ export function ModelsPage({ domain }: { domain: Domain }) {
         {model && version && <Results domain={domain} model={model} version={version} />}
         <TryCase domain={domain} />
         {model && version && <Data domain={domain} evidence={model.evidence} />}
-        <Features domain={domain} />
+        <Features key={domain} domain={domain} model={model} />
         {model && model.versions.length > 0 && <Versions model={model} />}
       </div>
     </main>

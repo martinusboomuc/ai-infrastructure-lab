@@ -11,6 +11,7 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+from collections import Counter
 from dataclasses import dataclass, field
 
 import httpx
@@ -79,10 +80,23 @@ class Evidence:
 
 
 @dataclass
+class Reasons:
+    """How often each feature was among the strongest reasons, over the test cases the training
+    run of the production version explained with SHAP."""
+
+    cases: int
+    # The strongest reasons recorded for each case.
+    per_case: int
+    counts: dict[str, int]
+
+
+@dataclass
 class Monitoring:
     performance: dict[str, float] = field(default_factory=dict)
     drift_detected: bool | None = None
     drift_last_run_s: float | None = None
+    # How far each feature is from the training data: its PSI in the last drift check.
+    feature_psi: dict[str, float] = field(default_factory=dict)
 
 
 @dataclass
@@ -95,6 +109,7 @@ class Model:
     versions: list[ModelVersion]
     monitoring: Monitoring
     evidence: Evidence | None = None
+    reasons: Reasons | None = None
     error: str | None = None
 
 
@@ -164,9 +179,13 @@ async def _monitoring(client: httpx.AsyncClient, domain: str, version: str) -> M
     selector = f'{{__name__=~"{names}",domain="{domain}",model_version="{version}"}}'
     drift = f'bankml_drift_dataset_drift{{domain="{domain}"}}'
     drift_run = f'bankml_drift_last_run_timestamp_seconds{{domain="{domain}"}}'
+    psi = f'bankml_drift_feature_psi{{domain="{domain}"}}'
     try:
-        performance, drift_rows, drift_run_rows = await asyncio.gather(
-            _gauges(client, selector), _gauges(client, drift), _gauges(client, drift_run)
+        performance, drift_rows, drift_run_rows, psi_rows = await asyncio.gather(
+            _gauges(client, selector),
+            _gauges(client, drift),
+            _gauges(client, drift_run),
+            _gauges(client, psi),
         )
     except (httpx.HTTPError, KeyError):
         return monitoring
@@ -177,6 +196,8 @@ async def _monitoring(client: httpx.AsyncClient, domain: str, version: str) -> M
         monitoring.drift_detected = float(drift_rows[0]["value"][1]) > 0
     if drift_run_rows:
         monitoring.drift_last_run_s = float(drift_run_rows[0]["value"][1])
+    for row in psi_rows:
+        monitoring.feature_psi[row["metric"]["feature"]] = float(row["value"][1])
     return monitoring
 
 
@@ -208,6 +229,30 @@ async def _evidence(client: httpx.AsyncClient, run_id: str) -> Evidence | None:
     return evidence
 
 
+_reasons_cache: dict[str, Reasons] = {}
+
+
+async def _reasons(client: httpx.AsyncClient, run_id: str) -> Reasons | None:
+    if run_id in _reasons_cache:
+        return _reasons_cache[run_id]
+    try:
+        response = await client.get(
+            f"{MLFLOW_API_URL}/get-artifact",
+            params={"run_id": run_id, "path": "reason_codes_sample.json"},
+        )
+        response.raise_for_status()
+        cases = [[c["feature"] for c in case["contributions"]] for case in response.json()]
+        reasons = Reasons(
+            cases=len(cases),
+            per_case=max(len(case) for case in cases),
+            counts=dict(Counter(feature for case in cases for feature in case)),
+        )
+    except (httpx.HTTPError, KeyError, TypeError, ValueError):
+        return None
+    _reasons_cache[run_id] = reasons
+    return reasons
+
+
 async def _model(client: httpx.AsyncClient, domain: str) -> Model:
     title, purpose = DOMAINS[domain]
     name = f"{domain}-champion"
@@ -218,10 +263,14 @@ async def _model(client: httpx.AsyncClient, domain: str) -> Model:
     production = next((v for v in versions if "production" in v.aliases), None)
     if production is None:
         return Model(domain, title, purpose, name, None, versions, Monitoring())
-    monitoring, evidence = await asyncio.gather(
-        _monitoring(client, domain, production.version), _evidence(client, production.run_id)
+    monitoring, evidence, reasons = await asyncio.gather(
+        _monitoring(client, domain, production.version),
+        _evidence(client, production.run_id),
+        _reasons(client, production.run_id),
     )
-    return Model(domain, title, purpose, name, production.version, versions, monitoring, evidence)
+    return Model(
+        domain, title, purpose, name, production.version, versions, monitoring, evidence, reasons
+    )
 
 
 async def get_models() -> list[Model]:

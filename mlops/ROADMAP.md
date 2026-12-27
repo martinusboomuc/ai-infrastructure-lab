@@ -337,9 +337,11 @@ the DVC remote; no code or config changed, only the recorded hashes now match re
 - [x] Model test bench in Nexus: pick a held-out applicant or edit the fields, send it to the
       production model through the Nexus backend (the API key stays server-side), and show the
       score, decision and reason codes
-- [ ] Feature view per model in Nexus: the feature list, the scorecard's bins, WoE and IV,
-      LightGBM importances and drift PSI per feature. Comparing feature sets runs as logged
-      MLflow experiments that Nexus displays, not as training started from the browser.
+- [x] Feature view per model in Nexus: every feature, how often it is among the five strongest
+      reasons in the 50 test cases the training run explained, and its drift PSI
+- [ ] The scorecard's bins, WoE and IV in the feature view. They exist only inside the saved model,
+      so the training run has to log them first. Comparing feature sets runs as logged MLflow
+      experiments that Nexus displays, not as training started from the browser.
 - [ ] Measure and reduce the serving image's memory (437 MB resident with one model, mostly
       libraries): load SHAP only when explanations are requested, keep training-only packages
       out of the serving image
