@@ -143,6 +143,9 @@ is the Cyberbeveiligingswet.
 - **Dependabot** proposes newer versions once a month for the packages and base images of the four
   applications and for the GitHub Actions. It waits two weeks after a release, and a person merges
   ([ADR-0028](../decisions/0028-dependabot-proposes-updates-once-a-month.md)).
+- **The images the lab builds** are scanned by Grype for known vulnerabilities that have a fix, once a
+  week and before each release. A critical one fails the run
+  ([ADR-0030](../decisions/0030-scan-the-code-and-the-images-that-run.md)).
 - **Suppliers.** Each external service is named with what it holds and how the lab reaches it:
   - Azure, GitHub, Tailscale, Cloudflare and Discord appear in the
     [credentials inventory](../runbooks/credentials-and-k8s-01-rebuild.md#inventory);
@@ -157,7 +160,7 @@ is the Cyberbeveiligingswet.
 - The images of Prometheus, Pushgateway, Grafana, cAdvisor and kube-state-metrics are pinned by
   tag, not by digest.
 - Nothing proposes updates for the third-party images of the homelab or the Terraform providers.
-- The images are not scanned for vulnerabilities (for example with Trivy).
+- The third-party images of the homelab are not scanned for vulnerabilities.
 - No SBOM is produced for the images built here.
 
 ## (e) Security in acquisition, development and maintenance
@@ -168,6 +171,8 @@ is the Cyberbeveiligingswet.
   history on every push and pull request.
 - **No secrets in the repository.** `.env`, `config.local` and `*.tfvars` are ignored, and the
   secret scan is a required check.
+- **Static analysis.** CodeQL analyses the Python, the TypeScript and the workflows on every pull
+  request and once a week ([ADR-0030](../decisions/0030-scan-the-code-and-the-images-that-run.md)).
 - **AI-specific controls:**
   - Model output is checked in code before anyone sees it: citations
     ([ADR-0012](../decisions/0012-retrieval-over-the-lab-documentation.md)), decision
@@ -182,7 +187,6 @@ is the Cyberbeveiligingswet.
 
 **Missing.**
 - There is no vulnerability disclosure policy (`SECURITY.md`).
-- There is no static analysis for security beyond the linters.
 
 ## (f) Assessing the effectiveness of the measures
 
@@ -298,7 +302,7 @@ is the Cyberbeveiligingswet.
 
 1. Make the BankML API cold-start with the homelab off (Task 8).
 2. Write the dependency policy down and add automated vulnerability scanning for dependencies
-   and images.
+   and images. Done on 2026-12-27 (ADR-0028, ADR-0029 and ADR-0030).
 3. Add a `SECURITY.md` and an incident classification and reporting procedure with the Article
    23 deadlines.
 4. Add an external watchdog for the monitoring stack (backlog).

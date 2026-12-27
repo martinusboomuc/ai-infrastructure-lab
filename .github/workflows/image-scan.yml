@@ -1,0 +1,95 @@
+name: Image scan
+
+# Grype over the five images this repository builds, at the tags that run (docs/decisions/0030). It
+# looks for packages with a known vulnerability that has a fix, in the base image as well, which
+# Dependabot's alerts do not cover. A critical one fails the run, and all of them go to the
+# repository's Security tab. The log is public, so it gives only their number.
+#
+# A release is a pull request that changes a tag, so its images are scanned before they run. The
+# weekly run finds what was published about an image that did not change.
+#
+# The binary is downloaded from the Grype release and checked against its SHA-256, rather than run
+# through a third-party action. Bumping the version means updating both values below.
+
+on:
+  pull_request:
+    paths:
+      - '*/deploy/k8s/kustomization.yaml'
+      - '.github/workflows/image-scan.yml'
+  schedule:
+    - cron: '40 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: image-scan-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  images:
+    runs-on: ubuntu-latest
+    outputs:
+      images: ${{ steps.list.outputs.images }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0  # to find the last merge that deployed the BankML API
+
+      # k3s runs the tags in the manifests. The BankML API runs the last merge that touched mlops/
+      # (mlops-deploy.yml), which no file names.
+      - name: List the images that run
+        id: list
+        run: |
+          {
+            awk '/name: ghcr.io/ {name = $NF} /newTag:/ {print name ":" $2}' */deploy/k8s/kustomization.yaml
+            commit=$(git log origin/main --first-parent -m -1 --format=%H -- mlops .github/workflows/mlops-deploy.yml)
+            echo "ghcr.io/${GITHUB_REPOSITORY,,}/bankml-serving:${commit::12}"
+          } | tee images.txt
+          test "$(wc -l < images.txt)" -eq 5
+          echo "images=$(jq -Rnc '[inputs]' images.txt)" >> "$GITHUB_OUTPUT"
+
+  scan:
+    needs: images
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ${{ fromJSON(needs.images.outputs.images) }}
+    env:
+      IMAGE: ${{ matrix.image }}
+    steps:
+      - name: Install Grype, verified by checksum
+        env:
+          VERSION: 0.122.1
+          SHA256: f1ba7e2917ee1395618de20a98da0aa7c0fb1788927797651047c50502a37538
+        run: |
+          curl -sSfL -o grype.tar.gz \
+            "https://github.com/anchore/grype/releases/download/v${VERSION}/grype_${VERSION}_linux_amd64.tar.gz"
+          echo "${SHA256}  grype.tar.gz" | sha256sum -c -
+          tar -xzf grype.tar.gz grype
+
+      - name: Scan the image
+        id: scan
+        run: |
+          name="${IMAGE##*/}"
+          echo "name=${name%%:*}" >> "$GITHUB_OUTPUT"
+          ./grype "registry:$IMAGE" --only-fixed --quiet -o sarif=image.sarif -o json=image.json
+          jq -r '[.matches[].vulnerability.severity] | group_by(.) | map("\(.[0]): \(length)") | .[]' image.json
+
+      - uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: image.sarif
+          category: image/${{ steps.scan.outputs.name }}
+
+      - name: Stop at a critical one
+        run: |
+          count=$(jq '[.matches[] | select(.vulnerability.severity == "Critical")] | length' image.json)
+          if [ "$count" -gt 0 ]; then
+            echo "::error::$count critical with a fix. See the Security tab."
+            exit 1
+          fi
