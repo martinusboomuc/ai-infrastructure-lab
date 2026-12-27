@@ -159,7 +159,7 @@ and [ADR-0026](docs/decisions/0026-one-desk-for-credit-and-fraud.md), and the de
 
 ## How the work is done
 
-- **Decisions:** 59 ADRs across the lab and BankML, each written before or alongside the change
+- **Decisions:** 60 ADRs across the lab and BankML, each written before or alongside the change
   it justifies.
 - **CI/CD:** GitHub Actions lints and tests every pull request that touches BankML (42 pytest
   modules), and builds, pushes and deploys the image of the API. Others test the Desk and the AI layer

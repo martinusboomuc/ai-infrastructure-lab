@@ -1,7 +1,8 @@
 # Dependabot opens pull requests for newer versions (docs/decisions/0028). Each entry below opens at
 # most one a month. The owner reads and merges them; nothing merges by itself.
 #
-# `cooldown` is the lab's two-week rule. A security update does not wait for it.
+# `cooldown` is the lab's two-week rule for what each project names itself. The packages those bring
+# are held back by uv and npm (docs/decisions/0029).
 #
 # Not here, because no check would test the change before it is merged: the third-party images of
 # the homelab and the Terraform providers.

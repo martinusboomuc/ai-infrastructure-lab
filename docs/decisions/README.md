@@ -42,6 +42,7 @@ old one; the old one stays, marked as superseded.
 | [0026](0026-one-desk-for-credit-and-fraud.md) | One desk for credit and fraud, with fraud cases in a database of its own | Accepted |
 | [0027](0027-questions-about-the-lab-in-nexus.md) | Questions about the lab in Nexus, with a limit for each person and day | Accepted |
 | [0028](0028-dependabot-proposes-updates-once-a-month.md) | Dependabot proposes updates once a month, two weeks after a release | Accepted |
+| [0029](0029-the-package-managers-apply-the-two-week-rule.md) | The package managers apply the two-week rule | Accepted |
 
 ## Template
 
