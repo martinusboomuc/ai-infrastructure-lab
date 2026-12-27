@@ -1,0 +1,103 @@
+# Dependabot opens pull requests for newer versions (docs/decisions/0028). Each entry below opens at
+# most one a month. The owner reads and merges them; nothing merges by itself.
+#
+# `cooldown` is the lab's two-week rule. A security update does not wait for it.
+#
+# Not here, because no check would test the change before it is merged: the third-party images of
+# the homelab and the Terraform providers.
+version: 2
+
+updates:
+  # Majors included: actions are named by major version only.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 14
+    groups:
+      actions:
+        patterns: ['*']
+
+  - package-ecosystem: npm
+    directories:
+      - /credit-desk
+      - /nexus/frontend
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 14
+    groups:
+      npm:
+        patterns: ['*']
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
+
+  - package-ecosystem: uv
+    directories:
+      - /ai-layer
+      - /nexus/backend
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 14
+    groups:
+      python:
+        patterns: ['*']
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
+      # The same version as the MLflow server (infrastructure/homelab/mlflow/Dockerfile).
+      - dependency-name: 'mlflow*'
+        update-types: ['version-update:semver-minor', 'version-update:semver-patch']
+
+  - package-ecosystem: uv
+    directory: /mlops
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 14
+    groups:
+      bankml:
+        patterns: ['*']
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
+      # The same version as the MLflow server.
+      - dependency-name: 'mlflow*'
+        update-types: ['version-update:semver-minor', 'version-update:semver-patch']
+      # The models in production were saved with these versions, and CI does not open those models.
+      # They change together with a newly trained one.
+      - dependency-name: 'scikit-learn'
+        update-types: ['version-update:semver-minor', 'version-update:semver-patch']
+      - dependency-name: 'lightgbm'
+        update-types: ['version-update:semver-minor', 'version-update:semver-patch']
+      - dependency-name: 'optbinning'
+        update-types: ['version-update:semver-minor', 'version-update:semver-patch']
+      - dependency-name: 'pyarrow'
+        update-types: ['version-update:semver-minor', 'version-update:semver-patch']
+
+  - package-ecosystem: docker
+    directories:
+      - /credit-desk
+      - /mlops
+      - /nexus/backend
+      - /nexus/frontend
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 14
+    groups:
+      base-images:
+        patterns: ['*']
+    ignore:
+      # Each stays on its line: Python as in every pyproject.toml, Node as in CI, NGINX's stable.
+      - dependency-name: 'python'
+        versions: ['>= 3.13']
+      - dependency-name: 'node'
+        versions: ['>= 25']
+      - dependency-name: 'nginxinc/nginx-unprivileged'
+        versions: ['>= 1.31']
+      # The version is also written in the workflows, and the two change together.
+      - dependency-name: 'astral-sh/uv'

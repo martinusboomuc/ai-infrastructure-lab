@@ -244,6 +244,9 @@ frontend is then on `:8081`.
 Nexus runs on k3s, from the Kustomize manifests in `deploy/k8s/`. The reasoning is in
 [ADR-0003](../docs/decisions/0003-nexus-on-k3s.md).
 
+A pull request that touches Nexus runs the tests, and builds and starts both images
+(`.github/workflows/nexus-ci.yml`). After the merge:
+
 1. A push to `main` that touches `backend/`, `frontend/` or `ai-layer/` builds both images and pushes them to
    GHCR, tagged with the commit's first 12 SHA characters (`.github/workflows/nexus-images.yml`).
 2. A release is a commit that sets those tags in `deploy/k8s/kustomization.yaml`.
