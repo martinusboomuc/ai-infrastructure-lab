@@ -33,6 +33,8 @@ eval = [
 ]
 
 [tool.uv]
+# A version is considered only once it is two weeks old, and so is everything it brings (ADR-0029).
+exclude-newer = "14 days"
 default-groups = ["dev", "eval"]
 
 [tool.ruff]
