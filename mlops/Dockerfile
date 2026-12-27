@@ -6,7 +6,8 @@
 # Neither trains or reads raw data. The API reads the published models from Blob (ADR-0030), so it
 # needs AZURE_STORAGE_ACCOUNT_URL and a writable path for its logs.
 
-FROM python:3.12-slim AS base
+# The base is pinned by digest, so a rebuild of the same commit starts from the same files.
+FROM python:3.12.16-slim@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76 AS base
 
 # LightGBM's compiled extension links against libgomp (GNU OpenMP) at import time — absent from
 # the slim base image, and invisible until a real LightGBM model is actually loaded, not just
