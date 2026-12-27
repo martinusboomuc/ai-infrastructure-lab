@@ -5,7 +5,7 @@ services worth running myself, and Azure for the managed ones. Everything here i
 running, not mocked. Each design decision is recorded as an architecture decision record (ADR),
 and known limitations are written down rather than left out.
 
-![Nexus: a globe with the homelab in Portugal, Azure in Spain, and the outside services the lab uses](docs/images/nexus-globe.webp)
+![Nexus: a globe with the homelab in Portugal, Azure in Spain, a laptop connected over the VPN, and the outside services the lab uses](docs/images/nexus-globe.webp)
 
 The images in this repository are of the running lab. The people in them are invented and the card
 payments are simulated.
