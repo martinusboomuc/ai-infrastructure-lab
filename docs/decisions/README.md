@@ -43,6 +43,7 @@ old one; the old one stays, marked as superseded.
 | [0027](0027-questions-about-the-lab-in-nexus.md) | Questions about the lab in Nexus, with a limit for each person and day | Accepted |
 | [0028](0028-dependabot-proposes-updates-once-a-month.md) | Dependabot proposes updates once a month, two weeks after a release | Accepted |
 | [0029](0029-the-package-managers-apply-the-two-week-rule.md) | The package managers apply the two-week rule | Accepted |
+| [0030](0030-scan-the-code-and-the-images-that-run.md) | Scan the code with CodeQL and the images that run with Grype | Accepted |
 
 ## Template
 

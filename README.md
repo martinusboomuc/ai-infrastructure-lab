@@ -159,11 +159,14 @@ and [ADR-0026](docs/decisions/0026-one-desk-for-credit-and-fraud.md), and the de
 
 ## How the work is done
 
-- **Decisions:** 60 ADRs across the lab and BankML, each written before or alongside the change
+- **Decisions:** 61 ADRs across the lab and BankML, each written before or alongside the change
   it justifies.
-- **CI/CD:** GitHub Actions lints and tests every pull request that touches BankML (42 pytest
+- **CI/CD:** GitHub Actions lints and tests every pull request that touches BankML (43 pytest
   modules), and builds, pushes and deploys the image of the API. Others test the Desk and the AI layer
   on every pull request that touches them, and build the Nexus and Desk images.
+- **Security checks:** gitleaks reads the whole Git history for secrets, CodeQL analyses the code, and
+  Grype scans the images that run
+  ([ADR-0030](docs/decisions/0030-scan-the-code-and-the-images-that-run.md)).
 - **Commits:** small, one logical change each, with plain imperative messages.
 - **Learning log:** every working session is recorded with the problems hit, the exact error
   messages, and why each fix worked. A one-way sync (`scripts/sync_notion.py`) publishes project
