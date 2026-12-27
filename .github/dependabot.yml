@@ -98,7 +98,7 @@ updates:
         versions: ['>= 3.13']
       - dependency-name: 'node'
         versions: ['>= 25']
-      - dependency-name: 'nginxinc/nginx-unprivileged'
+      - dependency-name: 'nginx'
         versions: ['>= 1.31']
       # The version is also written in the workflows, and the two change together.
       - dependency-name: 'astral-sh/uv'
